@@ -45,6 +45,11 @@ async function main() {
 			tags: ["tag-3"],
 		};
 
+		const before = await docs.findOne({ documentId, locale: "cs", status: "published", populate });
+		const publishedBefore = Object.fromEntries(
+			Object.keys(expected).map((field) => [field, slugs(before[field])]),
+		);
+
 		await docs.update({
 			documentId,
 			locale: "en",
@@ -60,6 +65,20 @@ async function main() {
 			const actual = slugs(cs[field]);
 			const ok = JSON.stringify(actual) === JSON.stringify(expected[field]);
 			console.log(`${ok ? "ok  " : "FAIL"} cs draft ${field}: ${actual.join(", ") || "(none)"}`);
+			if (!ok) failed = true;
+		}
+
+		// The sync only writes drafts: the cs published version must be untouched until cs is published.
+		const csPublished = await docs.findOne({
+			documentId,
+			locale: "cs",
+			status: "published",
+			populate,
+		});
+		for (const field of Object.keys(expected)) {
+			const ok =
+				JSON.stringify(slugs(csPublished[field])) === JSON.stringify(publishedBefore[field]);
+			console.log(`${ok ? "ok  " : "FAIL"} cs published ${field} unchanged`);
 			if (!ok) failed = true;
 		}
 

@@ -64,7 +64,8 @@ export function registerLocaleSync(strapi: Core.Strapi) {
 
 			const data = Object.fromEntries(touched.map((field) => [field, toSetPayload(source[field])]));
 			for (const locale of otherLocales) {
-				await strapi.documents(uid).update({ documentId, locale, data } as never);
+				// Explicit draft: never write (or publish) another locale's published version.
+				await strapi.documents(uid).update({ documentId, locale, status: "draft", data } as never);
 			}
 		} finally {
 			syncing.delete(documentId);
