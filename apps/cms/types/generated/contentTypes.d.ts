@@ -506,7 +506,7 @@ export interface ApiAboutAbout extends Struct.SingleTypeSchema {
         'blocks.feature-grid',
         'blocks.specs',
         'blocks.store-cta',
-        'blocks.quote',
+        'blocks.large-heading',
         'blocks.steps',
       ]
     > &
@@ -729,7 +729,7 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
         'blocks.feature-grid',
         'blocks.specs',
         'blocks.store-cta',
-        'blocks.quote',
+        'blocks.large-heading',
         'blocks.steps',
       ]
     > &
@@ -807,7 +807,7 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
         'blocks.feature-grid',
         'blocks.specs',
         'blocks.store-cta',
-        'blocks.quote',
+        'blocks.large-heading',
         'blocks.steps',
       ]
     > &

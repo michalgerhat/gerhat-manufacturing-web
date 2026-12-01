@@ -37,6 +37,22 @@ export const Minimal = meta.story({
 	},
 });
 
+/** A halo design: the same top, then the owner's blocks instead of the description. */
+export const Halo = meta.story({
+	args: { project: projectPageFixture("en", "halo-project") },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+		await expect(canvas.getByRole("region", { name: "[en] Features" })).toBeVisible();
+		await expect(canvas.queryByRole("heading", { name: "Description" })).toBeNull();
+	},
+});
+
+export const HaloMobile = meta.story({
+	args: { project: projectPageFixture("en", "halo-project") },
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+});
+
 export const Mobile = meta.story({
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 });

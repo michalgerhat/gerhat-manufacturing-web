@@ -9,7 +9,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 03 Web foundation (routing, i18n, layout): PR #3
 - [x] 04 Category page: PR #4
 - [x] 05 Standard project page: PR #5
-- [ ] 06 Halo project page + blocks
+- [x] 06 Halo project page + blocks: PR #7
 - [ ] 07 Home, About, 404, privacy
 - [ ] 08 Search
 - [ ] 09 SEO layer
@@ -46,6 +46,14 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **05:** the desktop header no longer uses Radix NavigationMenu. Its always-mounted dropdowns cancelled every Escape keypress on the page, so no native `<dialog>` could close on Escape. Each category with sub-categories is now one link to its page, with a chevron inside it. Its native popover dropdown opens on hover, or when the link gets keyboard focus, and starts with "All in {category}". The popover handles Escape and click-outside. The top-level category stays highlighted on every page below it: deeper categories and design pages too, taken from the page's breadcrumb trail. (Change from the owner's review.)
 - **05:** Inter is preloaded (Czech pages also load latin-ext), and until it arrives the text uses "Inter Fallback": Arial resized to Inter's width and line metrics, measured in Chromium. The swap no longer makes the text jump. This replaces the 03 `font-size-adjust`, which matched letter height but not width.
 - **05:** process change from the owner: e2e runs headless and in parallel locally too, the same as CI.
+- **06:** blocks are mapped on the server into a typed view-model (`apps/web/src/lib/blocks.ts`), so components get trimmed text, checked URLs and resolved media. A block of an unknown type, or one missing what it needs (a gallery with no files, a video without a file or a YouTube/Vimeo URL, a hero without a heading…), is left out and logged with a warning; the rest of the page renders. The same mapper and `populate` will serve the Home and About blocks in 07.
+- **06:** the project `body` is localized as a whole in Strapi (blocks and their media), so it is read from the page's locale, not the default one. It holds no relations, so the CLAUDE.md rule about relations is unaffected.
+- **06:** a halo page keeps the standard page's top (gallery, title, store links, specs, tags) and shows its blocks where a standard page has the Markdown description; related designs follow. A halo project with no block that can render shows its description instead. Block headings are `h2`; Markdown inside a block starts one level lower. (Change from the owner's review: the first version opened with a Hero block as the page title.)
+- **06:** YouTube/Vimeo videos sit behind a façade: the CMS poster and an icon-only play button (named for screen readers), which is a real link to the video's page (works without JS). Clicking it loads the player in place from `youtube-nocookie.com` or Vimeo with `dnt=1`, so nothing contacts YouTube or Vimeo before the visitor asks. No third-party thumbnails are fetched; without a poster the façade is a dark box. A short note under the video says where it plays from.
+- **06:** a Store CTA block without links of its own shows the project's store links (as the CMS field's help text says); with none at all it is left out. A Hero button may link to an http(s) URL or a path on this site. Vimeo links keep an unlisted video's privacy hash; showcase and album links aren't single videos and are skipped.
+- **06:** the lightbox is now its own component (`components/project/lightbox.tsx`), shared by the design gallery and the blocks. A gallery block's grid shows uniform 4:3 tiles with each file whole (never cropped); an image tile opens the lightbox there and browses the whole gallery. The carousel layout reuses the design page's carousel. A media + text image opens alone in the lightbox. Gallery files appear once each, like the design gallery. Uploaded videos use `preload="metadata"`; `loading="lazy"` on video is skipped until it is Baseline.
+- **06:** the Quote block is replaced by a generic **Large heading** block (`blocks.large-heading`: `above`, `heading`, `below`; no media). For a quote the owner puts “ above, the quote as the heading and the author below; a line above made only of punctuation shows as a large accent mark. **Schema change: existing Quote blocks are dropped on deploy** (only seed data existed). Feature grids centre an incomplete last row. (Changes from the owner's review.)
+- **06:** ten hand-drawn feature icons (material, clock, layers, support, ruler, weight, printer, tool, check, star) match the CMS's icon list.
 
 ---
 

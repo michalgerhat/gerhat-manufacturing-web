@@ -289,6 +289,96 @@ export const placeholderMarkdown = (locale: Locale) =>
 		"- Three",
 	].join("\n");
 
+const t = (locale: Locale, text: string) => `[${locale}] ${text}`;
+
+/**
+ * The halo project's body: every block type once, like the seed's halo project. Localized as a
+ * whole, so each locale has its own copy.
+ */
+export function haloBody(locale: Locale): NonNullable<Project["body"]> {
+	const specs = [
+		{ id: 1, label: t(locale, "Material"), value: "PLA" },
+		{ id: 2, label: t(locale, "Print time"), value: "4 h" },
+	];
+	return [
+		{
+			__component: "blocks.hero",
+			id: 1,
+			heading: t(locale, "Hero heading"),
+			text: t(locale, "Hero text."),
+			media: placeholderMedia("hero", 1920, 1080),
+			ctaLabel: t(locale, "Hero action"),
+			ctaUrl: "https://example.com/store/item",
+		},
+		{ __component: "blocks.rich-text", id: 2, body: placeholderMarkdown(locale) },
+		{
+			__component: "blocks.media-text",
+			id: 3,
+			heading: t(locale, "Media + text"),
+			body: placeholderMarkdown(locale),
+			media: placeholderMedia("media-text", 1000, 1000),
+			mediaPosition: "right",
+		},
+		{
+			__component: "blocks.gallery",
+			id: 4,
+			heading: t(locale, "Gallery"),
+			items: [
+				placeholderMedia("block-wide", 1920, 1080),
+				placeholderMedia("block-square", 1000, 1000),
+				placeholderMedia("block-tall", 900, 1200),
+			],
+			layout: "grid",
+		},
+		{
+			__component: "blocks.video",
+			id: 5,
+			heading: t(locale, "Video"),
+			file: null,
+			embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+			poster: placeholderMedia("poster", 1920, 1080),
+			caption: null,
+		},
+		{
+			__component: "blocks.feature-grid",
+			id: 6,
+			heading: t(locale, "Features"),
+			items: (["material", "clock", "layers"] as const).map((icon, index) => ({
+				id: index + 1,
+				icon,
+				title: t(locale, `Feature ${index + 1}`),
+				text: t(locale, "Feature text."),
+			})),
+		},
+		{ __component: "blocks.specs", id: 7, heading: t(locale, "Specs"), items: specs },
+		{
+			__component: "blocks.steps",
+			id: 8,
+			heading: t(locale, "Steps"),
+			items: [1, 2, 3].map((n) => ({
+				id: n,
+				title: t(locale, `Step ${n}`),
+				body: t(locale, "Step text."),
+				media: placeholderMedia(`step-${n}`, 1000, 1000),
+			})),
+		},
+		{
+			__component: "blocks.large-heading",
+			id: 9,
+			above: "“",
+			heading: t(locale, "Quote text."),
+			below: "Author",
+		},
+		{
+			__component: "blocks.store-cta",
+			id: 10,
+			heading: t(locale, "Get it"),
+			text: t(locale, "CTA text."),
+			links: [],
+		},
+	];
+}
+
 /**
  * Published projects in a locale, with every relation, media and component populated like
  * `populate=*` (the mock ignores `fields` and `populate`).
@@ -339,6 +429,7 @@ export function projects(locale: Locale): Project[] {
 					: [],
 				sortIndex: fixture.sortIndex,
 				featured: false,
+				body: fixture.kind === "halo" ? haloBody(locale) : [],
 			},
 		];
 	});

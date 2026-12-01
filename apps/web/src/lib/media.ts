@@ -24,7 +24,7 @@ export function imageData(
 		srcSet: null,
 		width: media.width,
 		height: media.height,
-		alt: media.alternativeText ?? "",
+		alt: media.alternativeText?.trim() ?? "",
 	};
 	if (!media.width) return base;
 
@@ -64,6 +64,31 @@ type GalleryMedia = Pick<
 	"documentId" | "url" | "mime" | "width" | "height" | "alternativeText" | "formats"
 >;
 
+export type MediaFile = GalleryMedia;
+
+/** An image or video view of one uploaded file; `null` for other file types. */
+export function mediaItem(
+	file: GalleryMedia,
+	resolve: (url: string) => string,
+): GalleryItem | null {
+	if (file.mime.startsWith("image/")) {
+		return { type: "image", id: file.documentId, image: imageData(file, resolve) };
+	}
+	if (file.mime.startsWith("video/")) {
+		return {
+			type: "video",
+			id: file.documentId,
+			src: resolve(file.url),
+			mime: file.mime,
+			width: file.width,
+			height: file.height,
+			// Blank alternative text counts as none, so the player gets the generic name instead.
+			label: file.alternativeText?.trim() ?? "",
+		};
+	}
+	return null;
+}
+
 /**
  * Gallery entries for the media of a project: images and videos in order, each file once (the
  * cover is often also in the gallery). Other file types are skipped.
@@ -76,22 +101,7 @@ export function galleryItems(
 	return media.flatMap((file): GalleryItem[] => {
 		if (seen.has(file.documentId)) return [];
 		seen.add(file.documentId);
-		if (file.mime.startsWith("image/")) {
-			return [{ type: "image", id: file.documentId, image: imageData(file, resolve) }];
-		}
-		if (file.mime.startsWith("video/")) {
-			return [
-				{
-					type: "video",
-					id: file.documentId,
-					src: resolve(file.url),
-					mime: file.mime,
-					width: file.width,
-					height: file.height,
-					label: file.alternativeText ?? "",
-				},
-			];
-		}
-		return [];
+		const item = mediaItem(file, resolve);
+		return item ? [item] : [];
 	});
 }

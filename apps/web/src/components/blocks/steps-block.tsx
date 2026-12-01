@@ -1,0 +1,80 @@
+import { Markdown } from "#/components/ui/markdown";
+import type { Block } from "#/lib/blocks";
+import { cn } from "#/lib/cn";
+import type { Locale } from "#/lib/i18n";
+import { m } from "#/paraglide/messages";
+import { BlockMedia } from "./block-media";
+import { BlockSection } from "./block-section";
+
+export interface StepsBlockProps {
+	locale: Locale;
+	block: Extract<Block, { type: "steps" }>;
+}
+
+/**
+ * Numbered steps on a timeline, centred on the page: each with a title, Markdown text and an
+ * optional image right beside it (below it on narrow screens). All steps share one grid
+ * (`subgrid`), so the text column is only as wide as the widest text needs (up to 28rem) and the
+ * images line up. The list is an `<ol>`, so the numbers are also in the markup.
+ */
+export function StepsBlock({ locale, block }: StepsBlockProps) {
+	// Under the block's h2, or in its place when it has none, so the outline skips no level.
+	const ItemHeading = block.heading ? "h3" : "h2";
+	const hasMedia = block.items.some((step) => step.media !== null);
+	return (
+		<BlockSection heading={block.heading} headingClassName="text-center">
+			<ol
+				className={cn(
+					"mx-auto grid w-full grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 sm:gap-x-6 md:w-fit md:max-w-full md:gap-x-8",
+					hasMedia
+						? "md:grid-cols-[2.5rem_fit-content(28rem)_18rem]"
+						: "md:grid-cols-[2.5rem_fit-content(36rem)]",
+				)}
+			>
+				{block.items.map((step, index) => (
+					<li
+						// Titles can repeat; the position is the stable identity.
+						// biome-ignore lint/suspicious/noArrayIndexKey: list is static
+						key={index}
+						className="relative col-span-full grid grid-cols-subgrid pb-10 last:pb-0"
+					>
+						{/* The timeline: a line from this step's number down to the next one. */}
+						{index < block.items.length - 1 && (
+							<span
+								aria-hidden="true"
+								className="absolute start-5 top-10 bottom-0 w-px -translate-x-1/2 bg-line-strong rtl:translate-x-1/2"
+							/>
+						)}
+						<span
+							aria-hidden="true"
+							className="relative inline-flex size-10 items-center justify-center rounded-full bg-accent font-semibold text-white tabular-nums"
+						>
+							{index + 1}
+						</span>
+						<div className="pt-1.5">
+							<ItemHeading className="text-lg font-semibold">
+								<span className="sr-only">
+									{m.block_steps_step({ index: index + 1 }, { locale })}:{" "}
+								</span>
+								{step.title}
+							</ItemHeading>
+							{step.body && (
+								<Markdown className="mt-2 text-ink-muted" headingLevel={block.heading ? 3 : 2}>
+									{step.body}
+								</Markdown>
+							)}
+						</div>
+						{step.media && (
+							<BlockMedia
+								locale={locale}
+								media={step.media}
+								sizes="(min-width: 48rem) 18rem, 80vw"
+								className="col-start-2 mt-4 bg-surface-muted md:col-start-3 md:mt-0"
+							/>
+						)}
+					</li>
+				))}
+			</ol>
+		</BlockSection>
+	);
+}

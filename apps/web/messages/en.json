@@ -65,5 +65,11 @@
 	"store_thangs": "Thangs",
 	"store_cults3d": "Cults3D",
 	"store_etsy": "Etsy",
-	"store_other": "Store"
+	"store_other": "Store",
+	"block_video_play": "Play video: {title}",
+	"block_video_play_untitled": "Play video",
+	"block_video_source": "Playing loads the video from {provider}.",
+	"block_video_title": "Video",
+	"block_steps_step": "Step {index}",
+	"lightbox_open": "Open image full size"
 }

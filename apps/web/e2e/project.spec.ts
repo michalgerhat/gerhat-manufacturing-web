@@ -82,6 +82,76 @@ for (const locale of ["en", "cs"] as const) {
 	});
 }
 
+for (const locale of ["en", "cs"] as const) {
+	test.describe(`halo design page in ${locale}`, () => {
+		test("has the standard top, then every block instead of the description", async ({ page }) => {
+			const errors = collectErrors(page);
+			const response = await page.goto(`/${locale}/design/halo-project`);
+			expect(response?.status()).toBe(200);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Halo project`);
+			await expect(page).toHaveTitle(`[${locale}] Halo project | Gerhat Manufacturing`);
+			await expect(
+				page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ }).getByRole("link"),
+			).toHaveText([
+				locale === "en" ? "Home" : "Úvod",
+				`[${locale}] Category A`,
+				`[${locale}] Halo project`,
+			]);
+
+			// The standard top: gallery, store links, specs and tags.
+			const main = page.getByRole("main");
+			await expect(page.getByRole("region", { name: /Halo project/ }).first()).toBeVisible();
+			await expect(
+				main.getByRole("link", { name: locale === "en" ? "Our store" : "Náš e-shop" }).first(),
+			).toHaveAttribute("href", "https://example.com/store/item");
+			await expect(main.getByRole("heading", { level: 2 })).toContainText([
+				locale === "en" ? "Get this design" : "Kde model získat",
+				locale === "en" ? "Specifications" : "Parametry",
+				locale === "en" ? "Tags" : "Štítky",
+				`[${locale}] Hero heading`,
+				`[${locale}] Heading`,
+				`[${locale}] Media + text`,
+				`[${locale}] Gallery`,
+				`[${locale}] Video`,
+				`[${locale}] Features`,
+				`[${locale}] Specs`,
+				`[${locale}] Steps`,
+				`[${locale}] Quote text.`,
+				`[${locale}] Get it`,
+			]);
+			await expect(
+				page.getByRole("region", { name: `[${locale}] Gallery` }).getByRole("img"),
+			).toHaveCount(3);
+			await expect(
+				page
+					.getByRole("region", { name: `[${locale}] Features` })
+					.getByRole("heading", { level: 3 }),
+			).toHaveCount(3);
+			await expect(
+				page.getByRole("region", { name: `[${locale}] Steps` }).getByRole("listitem"),
+			).toHaveCount(3);
+			// The video stays a link until the visitor presses play: nothing is loaded from YouTube.
+			await expect(page.locator("iframe")).toHaveCount(0);
+			// The blocks take the description's place.
+			await expect(page.getByRole("heading", { name: /^(Description|Popis)$/ })).toHaveCount(0);
+
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			);
+			expect(overflow).toBeLessThanOrEqual(0);
+			expect(errors).toEqual([]);
+		});
+
+		test("has no accessibility violations", async ({ page }) => {
+			await page.goto(`/${locale}/design/halo-project`);
+			const results = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+	});
+}
+
 test("related designs share the primary category", async ({ page }) => {
 	await page.goto("/en/design/standard-project-1");
 	const related = page.getByRole("region", { name: "Related designs" });
@@ -137,5 +207,13 @@ test.describe("without JavaScript", () => {
 			element.scrollLeft = element.scrollWidth;
 		});
 		await expect(page.getByRole("group", { name: "4 of 4" }).first()).toBeInViewport();
+	});
+
+	test("the video façade links to the video", async ({ page }) => {
+		await page.goto("/en/design/halo-project");
+		await expect(page.getByRole("link", { name: "Play video: [en] Video" })).toHaveAttribute(
+			"href",
+			"https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+		);
 	});
 });

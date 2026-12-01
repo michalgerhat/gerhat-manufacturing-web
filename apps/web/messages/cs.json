@@ -66,5 +66,11 @@
 	"store_thangs": "Thangs",
 	"store_cults3d": "Cults3D",
 	"store_etsy": "Etsy",
-	"store_other": "Obchod"
+	"store_other": "Obchod",
+	"block_video_play": "Přehrát video: {title}",
+	"block_video_play_untitled": "Přehrát video",
+	"block_video_source": "Přehrání načte video ze služby {provider}.",
+	"block_video_title": "Video",
+	"block_steps_step": "Krok {index}",
+	"lightbox_open": "Otevřít obrázek v plné velikosti"
 }

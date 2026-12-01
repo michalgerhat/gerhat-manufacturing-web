@@ -299,7 +299,12 @@ async function seed(app) {
 				media: img.square,
 			})),
 		},
-		{ __component: "blocks.quote", quote: t(locale, "Quote text."), author: "Author" },
+		{
+			__component: "blocks.large-heading",
+			above: "“",
+			heading: t(locale, "Quote text."),
+			below: "Author",
+		},
 		{ __component: "blocks.store-cta", heading: t(locale, "Get it"), text: t(locale, "CTA text.") },
 	];
 	projects.push(

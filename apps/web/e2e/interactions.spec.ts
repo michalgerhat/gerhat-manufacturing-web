@@ -300,3 +300,126 @@ test.describe("design page", () => {
 		await expect(page.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
 	});
 });
+
+test.describe("halo design page", () => {
+	const fakeStore = (page: Page) =>
+		page.route("https://example.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
+		);
+	// The player is answered locally, so tests never reach YouTube.
+	const fakePlayer = (page: Page) =>
+		page.route("https://www.youtube-nocookie.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
+		);
+
+	test("the hero's call to action opens its link", async ({ page }) => {
+		await fakeStore(page);
+		await page.goto("/en/design/halo-project");
+		await page.getByRole("link", { name: "[en] Hero action" }).click();
+		await expect(page).toHaveURL("https://example.com/store/item");
+		await expect(page).toHaveTitle("Store");
+	});
+
+	test("a Store CTA button opens the store", async ({ page }) => {
+		await fakeStore(page);
+		await page.goto("/en/design/halo-project");
+		await page
+			.getByRole("region", { name: "[en] Get it" })
+			.getByRole("link", { name: "Printables" })
+			.click();
+		await expect(page).toHaveURL("https://example.com/printables/item");
+		await expect(page).toHaveTitle("Store");
+	});
+
+	test("clicking play loads the video player in place", async ({ page }) => {
+		await fakePlayer(page);
+		await page.goto("/en/design/halo-project");
+		await page.getByRole("link", { name: "Play video: [en] Video" }).click();
+		const player = page.locator('iframe[title="[en] Video"]');
+		await expect(player).toHaveAttribute(
+			"src",
+			"https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0",
+		);
+		await expect(player).toBeFocused();
+		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
+		await expect(player.contentFrame().getByText("Player")).toBeVisible();
+	});
+
+	test("play works with the keyboard", async ({ page }) => {
+		await fakePlayer(page);
+		await page.goto("/en/design/halo-project");
+		await page.getByRole("link", { name: "Play video: [en] Video" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.locator('iframe[title="[en] Video"]')).toBeFocused();
+		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
+	});
+
+	test("a media + text image opens alone in the lightbox", async ({ page }) => {
+		await page.goto("/en/design/halo-project");
+		const block = page.getByRole("region", { name: "[en] Media + text" });
+		await block.getByRole("button", { name: "Open image full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Media + text" });
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Placeholder media-text");
+		// One image: nothing to browse.
+		await expect(dialog.getByRole("button", { name: "Next item" })).toHaveCount(0);
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+		await expect(block.getByRole("button", { name: "Open image full size" })).toBeFocused();
+	});
+
+	test("a gallery tile opens the lightbox there, which browses the gallery", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens swipe instead");
+		await page.goto("/en/design/halo-project");
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		await gallery.getByRole("button", { name: "Open image 2 full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
+		await expect(dialog.getByText("2 / 3")).toBeVisible();
+		await dialog.getByRole("button", { name: "Next item" }).click();
+		await expect(dialog.getByText("3 / 3")).toBeVisible();
+		await expect(dialog.getByRole("group", { name: "3 of 3" })).toBeInViewport();
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+		// Focus goes to the tile of the image the visitor ended on.
+		await expect(gallery.getByRole("button", { name: "Open image 3 full size" })).toBeFocused();
+	});
+
+	test("a gallery tile opens and browses the lightbox with the keyboard", async ({ page }) => {
+		await page.goto("/en/design/halo-project");
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		await gallery.getByRole("button", { name: "Open image 1 full size" }).focus();
+		await page.keyboard.press("Enter");
+		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
+		await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		await expect(dialog.getByText("2 / 3")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(gallery.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
+	});
+
+	test("a gallery tile opens the lightbox with a tap", async ({ page }) => {
+		test.skip(!isMobile(page), "touch");
+		await page.goto("/en/design/halo-project");
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		await gallery.getByRole("button", { name: "Open image 3 full size" }).tap();
+		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
+		await expect(dialog.getByText("3 / 3")).toBeVisible();
+		await dialog.getByRole("button", { name: "Close" }).tap();
+		await expect(dialog).toBeHidden();
+	});
+
+	test.describe("without JavaScript", () => {
+		test.use({ javaScriptEnabled: false });
+
+		test("play opens the video's own page", async ({ page }) => {
+			await page.route("https://www.youtube.com/**", (route) =>
+				route.fulfill({ contentType: "text/html", body: "<title>YouTube</title>" }),
+			);
+			await page.goto("/en/design/halo-project");
+			await page.getByRole("link", { name: "Play video: [en] Video" }).click();
+			await expect(page).toHaveURL("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
+			await expect(page).toHaveTitle("YouTube");
+		});
+	});
+});

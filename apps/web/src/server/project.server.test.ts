@@ -99,6 +99,76 @@ describe("loadProjectPage", () => {
 		expect(data?.availableLocales).toEqual(["en"]);
 	});
 
+	it("gives standard projects no blocks", async () => {
+		expect((await loadProjectPage({ locale: "en", slug: "standard-project-1" }))?.blocks).toEqual(
+			[],
+		);
+	});
+
+	it("maps a halo project's blocks from the page's locale", async () => {
+		const data = await loadProjectPage({ locale: "cs", slug: "halo-project" });
+		expect(data?.kind).toBe("halo");
+		expect(data?.blocks).toHaveLength(10);
+		expect(data?.blocks[0]).toMatchObject({ type: "hero", heading: "[cs] Hero heading" });
+		// The Store CTA has no links of its own, so it gets the project's.
+		expect(data?.blocks.find((block) => block.type === "store-cta")).toMatchObject({
+			links: [{ platform: "own-store" }, { platform: "printables" }],
+		});
+	});
+
+	it("asks Strapi for every block type with its media", async () => {
+		let query = "";
+		server.use(
+			http.get("*/api/projects/proj-halo", ({ request }) => {
+				const url = new URL(request.url);
+				if (url.searchParams.get("locale") === "cs") query = decodeURIComponent(url.search);
+			}),
+		);
+		await loadProjectPage({ locale: "cs", slug: "halo-project" });
+		for (const component of [
+			"hero",
+			"rich-text",
+			"media-text",
+			"gallery",
+			"video",
+			"feature-grid",
+			"specs",
+			"store-cta",
+			"large-heading",
+			"steps",
+		]) {
+			expect(query).toContain(`populate[body][on][blocks.${component}][populate]`);
+		}
+		expect(query).toContain(
+			"populate[body][on][blocks.steps][populate][items][populate][media][fields][0]=url",
+		);
+	});
+
+	it("leaves out a block that can't render and logs it", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		server.use(
+			http.get("*/api/projects/proj-halo", ({ request }) => {
+				if (new URL(request.url).searchParams.get("locale") !== "cs") return;
+				return HttpResponse.json({
+					data: {
+						title: "[cs] Halo project",
+						excerpt: null,
+						description: null,
+						body: [
+							{ __component: "blocks.unknown", id: 1 },
+							{ __component: "blocks.rich-text", id: 2, body: "Text" },
+						],
+					},
+					meta: {},
+				});
+			}),
+		);
+		const data = await loadProjectPage({ locale: "cs", slug: "halo-project" });
+		expect(data?.blocks).toEqual([{ key: "blocks.rich-text:2", type: "rich-text", body: "Text" }]);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("blocks.unknown"));
+		warn.mockRestore();
+	});
+
 	it("drops store links that aren't http(s)", async () => {
 		server.use(
 			http.get("*/api/projects/proj-1", ({ request }) => {

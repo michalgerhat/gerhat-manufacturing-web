@@ -4,8 +4,7 @@ import type { Locale } from "#/lib/i18n";
 import { getProjectPage } from "#/server/project";
 
 /**
- * A design's page. Standard projects use the fixed template; halo projects render their blocks
- * from increment 06 and until then use the same template.
+ * A design's page. Halo projects show their CMS blocks where standard ones have the description.
  */
 export const Route = createFileRoute("/$locale/design/$slug")({
 	loader: async ({ params }) => {

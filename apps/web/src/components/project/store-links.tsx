@@ -1,12 +1,14 @@
 import { Button } from "#/components/ui/button";
 import { ExternalLinkIcon } from "#/icons";
+import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
+import type { StoreLink } from "#/lib/store-links";
 import { m } from "#/paraglide/messages";
-import type { StoreLink } from "#/server/project";
 
 export interface StoreLinksProps {
 	locale: Locale;
 	links: StoreLink[];
+	className?: string;
 }
 
 const platformNames: Record<StoreLink["platform"], (locale: Locale) => string> = {
@@ -20,9 +22,9 @@ const platformNames: Record<StoreLink["platform"], (locale: Locale) => string> =
 };
 
 /** Where to get the design: the first store is the primary button, the rest secondary. */
-export function StoreLinks({ locale, links }: StoreLinksProps) {
+export function StoreLinks({ locale, links, className }: StoreLinksProps) {
 	return (
-		<ul className="flex flex-wrap gap-3">
+		<ul className={cn("flex flex-wrap gap-3", className)}>
 			{links.map((link, index) => (
 				<li key={`${link.platform}:${link.url}`}>
 					<Button asChild variant={index === 0 ? "primary" : "secondary"}>
