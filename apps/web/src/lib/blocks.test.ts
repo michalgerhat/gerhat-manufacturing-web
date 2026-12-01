@@ -1,0 +1,238 @@
+import { describe, expect, it, vi } from "vitest";
+import { haloBody, placeholderMedia } from "#/mocks/fixtures";
+import { embedFor, isSafeHref, toBlocks } from "./blocks";
+
+const resolve = (url: string) => (url.startsWith("/") ? `https://cms.test${url}` : url);
+const project = [
+	{ platform: "own-store" as const, url: "https://example.com/store/item", label: null },
+];
+
+describe("toBlocks", () => {
+	it("maps every block type of the halo fixture, in order", () => {
+		const blocks = toBlocks(haloBody("en"), { resolve, fallbackStoreLinks: project });
+		expect(blocks.map((block) => block.type)).toEqual([
+			"hero",
+			"rich-text",
+			"media-text",
+			"gallery",
+			"video",
+			"feature-grid",
+			"specs",
+			"steps",
+			"quote",
+			"store-cta",
+		]);
+		expect(new Set(blocks.map((block) => block.key)).size).toBe(blocks.length);
+	});
+
+	it("skips and reports unknown blocks and blocks without content", () => {
+		const onSkip = vi.fn();
+		const blocks = toBlocks(
+			[
+				{ __component: "blocks.carousel-3d", id: 1 },
+				{
+					__component: "blocks.hero",
+					id: 2,
+					heading: "  ",
+					text: null,
+					ctaLabel: null,
+					ctaUrl: null,
+				},
+				{ __component: "blocks.rich-text", id: 3, body: "" },
+				{ __component: "blocks.gallery", id: 4, heading: "G", items: [], layout: "grid" },
+				{
+					__component: "blocks.video",
+					id: 5,
+					heading: null,
+					embedUrl: "https://example.com/v",
+					caption: null,
+				},
+				{ __component: "blocks.quote", id: 6, quote: "Kept", author: null, role: null },
+			] as never,
+			{ resolve, onSkip },
+		);
+		expect(blocks).toEqual([
+			{ key: "blocks.quote:6", type: "quote", quote: "Kept", author: null, role: null },
+		]);
+		expect(onSkip.mock.calls.map(([component]) => component)).toEqual([
+			"blocks.carousel-3d",
+			"blocks.hero",
+			"blocks.rich-text",
+			"blocks.gallery",
+			"blocks.video",
+		]);
+	});
+
+	it("drops an unsafe call-to-action link but keeps the hero", () => {
+		const [hero] = toBlocks(
+			[
+				{
+					__component: "blocks.hero",
+					id: 1,
+					heading: "Hero",
+					text: null,
+					ctaLabel: "Go",
+					ctaUrl: "javascript:alert(1)",
+				},
+			],
+			{ resolve },
+		);
+		expect(hero).toMatchObject({ type: "hero", heading: "Hero", cta: null });
+	});
+
+	it("gives a Store CTA without links the project's store links", () => {
+		const cta = (links: { id: number; platform: "etsy"; url: string; label: null }[]) =>
+			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links }], {
+				resolve,
+				fallbackStoreLinks: project,
+			})[0];
+		expect(cta([])).toMatchObject({ links: project });
+		expect(
+			cta([{ id: 1, platform: "etsy", url: "https://example.com/etsy", label: null }]),
+		).toMatchObject({
+			links: [{ platform: "etsy", url: "https://example.com/etsy", label: null }],
+		});
+		// No links anywhere: nothing to show.
+		expect(
+			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links: [] }], {
+				resolve,
+			}),
+		).toEqual([]);
+	});
+
+	it("resolves media URLs and prefers an uploaded video file over an embed", () => {
+		const file = {
+			...placeholderMedia("clip"),
+			url: "/uploads/clip.mp4",
+			mime: "video/mp4",
+		};
+		const [video] = toBlocks(
+			[
+				{
+					__component: "blocks.video",
+					id: 1,
+					heading: null,
+					file,
+					embedUrl: "https://youtu.be/aqz-KE-bpKQ",
+					poster: null,
+					caption: null,
+				},
+			],
+			{ resolve },
+		);
+		expect(video).toMatchObject({
+			type: "video",
+			video: { type: "file", src: "https://cms.test/uploads/clip.mp4", mime: "video/mp4" },
+		});
+	});
+
+	it("shows each gallery file once", () => {
+		const [gallery] = toBlocks(
+			[
+				{
+					__component: "blocks.gallery",
+					id: 1,
+					heading: null,
+					items: [placeholderMedia("a"), placeholderMedia("b"), placeholderMedia("a")],
+					layout: "carousel",
+				},
+			],
+			{ resolve },
+		);
+		expect(gallery?.type === "gallery" && gallery.items.map((item) => item.id)).toEqual([
+			"media-a",
+			"media-b",
+		]);
+	});
+
+	it("leaves out files that are neither images nor videos", () => {
+		const pdf = { ...placeholderMedia("doc"), mime: "application/pdf" };
+		const [gallery] = toBlocks(
+			[
+				{
+					__component: "blocks.gallery",
+					id: 1,
+					heading: null,
+					items: [pdf, placeholderMedia("ok")],
+					layout: null,
+				},
+			],
+			{ resolve },
+		);
+		expect(gallery).toMatchObject({ type: "gallery", layout: "grid" });
+		expect(gallery?.type === "gallery" && gallery.items.map((item) => item.id)).toEqual([
+			"media-ok",
+		]);
+	});
+});
+
+describe("embedFor", () => {
+	it.each([
+		"https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+		"https://youtube.com/watch?v=aqz-KE-bpKQ&t=10s",
+		"https://m.youtube.com/watch?v=aqz-KE-bpKQ",
+		"https://youtu.be/aqz-KE-bpKQ?si=abc",
+		"https://www.youtube.com/embed/aqz-KE-bpKQ",
+		"https://www.youtube.com/shorts/aqz-KE-bpKQ",
+		"https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ",
+	])("plays %s from youtube-nocookie.com", (url) => {
+		expect(embedFor(url)).toEqual({
+			provider: "youtube",
+			url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+			embedUrl: "https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0",
+		});
+	});
+
+	it.each([
+		"https://vimeo.com/76979871",
+		"https://vimeo.com/channels/staffpicks/76979871",
+		"https://vimeo.com/groups/name/videos/76979871",
+		"https://player.vimeo.com/video/76979871",
+	])("plays %s from Vimeo without tracking", (url) => {
+		expect(embedFor(url)).toEqual({
+			provider: "vimeo",
+			url: "https://vimeo.com/76979871",
+			embedUrl: "https://player.vimeo.com/video/76979871?autoplay=1&dnt=1",
+		});
+	});
+
+	it.each([
+		"https://vimeo.com/76979871/abc123ef",
+		"https://player.vimeo.com/video/76979871?h=abc123ef",
+	])("keeps the privacy hash of the unlisted Vimeo video %s", (url) => {
+		expect(embedFor(url)).toEqual({
+			provider: "vimeo",
+			url: "https://vimeo.com/76979871/abc123ef",
+			embedUrl: "https://player.vimeo.com/video/76979871?h=abc123ef&autoplay=1&dnt=1",
+		});
+	});
+
+	it.each([
+		"https://vimeo.com/showcase/11111",
+		"https://vimeo.com/album/11111",
+		"https://example.com/watch?v=aqz-KE-bpKQ",
+		"https://www.youtube.com/watch?v=short",
+		"https://www.youtube.com/@channel",
+		"https://vimeo.com/about",
+		"javascript:alert(1)",
+		"not a url",
+	])("rejects %s", (url) => {
+		expect(embedFor(url)).toBeNull();
+	});
+});
+
+describe("isSafeHref", () => {
+	it("accepts http(s) URLs and paths on this site", () => {
+		expect(isSafeHref("https://example.com")).toBe(true);
+		expect(isSafeHref("/en/category/a")).toBe(true);
+	});
+
+	it("rejects other protocols and protocol-relative URLs", () => {
+		expect(isSafeHref("javascript:alert(1)")).toBe(false);
+		expect(isSafeHref("//evil.example")).toBe(false);
+		// Browsers read a backslash after the slash as a second slash.
+		expect(isSafeHref("/\\evil.example")).toBe(false);
+		expect(isSafeHref("/\\/evil.example")).toBe(false);
+		expect(isSafeHref("mailto:a@example.com")).toBe(false);
+	});
+});

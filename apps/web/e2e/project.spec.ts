@@ -82,6 +82,67 @@ for (const locale of ["en", "cs"] as const) {
 	});
 }
 
+for (const locale of ["en", "cs"] as const) {
+	test.describe(`halo design page in ${locale}`, () => {
+		test("renders every block, with the hero as the page title", async ({ page }) => {
+			const errors = collectErrors(page);
+			const response = await page.goto(`/${locale}/design/halo-project`);
+			expect(response?.status()).toBe(200);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Hero heading`);
+			await expect(page).toHaveTitle(`[${locale}] Halo project | Gerhat Manufacturing`);
+			await expect(
+				page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ }).getByRole("link"),
+			).toHaveText([
+				locale === "en" ? "Home" : "Úvod",
+				`[${locale}] Category A`,
+				`[${locale}] Halo project`,
+			]);
+
+			const main = page.getByRole("main");
+			await expect(main.getByRole("heading", { level: 2 })).toContainText([
+				`[${locale}] Heading`,
+				`[${locale}] Media + text`,
+				`[${locale}] Gallery`,
+				`[${locale}] Video`,
+				`[${locale}] Features`,
+				`[${locale}] Specs`,
+				`[${locale}] Steps`,
+				`[${locale}] Get it`,
+			]);
+			await expect(
+				page.getByRole("region", { name: `[${locale}] Gallery` }).getByRole("img"),
+			).toHaveCount(3);
+			await expect(
+				page
+					.getByRole("region", { name: `[${locale}] Features` })
+					.getByRole("heading", { level: 3 }),
+			).toHaveCount(3);
+			await expect(
+				page.getByRole("region", { name: `[${locale}] Steps` }).getByRole("listitem"),
+			).toHaveCount(3);
+			await expect(main.getByText(`[${locale}] Quote text.`)).toBeVisible();
+			// The video stays a link until the visitor presses play: nothing is loaded from YouTube.
+			await expect(page.locator("iframe")).toHaveCount(0);
+			// The standard template's parts aren't on a halo page.
+			await expect(page.getByRole("heading", { name: /^(Description|Popis)$/ })).toHaveCount(0);
+
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			);
+			expect(overflow).toBeLessThanOrEqual(0);
+			expect(errors).toEqual([]);
+		});
+
+		test("has no accessibility violations", async ({ page }) => {
+			await page.goto(`/${locale}/design/halo-project`);
+			const results = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+	});
+}
+
 test("related designs share the primary category", async ({ page }) => {
 	await page.goto("/en/design/standard-project-1");
 	const related = page.getByRole("region", { name: "Related designs" });
@@ -137,5 +198,13 @@ test.describe("without JavaScript", () => {
 			element.scrollLeft = element.scrollWidth;
 		});
 		await expect(page.getByRole("group", { name: "4 of 4" }).first()).toBeInViewport();
+	});
+
+	test("the video façade links to the video", async ({ page }) => {
+		await page.goto("/en/design/halo-project");
+		await expect(page.getByRole("link", { name: "Play video: [en] Video" })).toHaveAttribute(
+			"href",
+			"https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+		);
 	});
 });

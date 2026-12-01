@@ -1,11 +1,12 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { HaloProject } from "#/components/project/halo-project";
 import { ProjectDetail } from "#/components/project/project-detail";
 import type { Locale } from "#/lib/i18n";
 import { getProjectPage } from "#/server/project";
 
 /**
- * A design's page. Standard projects use the fixed template; halo projects render their blocks
- * from increment 06 and until then use the same template.
+ * A design's page. Standard projects use the fixed template; halo projects render their CMS
+ * blocks, or the standard template when none of their blocks can render.
  */
 export const Route = createFileRoute("/$locale/design/$slug")({
 	loader: async ({ params }) => {
@@ -31,5 +32,10 @@ export const Route = createFileRoute("/$locale/design/$slug")({
 
 function ProjectPage() {
 	const locale = Route.useParams().locale as Locale;
-	return <ProjectDetail locale={locale} project={Route.useLoaderData()} />;
+	const project = Route.useLoaderData();
+	return project.blocks.length > 0 ? (
+		<HaloProject locale={locale} project={project} />
+	) : (
+		<ProjectDetail locale={locale} project={project} />
+	);
 }

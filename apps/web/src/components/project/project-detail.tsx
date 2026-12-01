@@ -21,18 +21,9 @@ export interface ProjectDetailProps {
  * the title above the gallery.
  */
 export function ProjectDetail({ locale, project }: ProjectDetailProps) {
-	const trail = [
-		{ name: m.breadcrumbs_home({}, { locale }), href: paths.home(locale) },
-		...project.categories.map((category) => ({
-			name: category.name,
-			href: paths.category(locale, category.slug),
-		})),
-		{ name: project.title, href: paths.design(locale, project.slug) },
-	];
-
 	return (
 		<div className="page-container py-8 sm:py-10">
-			<Breadcrumbs locale={locale} items={trail} />
+			<ProjectBreadcrumbs locale={locale} project={project} />
 
 			<article className="mt-4">
 				<div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
@@ -87,21 +78,40 @@ export function ProjectDetail({ locale, project }: ProjectDetailProps) {
 				)}
 			</article>
 
-			{project.related.length > 0 && (
-				<section aria-labelledby="project-related" className="mt-16 border-t border-line pt-10">
-					<h2 id="project-related" className="text-2xl font-semibold tracking-tight">
-						{m.project_related({}, { locale })}
-					</h2>
-					<div className="mt-6">
-						<ProjectGrid
-							locale={locale}
-							projects={project.related}
-							headingLevel={3}
-							aboveFold={false}
-						/>
-					</div>
-				</section>
-			)}
+			<RelatedDesigns locale={locale} project={project} />
 		</div>
+	);
+}
+
+/** Home, the primary category and its ancestors, then the design itself. */
+export function ProjectBreadcrumbs({ locale, project }: ProjectDetailProps) {
+	const trail = [
+		{ name: m.breadcrumbs_home({}, { locale }), href: paths.home(locale) },
+		...project.categories.map((category) => ({
+			name: category.name,
+			href: paths.category(locale, category.slug),
+		})),
+		{ name: project.title, href: paths.design(locale, project.slug) },
+	];
+	return <Breadcrumbs locale={locale} items={trail} />;
+}
+
+/** Cards of related designs below the design, when there are any. */
+export function RelatedDesigns({ locale, project }: ProjectDetailProps) {
+	if (project.related.length === 0) return null;
+	return (
+		<section aria-labelledby="project-related" className="mt-16 border-t border-line pt-10">
+			<h2 id="project-related" className="text-2xl font-semibold tracking-tight">
+				{m.project_related({}, { locale })}
+			</h2>
+			<div className="mt-6">
+				<ProjectGrid
+					locale={locale}
+					projects={project.related}
+					headingLevel={3}
+					aboveFold={false}
+				/>
+			</div>
+		</section>
 	);
 }

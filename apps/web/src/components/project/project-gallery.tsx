@@ -13,6 +13,8 @@ export interface ProjectGalleryProps {
 	/** The design's title, for the gallery's and the lightbox's accessible names. */
 	title: string;
 	items: GalleryItem[];
+	/** Whether the gallery is in the first screenful: its first image then loads with high priority. */
+	aboveFold?: boolean;
 }
 
 const trackClass =
@@ -27,7 +29,7 @@ const arrowClass =
  * show while the pointer moves and fade out when it rests; touch screens swipe and get no
  * arrows. Without JavaScript the carousel still scrolls and snaps.
  */
-export function ProjectGallery({ locale, title, items }: ProjectGalleryProps) {
+export function ProjectGallery({ locale, title, items, aboveFold = true }: ProjectGalleryProps) {
 	const trackRef = useRef<HTMLDivElement>(null);
 	const lightboxRef = useRef<HTMLDialogElement>(null);
 	const lightboxTrackRef = useRef<HTMLDivElement>(null);
@@ -123,7 +125,7 @@ export function ProjectGallery({ locale, title, items }: ProjectGalleryProps) {
 									<CmsImage
 										image={item.image}
 										sizes="(min-width: 80rem) 44rem, (min-width: 64rem) 55vw, 92vw"
-										loading={index === 0 ? "high" : "lazy"}
+										loading={index === 0 && aboveFold ? "high" : "lazy"}
 										className="size-full object-contain"
 									/>
 									<span className="pointer-events-none absolute end-3 bottom-3 inline-flex size-9 items-center justify-center rounded-full bg-surface/85 text-ink opacity-0 shadow-popover transition-opacity group-hover/open:opacity-100 group-focus-visible/open:opacity-100">

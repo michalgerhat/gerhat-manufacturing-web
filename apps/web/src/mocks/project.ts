@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, type Locale } from "@gerhat/cms-types";
+import { toBlocks } from "#/lib/blocks";
 import { galleryItems } from "#/lib/media";
 import type { ProjectPageData } from "#/server/project";
 import { projectCardsFixture } from "./catalog";
@@ -12,6 +13,11 @@ export function projectPageFixture(locale: Locale, slug = "standard-project-1"):
 	const names = new Map(categories(locale).map((category) => [category.documentId, category]));
 	const primary = shared.primaryCategory ? names.get(shared.primaryCategory.documentId) : undefined;
 	const tagNames = new Map(tags(locale).map((tag) => [tag.documentId, tag.name]));
+	const storeLinks = (shared.storeLinks ?? []).map(({ platform, url, label }) => ({
+		platform,
+		url,
+		label,
+	}));
 	return {
 		slug: project.slug,
 		kind: project.kind,
@@ -22,17 +28,17 @@ export function projectPageFixture(locale: Locale, slug = "standard-project-1"):
 			[...(shared.cover ? [shared.cover] : []), ...(shared.gallery ?? [])],
 			(url) => url,
 		),
-		storeLinks: (shared.storeLinks ?? []).map(({ platform, url, label }) => ({
-			platform,
-			url,
-			label,
-		})),
+		storeLinks,
 		specs: (project.specs ?? []).map(({ label, value }) => ({ label, value })),
 		tags: (shared.tags ?? []).flatMap((tag) => tagNames.get(tag.documentId) ?? []),
 		categories: primary ? [{ slug: primary.slug, name: primary.name }] : [],
 		related: projectCardsFixture(locale)
 			.filter((card) => card.slug !== slug)
 			.slice(0, 4),
+		blocks:
+			project.kind === "halo"
+				? toBlocks(project.body, { resolve: (url) => url, fallbackStoreLinks: storeLinks })
+				: [],
 		seo: { metaTitle: null, metaDescription: null },
 		availableLocales: ["en", "cs"],
 		activeCategories: primary ? [primary.slug] : [],

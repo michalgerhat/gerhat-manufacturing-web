@@ -1,0 +1,282 @@
+import type { BlocksFeatureItem, Media, Project } from "@gerhat/cms-types";
+import { type GalleryItem, galleryItems, type ImageData, imageData, mediaItem } from "./media";
+import { isHttpUrl } from "./paths";
+import { type StoreLink, storeLinks } from "./store-links";
+
+/** A block of a dynamic zone as Strapi returns it (the same set on projects, Home and About). */
+export type CmsBlock = NonNullable<Project["body"]>[number];
+
+export type FeatureIcon = NonNullable<BlocksFeatureItem["icon"]>;
+
+/** Where a video block plays from: an uploaded file, or a YouTube/Vimeo embed behind a façade. */
+export type VideoSource =
+	| {
+			type: "file";
+			src: string;
+			mime: string;
+			width: number | null;
+			height: number | null;
+			poster: ImageData | null;
+			/** The file's alternative text, used as the video's accessible name. */
+			label: string;
+	  }
+	| {
+			type: "embed";
+			provider: "youtube" | "vimeo";
+			/** The video's own page, for the link that works without JavaScript. */
+			url: string;
+			/** The privacy-friendly player URL, loaded only after the visitor asks for it. */
+			embedUrl: string;
+			poster: ImageData | null;
+	  };
+
+export interface StepItem {
+	title: string;
+	/** Markdown. */
+	body: string | null;
+	media: GalleryItem | null;
+}
+
+/** A block ready to render: text trimmed (blank = `null`), URLs checked, media resolved. */
+export type Block = { key: string } & (
+	| {
+			type: "hero";
+			heading: string;
+			text: string | null;
+			media: GalleryItem | null;
+			cta: { label: string; url: string } | null;
+	  }
+	| { type: "rich-text"; body: string }
+	| {
+			type: "media-text";
+			heading: string | null;
+			body: string | null;
+			media: GalleryItem | null;
+			mediaPosition: "left" | "right";
+	  }
+	| { type: "gallery"; heading: string | null; items: GalleryItem[]; layout: "grid" | "carousel" }
+	| { type: "video"; heading: string | null; caption: string | null; video: VideoSource }
+	| {
+			type: "feature-grid";
+			heading: string | null;
+			items: { icon: FeatureIcon | null; title: string; text: string | null }[];
+	  }
+	| { type: "specs"; heading: string | null; items: { label: string; value: string }[] }
+	| { type: "store-cta"; heading: string | null; text: string | null; links: StoreLink[] }
+	| { type: "quote"; quote: string; author: string | null; role: string | null }
+	| { type: "steps"; heading: string | null; items: StepItem[] }
+);
+
+export interface BlockOptions {
+	/** Turns the CMS's (possibly relative) media URLs into absolute ones. */
+	resolve: (url: string) => string;
+	/** Store buttons for a Store CTA block that has none of its own (the project's links). */
+	fallbackStoreLinks?: StoreLink[];
+	/** Called for every block left out, with the reason; the page renders without it. */
+	onSkip?: (component: string, reason: string) => void;
+}
+
+const text = (value: string | null | undefined) => value?.trim() || null;
+
+/**
+ * A CTA target: an http(s) URL or a path on this site, never `javascript:` or another host
+ * (`//host`, or `/\host`, which browsers read the same way).
+ */
+export function isSafeHref(url: string): boolean {
+	return isHttpUrl(url) || /^\/(?![/\\])/.test(url);
+}
+
+const YOUTUBE_ID = /^[\w-]{11}$/;
+
+/**
+ * The player for a YouTube or Vimeo URL (YouTube watch, share, embed and Shorts links; Vimeo
+ * video, channel and group links, unlisted ones with their privacy hash), or `null` for any other
+ * address. YouTube plays from youtube-nocookie.com and Vimeo with `dnt=1`, so neither
+ * sets tracking cookies; both start playing, since the visitor already pressed play.
+ */
+export function embedFor(
+	url: string,
+): Omit<Extract<VideoSource, { type: "embed" }>, "type" | "poster"> | null {
+	if (!isHttpUrl(url)) return null;
+	const { hostname, pathname, searchParams } = new URL(url);
+	const host = hostname.replace(/^(www\.|m\.)/, "");
+	const segments = pathname.split("/").filter(Boolean);
+
+	let youtubeId: string | null | undefined;
+	if (host === "youtu.be") youtubeId = segments[0];
+	else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+		youtubeId =
+			segments[0] === "watch"
+				? searchParams.get("v")
+				: ["embed", "shorts", "live"].includes(segments[0] ?? "")
+					? segments[1]
+					: undefined;
+	}
+	if (youtubeId && YOUTUBE_ID.test(youtubeId)) {
+		return {
+			provider: "youtube",
+			url: `https://www.youtube.com/watch?v=${youtubeId}`,
+			embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0`,
+		};
+	}
+
+	// vimeo.com/{id}[/{hash}], /channels/{name}/{id}, /groups/{name}/videos/{id}, and the player's
+	// /video/{id}?h={hash}. Showcases and albums are lists, not one video, so they don't match.
+	let vimeoId: string | undefined;
+	let hash = searchParams.get("h") ?? undefined;
+	if (host === "vimeo.com") {
+		const at =
+			segments[0] === "channels" ? 2 : segments[0] === "groups" && segments[2] === "videos" ? 3 : 0;
+		vimeoId = segments[at];
+		hash ??= segments[at + 1];
+	} else if (host === "player.vimeo.com" && segments[0] === "video") {
+		vimeoId = segments[1];
+	}
+	if (vimeoId && /^\d+$/.test(vimeoId)) {
+		const unlisted = hash && /^[0-9a-f]+$/i.test(hash) ? hash : null;
+		return {
+			provider: "vimeo",
+			url: `https://vimeo.com/${vimeoId}${unlisted ? `/${unlisted}` : ""}`,
+			embedUrl: `https://player.vimeo.com/video/${vimeoId}?${unlisted ? `h=${unlisted}&` : ""}autoplay=1&dnt=1`,
+		};
+	}
+	return null;
+}
+
+/**
+ * Blocks of a CMS dynamic zone, ready to render. A block of an unknown type, or one without the
+ * content it needs (a gallery with no images, a video with no source…), is left out and reported
+ * through `onSkip`, so one bad block never breaks the page.
+ */
+export function toBlocks(
+	raw: readonly (CmsBlock | { __component: string; id?: number })[] | null | undefined,
+	{ resolve, fallbackStoreLinks = [], onSkip }: BlockOptions,
+): Block[] {
+	const media = (file: Media | null | undefined) => (file ? mediaItem(file, resolve) : null);
+	const image = (file: Media | null | undefined) =>
+		file?.mime.startsWith("image/") ? imageData(file, resolve) : null;
+
+	return (raw ?? []).flatMap((entry, index): Block[] => {
+		const block = entry as CmsBlock;
+		const key = `${block.__component}:${block.id ?? index}`;
+		const skip = (reason: string) => {
+			onSkip?.(block.__component, reason);
+			return [];
+		};
+
+		switch (block.__component) {
+			case "blocks.hero": {
+				const heading = text(block.heading);
+				if (!heading) return skip("no heading");
+				const label = text(block.ctaLabel);
+				const url = text(block.ctaUrl);
+				return [
+					{
+						key,
+						type: "hero",
+						heading,
+						text: text(block.text),
+						media: media(block.media),
+						cta: label && url && isSafeHref(url) ? { label, url } : null,
+					},
+				];
+			}
+			case "blocks.rich-text": {
+				const body = text(block.body);
+				return body ? [{ key, type: "rich-text", body }] : skip("no text");
+			}
+			case "blocks.media-text": {
+				const heading = text(block.heading);
+				const body = text(block.body);
+				const file = media(block.media);
+				if (!heading && !body && !file) return skip("empty");
+				return [
+					{
+						key,
+						type: "media-text",
+						heading,
+						body,
+						media: file,
+						mediaPosition: block.mediaPosition === "right" ? "right" : "left",
+					},
+				];
+			}
+			case "blocks.gallery": {
+				// Each file once, as in the design page's gallery (the carousel keys slides by file).
+				const items = galleryItems(block.items ?? [], resolve);
+				if (items.length === 0) return skip("no images or videos");
+				return [
+					{
+						key,
+						type: "gallery",
+						heading: text(block.heading),
+						items,
+						layout: block.layout === "carousel" ? "carousel" : "grid",
+					},
+				];
+			}
+			case "blocks.video": {
+				const poster = image(block.poster);
+				const file = block.file?.mime.startsWith("video/") ? block.file : null;
+				const embed = file ? null : embedFor(text(block.embedUrl) ?? "");
+				const video: VideoSource | null = file
+					? {
+							type: "file",
+							src: resolve(file.url),
+							mime: file.mime,
+							width: file.width,
+							height: file.height,
+							poster,
+							label: text(file.alternativeText) ?? "",
+						}
+					: embed
+						? { type: "embed", ...embed, poster }
+						: null;
+				if (!video) return skip("no video file or YouTube/Vimeo URL");
+				return [
+					{ key, type: "video", heading: text(block.heading), caption: text(block.caption), video },
+				];
+			}
+			case "blocks.feature-grid": {
+				const items = (block.items ?? []).flatMap((item) => {
+					const title = text(item.title);
+					return title ? [{ icon: item.icon ?? null, title, text: text(item.text) }] : [];
+				});
+				if (items.length === 0) return skip("no features");
+				return [{ key, type: "feature-grid", heading: text(block.heading), items }];
+			}
+			case "blocks.specs": {
+				const items = (block.items ?? []).flatMap((item) => {
+					const label = text(item.label);
+					const value = text(item.value);
+					return label && value ? [{ label, value }] : [];
+				});
+				if (items.length === 0) return skip("no specs");
+				return [{ key, type: "specs", heading: text(block.heading), items }];
+			}
+			case "blocks.store-cta": {
+				const own = storeLinks(block.links);
+				const links = own.length > 0 ? own : fallbackStoreLinks;
+				if (links.length === 0) return skip("no store links");
+				return [
+					{ key, type: "store-cta", heading: text(block.heading), text: text(block.text), links },
+				];
+			}
+			case "blocks.quote": {
+				const quote = text(block.quote);
+				if (!quote) return skip("no quote");
+				return [{ key, type: "quote", quote, author: text(block.author), role: text(block.role) }];
+			}
+			case "blocks.steps": {
+				const items = (block.items ?? []).flatMap((item): StepItem[] => {
+					const title = text(item.title);
+					return title ? [{ title, body: text(item.body), media: media(item.media) }] : [];
+				});
+				if (items.length === 0) return skip("no steps");
+				return [{ key, type: "steps", heading: text(block.heading), items }];
+			}
+			default:
+				return skip("unknown block type");
+		}
+	});
+}

@@ -6,10 +6,11 @@ import type {
 	SharedStoreLink,
 	Tag,
 } from "@gerhat/cms-types";
+import { type Block, toBlocks } from "#/lib/blocks";
 import { ancestorsOf, relatedTo, sortListing } from "#/lib/catalog";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type GalleryItem, galleryItems } from "#/lib/media";
-import { isHttpUrl } from "#/lib/paths";
+import { type StoreLink, storeLinks } from "#/lib/store-links";
 import { cached } from "./cache.server";
 import {
 	type CategoryLink,
@@ -57,18 +58,46 @@ function loadSharedProject(documentId: string): Promise<SharedProject | null> {
 	);
 }
 
-type LocalizedProject = Pick<Project, "title" | "excerpt" | "description"> & {
+type LocalizedProject = Pick<Project, "title" | "excerpt" | "description" | "body"> & {
 	specs?: Pick<SharedSpec, "label" | "value">[];
 	seo?: Pick<SharedSeo, "metaTitle" | "metaDescription"> | null;
 };
 
-/** Localized text of a project, or `null` without a published translation in the locale. */
+const media = { fields: mediaFields };
+
+/**
+ * What each block of a dynamic zone needs: its own fields, plus its media and components (one
+ * level deeper for the steps' media). Every block type is listed, or Strapi would leave it out.
+ */
+export const blocksPopulate = {
+	on: {
+		"blocks.hero": { populate: { media } },
+		"blocks.rich-text": { populate: "*" },
+		"blocks.media-text": { populate: { media } },
+		"blocks.gallery": { populate: { items: media } },
+		"blocks.video": { populate: { file: media, poster: media } },
+		"blocks.feature-grid": { populate: "*" },
+		"blocks.specs": { populate: "*" },
+		"blocks.store-cta": { populate: "*" },
+		"blocks.quote": { populate: "*" },
+		"blocks.steps": { populate: { items: { populate: { media } } } },
+	},
+};
+
+/**
+ * Localized text and body blocks of a project, or `null` without a published translation in the
+ * locale. The body is localized as a whole (blocks and their media), so it comes from `locale`.
+ */
 function loadLocalizedProject(documentId: string, locale: Locale) {
 	return cached(`project:text:${documentId}:${locale}`, TTL_MS, () =>
 		cmsGetSingle<LocalizedProject>(`/projects/${encodeURIComponent(documentId)}`, {
 			locale,
 			fields: ["title", "excerpt", "description"],
-			populate: { specs: true, seo: { fields: ["metaTitle", "metaDescription"] } },
+			populate: {
+				specs: true,
+				seo: { fields: ["metaTitle", "metaDescription"] },
+				body: blocksPopulate,
+			},
 		}),
 	);
 }
@@ -84,12 +113,7 @@ function loadTagNames(locale: Locale): Promise<Map<string, string>> {
 	});
 }
 
-export interface StoreLink {
-	platform: SharedStoreLink["platform"];
-	url: string;
-	/** The owner's own button text; without it the page names the platform. */
-	label: string | null;
-}
+export type { StoreLink };
 
 export interface ProjectPageData {
 	slug: string;
@@ -107,6 +131,11 @@ export interface ProjectPageData {
 	/** The primary category and its ancestors, top level first; untranslated ones are left out. */
 	categories: CategoryLink[];
 	related: ProjectCardData[];
+	/**
+	 * A halo project's blocks, in the locale. Empty for standard projects, and for a halo project
+	 * without a block that can render, which then uses the standard template.
+	 */
+	blocks: Block[];
 	seo: { metaTitle: string | null; metaDescription: string | null };
 	/** Locales the project is published in, for the language switcher. */
 	availableLocales: Locale[];
@@ -150,6 +179,7 @@ export async function loadProjectPage({
 		: [];
 
 	const listing = sortListing(withTexts(index, texts), undefined, locale);
+	const links = storeLinks(shared.storeLinks);
 
 	return {
 		slug: entry.slug,
@@ -161,9 +191,7 @@ export async function loadProjectPage({
 			[...(shared.cover ? [shared.cover] : []), ...(shared.gallery ?? [])],
 			cmsMediaUrl,
 		),
-		storeLinks: (shared.storeLinks ?? [])
-			.filter((link) => isHttpUrl(link.url))
-			.map(({ platform, url, label }) => ({ platform, url, label: label?.trim() || null })),
+		storeLinks: links,
 		specs: (localized.specs ?? []).map(({ label, value }) => ({ label, value })),
 		tags: (shared.tags ?? []).flatMap((tag) => {
 			const name = tagNames.get(tag.documentId);
@@ -174,6 +202,18 @@ export async function loadProjectPage({
 			return name === undefined ? [] : [{ slug: category.slug, name }];
 		}),
 		related: relatedTo(listing, entry, RELATED_LIMIT).map(toCard),
+		// Mapped once per cache period, so a broken block is logged then rather than on every view.
+		blocks:
+			shared.kind === "halo"
+				? await cached(`project:blocks:${entry.documentId}:${locale}`, TTL_MS, async () =>
+						toBlocks(localized.body, {
+							resolve: cmsMediaUrl,
+							fallbackStoreLinks: links,
+							onSkip: (component, reason) =>
+								console.warn(`Project ${entry.slug} (${locale}): skipped ${component}: ${reason}`),
+						}),
+					)
+				: [],
 		seo: {
 			metaTitle: localized.seo?.metaTitle?.trim() || null,
 			metaDescription: localized.seo?.metaDescription?.trim() || null,

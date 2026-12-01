@@ -300,3 +300,71 @@ test.describe("design page", () => {
 		await expect(page.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
 	});
 });
+
+test.describe("halo design page", () => {
+	const fakeStore = (page: Page) =>
+		page.route("https://example.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
+		);
+	// The player is answered locally, so tests never reach YouTube.
+	const fakePlayer = (page: Page) =>
+		page.route("https://www.youtube-nocookie.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
+		);
+
+	test("the hero's call to action opens its link", async ({ page }) => {
+		await fakeStore(page);
+		await page.goto("/en/design/halo-project");
+		await page.getByRole("link", { name: "[en] Hero action" }).click();
+		await expect(page).toHaveURL("https://example.com/store/item");
+		await expect(page).toHaveTitle("Store");
+	});
+
+	test("a Store CTA button opens the store", async ({ page }) => {
+		await fakeStore(page);
+		await page.goto("/en/design/halo-project");
+		await page
+			.getByRole("region", { name: "[en] Get it" })
+			.getByRole("link", { name: "Printables" })
+			.click();
+		await expect(page).toHaveURL("https://example.com/printables/item");
+		await expect(page).toHaveTitle("Store");
+	});
+
+	test("clicking play loads the video player in place", async ({ page }) => {
+		await fakePlayer(page);
+		await page.goto("/en/design/halo-project");
+		await page.getByRole("link", { name: "Play video: [en] Video" }).click();
+		const player = page.locator('iframe[title="[en] Video"]');
+		await expect(player).toHaveAttribute(
+			"src",
+			"https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0",
+		);
+		await expect(player).toBeFocused();
+		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
+		await expect(player.contentFrame().getByText("Player")).toBeVisible();
+	});
+
+	test("play works with the keyboard", async ({ page }) => {
+		await fakePlayer(page);
+		await page.goto("/en/design/halo-project");
+		await page.getByRole("link", { name: "Play video: [en] Video" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.locator('iframe[title="[en] Video"]')).toBeFocused();
+		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
+	});
+
+	test.describe("without JavaScript", () => {
+		test.use({ javaScriptEnabled: false });
+
+		test("play opens the video's own page", async ({ page }) => {
+			await page.route("https://www.youtube.com/**", (route) =>
+				route.fulfill({ contentType: "text/html", body: "<title>YouTube</title>" }),
+			);
+			await page.goto("/en/design/halo-project");
+			await page.getByRole("link", { name: "Play video: [en] Video" }).click();
+			await expect(page).toHaveURL("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
+			await expect(page).toHaveTitle("YouTube");
+		});
+	});
+});
