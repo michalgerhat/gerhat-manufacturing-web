@@ -4,7 +4,7 @@
 A ticked phase means its PR has been approved by Copilot and is waiting for (or has had) the owner's merge.
 
 - [x] 00 Bootstrap: repo, README, .gitignore, this plan
-- [ ] 01 Monorepo scaffold
+- [x] 01 Monorepo scaffold: PR #1
 - [ ] 02 Strapi app + content model
 - [ ] 03 Web foundation (routing, i18n, layout)
 - [ ] 04 Category page
