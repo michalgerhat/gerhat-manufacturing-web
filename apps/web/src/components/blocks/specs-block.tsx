@@ -6,11 +6,11 @@ export interface SpecsBlockProps {
 	block: Extract<Block, { type: "specs" }>;
 }
 
-/** Key/value specifications, in a readable column. */
+/** Key/value specifications, centred and only as wide as they need to be. */
 export function SpecsBlock({ block }: SpecsBlockProps) {
 	return (
-		<BlockSection heading={block.heading} className="max-w-2xl">
-			<SpecList specs={block.items} />
+		<BlockSection heading={block.heading} headingClassName="text-center">
+			<SpecList specs={block.items} fit className="mx-auto" />
 		</BlockSection>
 	);
 }

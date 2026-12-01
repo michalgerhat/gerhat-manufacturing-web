@@ -29,3 +29,6 @@ export const Default = meta.story({});
 export const Mobile = meta.story({
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 });
+
+/** Only as wide as the content needs, with room around it (the Specs block). */
+export const Fit = meta.story({ args: { fit: true } });
