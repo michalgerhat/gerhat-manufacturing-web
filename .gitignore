@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output and caches
+dist/
+build/
+.output/
+.vinxi/
+.nitro/
+.tanstack/
+.turbo/
+.cache/
+coverage/
+storybook-static/
+*.tsbuildinfo
+
+# Secrets — never commit (repo is public)
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+infra/secrets/
+.claude/settings.local.json
+
+# Strapi
+apps/cms/.tmp/
+apps/cms/.strapi/
+apps/cms/public/uploads/*
+!apps/cms/public/uploads/.gitkeep
+
+# Database dumps
+*.sql
+*.sql.gz
+*.dump
+
+# Testing
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+
+# Logs and OS / editor files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

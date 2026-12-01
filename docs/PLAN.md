@@ -1,0 +1,219 @@
+# Plan & progress
+
+## Progress
+A ticked phase means its PR has been approved by Copilot and is waiting for (or has had) the owner's merge.
+
+- [x] 00 Bootstrap: repo, README, .gitignore, this plan
+- [ ] 01 Monorepo scaffold
+- [ ] 02 Strapi app + content model
+- [ ] 03 Web foundation (routing, i18n, layout)
+- [ ] 04 Category page
+- [ ] 05 Standard project page
+- [ ] 06 Halo project page + blocks
+- [ ] 07 Home, About, 404, privacy
+- [ ] 08 Search
+- [ ] 09 SEO layer
+- [ ] 10 Production infra + deploy
+- [ ] 11 Analytics
+- [ ] 12 QA + launch
+
+### Deviations from the plan
+_None yet._
+
+---
+
+# Gerhat Manufacturing – 3D-print design catalog (plan)
+
+Project / brand name: **Gerhat Manufacturing** (site name in the Strapi Global single type, `<title>` suffix, Organization JSON-LD, package names `@gerhat/web`, `@gerhat/cms`). Domain: **gerhat.cz**.
+
+## Context
+Greenfield repo (`c:\workspaces\gerhat-manufacturing-web`, empty `main`). Goal: public, bilingual (EN/CS) catalog/portfolio of 3D-printable designs. No login, no checkout — items link out to an external store. Content is managed in a headless CMS so new items go live without commit/deploy. Two item kinds: **halo projects** (page composed from CMS blocks) and **standard projects** (fixed template). Light, clean-but-functional look (ref: prusa3d.com, eu.novritsch.com). Strong SEO, follows Chrome's **Modern Web Guidance 1.0** (Baseline-based agent guides, released Nov 2026). Deploy automated via GitHub.
+
+---
+
+## Decisions (confirmed)
+TanStack Start · Strapi 5 in this repo (monorepo) · everything on own VPS (Docker Compose + Cloudflare free, deploy via GitHub Actions → GHCR → SSH) · both locales prefixed, **en default**.
+
+## 1. Options compared
+
+### Frontend framework
+| | TanStack Start 1.x | Next.js 16 (App Router) | React Router 7 (framework) | Astro 5 + React islands |
+|---|---|---|---|---|
+| Maturity | 1.0 stable since 13 Oct 2026 – young ecosystem | Most mature | Mature, you know it | Mature, you know it (rouvy-web-astro) |
+| Routing/types | Best-in-class type-safe routes, params, search params, loaders | Good, less strict | Good (typegen) | File-based, content-oriented |
+| Rendering | SSR, streaming, static prerender, server functions; caching via HTTP headers / CDN | SSR/SSG/ISR + on-demand revalidate built in | SSR/prerender; caching via headers | SSG/SSR, zero JS by default – ideal for content |
+| Hosting | Anywhere (Node, Vercel, Netlify, Cloudflare) via Vite/Nitro | Best on Vercel, OK on Node | Anywhere | Anywhere |
+| Fit here | Very good; you wanted to try it | Good; only needed if choosing Payload CMS | Good, but nothing new to learn | Arguably the leanest for pure content; Radix needs islands |
+
+**Recommendation: TanStack Start.** The site is read-heavy content; SSR + `Cache-Control: s-maxage, stale-while-revalidate` + CDN gives ISR-like behaviour without framework lock-in, and the type-safe locale-prefixed routing is a real win. Risk (young v1) is low for a site this size.
+
+### CMS
+| | Strapi 5 (self-host) | Payload 3 | Sanity | Directus |
+|---|---|---|---|---|
+| Hosting | Own Node + Postgres | Lives inside a **Next.js** app (admin); separate app if web is TanStack | SaaS (hosted Content Lake) | Own Node + DB |
+| Halo page builder | Dynamic Zones + components ✔ | Blocks field ✔ (best DX, code-defined) | Arrays of objects ✔ | Many-to-any (clunkier) |
+| Markdown | Rich text (Markdown) field ✔ | Lexical rich text (markdown via plugin/textarea) | Portable Text (not markdown) | Markdown field ✔ |
+| i18n | Built-in plugin, per-field localization ✔ | Field-level localization ✔ | Document/field i18n plugins | Translations interface |
+| Media/video | Media library, S3/R2 provider ✔ | Upload collections, S3 adapter ✔ | Images ✔, video needs Mux (paid) | ✔ |
+| Cost | Free (self-host); Strapi Cloud ≈ $15–35+/mo, no free tier now | Free (self-host); Cloud ≈ $35/mo | Free tier, paid per seat beyond | Free self-host (<$5M revenue) |
+| You know it | ✔ | – | – | – |
+
+Git-based CMSs (Decap, Keystatic, TinaCMS) are excluded: content changes would mean commits + rebuilds.
+
+**Recommendation: Strapi 5, self-hosted, in the same repo (monorepo).** Familiar, covers every requirement natively (dynamic zones, markdown, i18n, media). Monorepo lets the web app share generated CMS types; GitHub Actions uses path filters so CMS and web deploy independently. (Separate repo only makes sense if someone else will own the CMS.)
+
+### Hosting & deployment (prices approx., Dec 2026 – verify at purchase)
+| Option | Web | CMS + DB + media | Monthly | Notes |
+|---|---|---|---|---|
+| **A. All on your VPS** (recommended) | Node container | Strapi + Postgres containers, media on disk or Cloudflare R2 | **€0 extra** on existing VPS; new Hetzner ~€5–9 (prices rose 2026) | Cloudflare free plan in front (CDN, TLS, cache). Deploy: GH Actions → build images → GHCR → SSH `docker compose pull && up -d`. Optional Coolify/Dokploy (free, self-hosted) for push-to-deploy UI. |
+| B. Vercel + VPS | Vercel **Pro $20/mo** (Hobby is non-commercial; a site linking to a store counts as commercial) | VPS as in A | ~$20 + VPS | Git integration out of the box, preview deploys per PR. |
+| C. Cloudflare Workers + VPS | Workers free / $5 paid | VPS as in A | $0–5 + VPS | Cheapest edge; TanStack Start supports it; Node API limits to watch. |
+| D. Fully managed | Vercel Pro / Netlify | Strapi Cloud (~$15–35+/mo) | ~$35–55+ | No ops, highest cost. |
+
+Media storage: Cloudflare R2 (10 GB free, zero egress) via `@strapi/provider-upload-aws-s3` – keeps the VPS stateless for media and videos and makes backups simpler. Optional; local disk + volume backup works too.
+
+### Testing (recommendation – lean, not ceremonial)
+- **Vitest** – unit tests for pure logic: locale/route helpers, CMS → view-model mappers, SEO/JSON-LD builders, markdown rendering/sanitizing.
+- **Storybook 9** – yes, worth it: every halo block is an isolated component with CMS-shaped props; stories double as visual docs for you when composing pages. Use `@storybook/addon-vitest` + `addon-a11y` so stories run as tests in CI.
+- **Playwright** – small smoke e2e (≈10 tests): each page type renders in both locales, header dropdown keyboard nav, language switch keeps the same item, hreflang/canonical/meta present, axe a11y scan, 404. Runs in CI against the built app with CMS responses mocked by fixtures (MSW), plus optionally against staging.
+- **Chrome DevTools MCP + Modern Web Guidance** for agent-driven inspection during development (Lighthouse, perf traces, layout checks at 375/768/1024/1280).
+- Optional: Lighthouse CI budget on PRs.
+
+---
+
+## 2. Architecture (recommended stack)
+
+```
+gerhat-manufacturing-web/          pnpm workspaces + Turborepo
+├─ apps/web        TanStack Start, TS, Tailwind v4, Radix UI, Storybook
+├─ apps/cms        Strapi 5 (TS), Postgres, i18n (en, cs), upload → R2
+├─ packages/cms-types  generated Strapi content types shared with web
+├─ infra/          docker-compose.yml, Caddyfile (or Coolify config)
+└─ .github/workflows  ci.yml, deploy-web.yml, deploy-cms.yml
+```
+- Web fetches Strapi REST (`populate` explicit, read-only API token) in route loaders on the server only; CMS URL never exposed to the client except media.
+- Caching: HTML `s-maxage=300, stale-while-revalidate=86400` at Cloudflare; Strapi **webhook** on publish → small server route on web → Cloudflare purge (by URL / everything). Result: edits visible within seconds, no deploy.
+- Images: Strapi responsive formats → `<img srcset sizes loading="lazy" decoding="async">` with width/height (no CLS); hero image `fetchpriority="high"`. Optional later: Cloudflare Image Transformations for AVIF/WebP.
+- Video: uploaded MP4/WebM (`<video preload="none" poster>`), or YouTube/Vimeo block using a facade (lite embed) to protect LCP.
+
+## 3. Routes & i18n
+- Locale prefix always: `/en/...`, `/cs/...`. `/` → 302 by `Accept-Language`, fallback **en** (also `x-default`). Strapi default locale: en.
+- `/{locale}` home
+- **The URL is never translated.** Only the locale prefix differs. Route segments are fixed English words, and slugs are a non-localized field shared by both language versions. Example: `/en/category/organizers` ↔ `/cs/category/organizers`.
+- `/{locale}/category/{slug}`: category list. The slug is flat and unique, so moving a category in the tree never breaks its URL; the breadcrumb shows the hierarchy. Typed, validated search params: `sort` is optional (`name-asc` | `name-desc`; **absent = default order**, invalid values are ignored) and `page` is optional (absent = 1).
+- `/{locale}/design/{slug}`: item detail. The URL has **no category in the path** because an item can be in several categories, and that would create duplicate URLs. The breadcrumb uses the item's `primaryCategory`.
+- `/{locale}/search?q=`: search results (`noindex`).
+- `/{locale}/about` · 404.
+- Canonical URLs drop `sort`; `page` stays in the canonical. Pagination uses real `<a>` links so crawlers can follow it.
+- Language switcher: swaps the locale prefix and keeps the path and query. If the document has no translation in the target locale, the switcher links to that locale's home and `hreflang` is omitted for the missing locale.
+- **Cookies: one only, and only after the visitor acts.** The URL decides the language, so there is no client-side state. A manual switch sets `lang=en|cs` (1 year, `SameSite=Lax`, `Secure`, no identifier). It is read only by the `/` redirect, ahead of `Accept-Language`. Because it stores a setting the visitor explicitly chose, it is exempt from consent under ePrivacy and needs no banner. A short "Privacy" note linked in the footer lists it and the cookieless Umami. Everything else is cookieless: Umami is cookieless, Strapi admin cookies stay on the CMS domain, and Cloudflare Bot Fight Mode stays off to avoid its `__cf_bm` cookie (that cookie is also consent-exempt if it is ever turned on).
+- UI strings (buttons, labels): **Paraglide JS** (compile-time, typed, tree-shaken; official TanStack Start example) in `apps/web/messages/{en,cs}.json`. All editorial content from Strapi.
+
+## 4. Content model (Strapi)
+Collection types (localized unless noted; **`slug` is always non-localized**, unique and shared by all language versions):
+- **Category**: name, slug, description (md), cover image, `parent` → Category (self-relation; `children` is the inverse), `order` (sibling order), `showInMenu`, seo. **Nested** with no hard limit, but the header shows 2 levels: top-level categories are the dropdown triggers and their children are the dropdown links. Deeper levels appear as sub-category chips on the category page.
+- **Tag**: name, slug. Flat, cross-cutting attributes such as material, "no supports" or "gift". Shown on the item page and used to rank search results. No tag pages at launch, since they would be thin duplicate content.
+- **Project**: kind (`halo` | `standard`), title, slug, excerpt, cover, gallery (media multi), description (markdown), **categories ↔ (many-to-many)**, **primaryCategory** → Category (for the breadcrumb and JSON-LD), **sortIndex** (integer, the "default" sort; lower comes first, ties fall back to title), tags ↔, storeLinks (repeatable: label, url, platform enum e.g. own store / Printables / MakerWorld), specs (repeatable key/value: material, print time, supports…), featured (bool), seo, **body** (dynamic zone – rendered only for halo).
+Single types:
+- **Home** – hero, featured projects ↔, featured categories ↔, optional blocks dynamic zone.
+- **About** – blocks dynamic zone.
+- No separate Navigation type: the header is derived from the category tree (`showInMenu` + `order`), so a new category appears in the menu automatically.
+
+**Categories vs. tags (decision):** keep both, for different jobs. Categories give the hierarchy, the navigation, and real landing pages with their own SEO copy, URLs and breadcrumbs. A many-to-many category relation already covers "item in several categories". Tags are flat and numerous, with no hierarchy or page content, so using them as categories would mean rebuilding the tree on top of them. Tags stay as lightweight attributes and could later become filter chips on category pages.
+
+**Category listing logic** (web server, in `apps/web/src/lib/catalog.ts`):
+1. Resolve the category and all its descendants from a cached category tree.
+2. Fetch the published projects in that set for the locale, de-duplicated (an item in both a parent and a child category appears once).
+3. Sort on the web server. With no `sort` param, the default order is `sortIndex` ascending; items without an index go last, and ties are broken by title. `name-asc`/`name-desc` compare localized titles with **`new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })`**, where the locale comes from the route. This gives correct order in any language, including future ones: Czech "ch" after "h" and "č" after "c", English case- and accent-insensitive, and "M3" before "M10". Database sorting is not used because Postgres collation depends on the server and ignores the page's language. The Node image ships with full ICU, which Node includes by default; a test confirms the Czech locale is actually available.
+4. Paginate (24 per page). This is fine for catalogs up to a few thousand items; the result is cached per locale and category and invalidated by the Strapi webhook.
+- Sort control: Radix Select (or a native `<select>` in a GET form, so it works without JS). Choosing "Default" removes the `sort` param; the other options set it. The choice persists in the URL.
+
+## 4b. Search (header)
+- Header: a search field (an icon button on mobile, opening a Radix Dialog). It is a plain `<form action="/{locale}/search">`, so it works without JS. With JS it shows instant results in a dropdown (combobox pattern: arrow keys + Enter) after 2 characters, debounced at 150 ms.
+- Engine: **MiniSearch in-memory index on the web server**, one per locale, built from Strapi (title, excerpt, category names, tag names, plain-text description). It is rebuilt on the Strapi publish webhook and also every 10 minutes as a fallback. It handles prefix and fuzzy matching, boosts title matches, and **folds diacritics** (NFD normalization) so "sroub" finds "šroub". It is exposed as a server function, so no extra service and no index is shipped to the browser.
+- Upgrade path if the catalog reaches thousands of items: a Meilisearch container plus the `strapi-plugin-meilisearch` sync plugin, with the same UI.
+- Analytics: Umami event `search` with the query length (not the text) and the result count; zero-result searches are worth reviewing.
+- **Global** – site name, logo, contact (email, address, company IDs), socials (platform enum + url), default seo.
+Shared components: `seo { metaTitle, metaDescription, ogImage, noindex }`.
+Halo blocks (one React component + story each): `hero`, `richText` (md), `mediaText` (split), `gallery`, `video` (upload | embed), `featureGrid` (icon from our SVG set + text), `specs`, `storeCta`, `quote`, `stepsTimeline`. Unknown block → skipped + logged, never crashes the page.
+
+Standard project template: gallery (Radix Dialog lightbox) · title/excerpt · store links CTA · specs table · markdown description · tags · related projects (same category).
+
+## 5. UI & design system
+- Tailwind v4 `@theme` tokens: light neutral palette, one accent (orange-ish à la Prusa, to be tuned), system/Inter-like variable font self-hosted, 4/8px spacing, generous whitespace, card grid.
+- Radix: NavigationMenu (header dropdowns, keyboard + hover), Dialog (lightbox, mobile menu), DropdownMenu (language switch), Accordion (specs/FAQ), Tabs where useful.
+- Hand-made SVG icon set (`apps/web/src/icons/*.tsx`, `currentColor`, 24px grid): menu, close, chevrons, external-link, language, social (generic shapes only – no brand-logo reproductions beyond what you supply), material, clock, layers, support.
+- No generated images or copy – placeholders are neutral boxes/lorem only in Storybook fixtures, real content from you.
+
+## 6. SEO & Modern Web Guidance
+- Install guides: `npx modern-web-guidance@latest install` (agent skills); follow Baseline-only features: native `<dialog>`/popover where Radix not needed, CSS container queries for cards, `:has()`, View Transitions for page nav (progressive), `text-wrap: balance`, logical properties.
+- Per-route `head()`: title, description, canonical, `hreflang` en/cs/x-default, Open Graph/Twitter cards, `lang` on `<html>`.
+- JSON-LD: `Organization`/`Person` (about + global), `BreadcrumbList` (category/item), `CreativeWork` or `Product` (+ `offers.url` only when a store link exists) for items, `ItemList` for category pages.
+- `/sitemap.xml` (server route, both locales with `xhtml:link` alternates, lastmod from Strapi), `/robots.txt`, semantic HTML, one h1, real links in nav (crawlable), Core Web Vitals budget: LCP < 2.0 s, CLS < 0.05, INP < 200 ms; Lighthouse ≥ 95 all categories.
+- Accessibility: WCAG 2.2 AA, focus styles, skip link, reduced-motion respect.
+
+## 6b. Analytics (page views per page + where visitors come from)
+| Option | Cost | Cookies / consent banner | Notes |
+|---|---|---|---|
+| **Umami, self-hosted on the VPS** (recommended) | €0 | Cookieless, no banner needed (GDPR-friendly) | Pages, referrers, UTM, countries, devices, custom events. Uses the same Postgres instance (separate DB), one more container. |
+| Plausible Cloud | ~€9/mo | Cookieless | Same metrics, hosted in the EU, no upkeep. |
+| Cloudflare Web Analytics | €0 | Cookieless | Already in front of the site; per-page views + referrers, but no custom events and coarser data. |
+| Google Analytics 4 | €0 | Needs a cookie consent banner (EU) | Overkill here; hurts privacy and performance. |
+
+Plan: Umami at `stats.<domain>`. The tracking script is served first-party through a web server route (`/_s/script.js`, `/_s/api/send`) so ad blockers drop less traffic. Track **outbound store-link clicks** as an event (`store_click` with project slug, locale and platform), so you can see which items send traffic to the store. Locale is visible in the URL path. Script loaded `defer`, under 2 KB, with no impact on Core Web Vitals.
+
+## 6c. VPS (Ubuntu, x86_64)
+- Images are built for `linux/amd64` on the standard GitHub runners, with no emulation needed.
+- Approximate memory use: Strapi 0.5–1 GB, Postgres ~200 MB, web ~150 MB, Umami ~200 MB, Caddy ~30 MB. The VPS will have **4 GB RAM**, which is plenty of headroom. Add a 1–2 GB swap file as a safety net. Strapi is never built on the VPS.
+- One-time setup (scripted in `infra/bootstrap.sh`): Docker Engine + compose plugin from Docker's apt repo; a `deploy` user in the `docker` group with SSH key login only; `ufw` allowing only 22/80/443; `unattended-upgrades`; optionally `fail2ban`; 80/443 optionally restricted to Cloudflare IP ranges.
+- TLS: Cloudflare proxy (Full strict) with a Cloudflare Origin certificate in Caddy, or Caddy's automatic Let's Encrypt.
+- Hostnames: `gerhat.cz` (web; `www.gerhat.cz` 301-redirects to it), `cms.gerhat.cz` (Strapi admin), `stats.gerhat.cz` (Umami). DNS on Cloudflare.
+
+## 7. CI/CD (GitHub Actions)
+- `ci.yml` (PRs): pnpm install → typecheck → lint (ESLint/Biome) → Vitest → Storybook tests → build → Playwright smoke.
+- `deploy-web.yml` / `deploy-cms.yml` on push to `main` with path filters: build Docker image → push to GHCR → SSH (deploy key in GH secrets) → `docker compose pull <svc> && up -d` → health check. Strapi schema changes deploy with the CMS image; content stays in Postgres.
+- Nightly Postgres dump + media (if local) to R2/off-site; Renovate/Dependabot.
+
+## 8. Working process (applies to every increment)
+1. **One branch and one PR per increment** (`feat/01-scaffold`, `feat/02-cms-model`, …), branched from up-to-date `main`. Never commit to `main` directly.
+2. Implement, then **self-test on localhost**: typecheck, lint and tests pass; run the app (`pnpm dev`, plus Strapi/Postgres via `docker compose -f infra/docker-compose.dev.yml up`). Check the UI with Playwright/Chrome DevTools at 375/768/1024/1280 in both locales (screenshots, console errors, a11y). Then run `/code-review` on the diff myself and fix what it finds.
+3. Commit, push, and open a PR with `gh pr create`: a description of what changed, how it was tested, and screenshots for UI changes. Add **Copilot as the reviewer**.
+4. **Copilot loop:** poll the PR about every 2 minutes. For each Copilot comment, either fix it, or reply explaining why it's not applicable. Push and re-request Copilot review. Repeat until Copilot's latest review has no actionable comments.
+4b. **No Claude/AI attribution** anywhere: no `Co-Authored-By` trailer in commits, and no "Generated with Claude Code" line in PR descriptions or comments. This rule goes into the repo's `CLAUDE.md` and my memory so it holds in later sessions.
+5. Then I stop and report to you. **You read the code, approve and merge.** I never merge or approve. The next increment starts from the updated `main` after your merge.
+6. **`docs/PLAN.md` in the repo** holds this plan and a phase checklist. Each PR ticks its phase (`- [x] 03 Web foundation: PR #12`) and adds a short note about anything that deviated from the plan. A ticked phase means "PR is approved by Copilot and waiting for your merge" until you merge it.
+
+**Bootstrap (approved):** create a **public** GitHub repo `gerhat-manufacturing-web` with `gh repo create`, then push one initial commit to `main` containing only `README.md`, `.gitignore` and `docs/PLAN.md`. Without that base, PRs can't be opened. Everything after that goes through PRs. Also enable branch protection on `main` (require PR + CI).
+
+**Secrets hygiene (public repo):**
+- `.gitignore` covers `.env`, `.env.*` (except committed `.env.example` files with placeholder values only), `*.pem`, `*.key`, `infra/secrets/`, Strapi `apps/cms/.tmp/`, `apps/cms/public/uploads/`, DB dumps (`*.sql`, `*.dump`), Playwright auth state, and `.claude/settings.local.json`.
+- Strapi's `APP_KEYS`, `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT`, `JWT_SECRET` and the DB password exist only in local `.env` and the VPS `.env`. CI uses GitHub secrets.
+- Enable GitHub **secret scanning + push protection** on the repo. A `gitleaks` step in `ci.yml` and a pre-commit check catch leaks before they're pushed.
+- Seed data, fixtures and screenshots contain no real tokens or personal data beyond what's public on the site.
+
+## 8b. Increments (each = one PR)
+| # | Increment | Done when |
+|---|---|---|
+| 01 | Monorepo scaffold: pnpm + Turborepo, TS strict, Biome, Vitest, Playwright, empty TanStack Start app with Tailwind v4 + Radix, Storybook, Modern Web Guidance install, CLAUDE.md, `ci.yml` | `pnpm dev` serves a hello page; CI green |
+| 02 | Strapi app + dev compose (Postgres): all content types/components, i18n en/cs, public read-only token, seed with **structural placeholders only**, type generation into `packages/cms-types` | Admin runs locally, seeded data visible via REST |
+| 03 | Web foundation: locale routing + `/` redirect + `lang` cookie, Paraglide, CMS client + fixtures (MSW), design tokens, SVG icons, header (NavigationMenu from category tree, language switch) + footer | Layout works in both locales on all breakpoints |
+| 04 | Category page: nested categories, de-dup, sorting (collator), pagination, breadcrumbs, project cards | Sorting/nesting tests pass |
+| 05 | Standard project page: gallery + lightbox, store links, specs, markdown, related items | Renders from fixtures and real Strapi |
+| 06 | Halo project page: block renderer + all blocks with Storybook stories | Every block has a story + a11y pass |
+| 07 | Home + About + 404 + privacy note | — |
+| 08 | Search: MiniSearch index, header combobox, results page | Works with and without JS, diacritics folded |
+| 09 | SEO layer: head helpers, hreflang, canonical, JSON-LD, sitemap, robots, cache headers | Lighthouse SEO 100, Rich Results valid |
+| 10 | Production infra: Dockerfiles (amd64), prod compose (web, cms, postgres, umami, caddy), `infra/bootstrap.sh`, deploy workflows, backups, webhook → cache purge + search reindex | Deploys to the VPS from `main` |
+| 11 | Analytics: Umami, first-party proxy route, `store_click` + `search` events | Events visible in Umami |
+| 12 | QA pass + launch checklist; content entry by you | Lighthouse ≥ 95 all pages |
+
+Increment 10 needs from you: VPS SSH access for a deploy user, Cloudflare account/DNS for gerhat.cz, R2 bucket, and GitHub secrets.
+
+## 9. Verification
+- `pnpm turbo typecheck lint test build` green; Storybook a11y addon clean.
+- Playwright smoke in CI (both locales, all page types, lang switch, header keyboard nav, meta/hreflang assertions, axe).
+- Vitest: sorting per locale (cs: "ch" after "h", "č" after "c"; en: case/accent-insensitive; numeric "M3" < "M10"), default order when `sort` is absent or invalid, descendant collection + de-duplication, diacritics-insensitive search ("sroub" → "šroub"), language switcher keeps the path.
+- Playwright: sort switch changes the order and the URL; parent category includes items from its children; search works without JS (form submit) and with JS (dropdown + keyboard).
+- Manual/agent: Chrome DevTools MCP Lighthouse on home/category/halo/standard at 375/768/1024/1280; Rich Results Test on item page; validate sitemap.
+- Umami dashboard shows the page view and referrer for a test visit, plus a `store_click` event after clicking a store link.
+- Publish an item in Strapi on staging → visible on site within cache window without deploy; webhook purge verified.
