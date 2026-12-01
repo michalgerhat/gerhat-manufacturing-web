@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { MOCK_TOKEN } from "./src/mocks/handlers.ts";
 
 const port = 3100;
+const strapiPort = 3101;
 
 export default defineConfig({
 	testDir: "./e2e",
@@ -17,10 +19,23 @@ export default defineConfig({
 		{ name: "mobile", use: { ...devices["Pixel 7"] } },
 	],
 	// Tests run against the production build, not the dev server.
-	webServer: {
-		command: "node .output/server/index.mjs",
-		url: `http://localhost:${port}`,
-		env: { PORT: String(port) },
-		reuseExistingServer: !process.env.CI,
-	},
+	// Strapi is replaced by a mock that serves the MSW fixtures (src/mocks).
+	webServer: [
+		{
+			command: "node e2e/strapi-mock.ts",
+			url: `http://localhost:${strapiPort}/_health`,
+			env: { PORT: String(strapiPort) },
+			reuseExistingServer: !process.env.CI,
+		},
+		{
+			command: "node .output/server/index.mjs",
+			url: `http://localhost:${port}/en`,
+			env: {
+				PORT: String(port),
+				STRAPI_URL: `http://localhost:${strapiPort}`,
+				STRAPI_API_TOKEN: MOCK_TOKEN,
+			},
+			reuseExistingServer: !process.env.CI,
+		},
+	],
 });

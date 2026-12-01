@@ -61,3 +61,6 @@ debug-storybook.log
 
 # Machine-specific symlink created by `npx modern-web-guidance install` (skill itself lives in .agents/)
 .claude/skills/modern-web-guidance
+
+# Paraglide (inlang) local cache
+apps/web/project.inlang/cache/

@@ -21,6 +21,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 - `pnpm test` – Vitest: web `unit` + `storybook` projects (stories run in headless Chromium with axe; a11y violations fail), cms-types generator
 - `pnpm test:e2e` – Playwright against the production build (`apps/web/.output`); run `pnpm build` first
 - `pnpm --filter @gerhat/web storybook` – Storybook on :6006
+- `pnpm --filter @gerhat/web i18n` – compile UI messages (`apps/web/messages/{en,cs}.json`) into the git-ignored `src/paraglide`
 
 ## CMS rules
 
@@ -33,6 +34,8 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 ## Conventions
 
 - Imports inside `apps/web` use `#/…` for `src/…`.
+- Every page lives under `/$locale`. UI strings come from Paraglide with the route's locale passed explicitly: `m.key(inputs, { locale })`. Add new keys to both `messages/en.json` and `messages/cs.json`.
+- Strapi access is server-only: `*.server.ts` modules in `apps/web/src/server`, called from route loaders through `createServerFn`. Tests and e2e use the MSW fixtures in `src/mocks` (e2e runs `e2e/strapi-mock.ts`).
 - Biome formats (tabs, double quotes, 100 cols). Generated files (`*.gen.ts`) and Strapi-managed JSON are excluded.
 - Every UI component gets a story; stories double as a11y tests.
 - Web UI work: use the `modern-web-guidance` skill (`.agents/skills/`; reinstall the local Claude symlink with `npx modern-web-guidance@latest install`). Baseline-only platform features.

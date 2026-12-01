@@ -4,11 +4,12 @@ import tailwindcss from "@tailwindcss/vite";
 import viteReact from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { paraglide } from "./paraglide.config.ts";
 
 // Tests use their own config so the app's server plugins (TanStack Start, Nitro) stay out of them.
 export default defineConfig({
 	resolve: { tsconfigPaths: true },
-	plugins: [tailwindcss(), viteReact()],
+	plugins: [paraglide(), tailwindcss(), viteReact()],
 	test: {
 		projects: [
 			{

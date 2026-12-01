@@ -1,0 +1,66 @@
+import type { Locale } from "#/lib/i18n";
+import type { MenuItem } from "#/lib/menu";
+import { paths } from "#/lib/paths";
+import { m } from "#/paraglide/messages";
+import { DesktopNav } from "./desktop-nav";
+import { LanguageSwitch } from "./language-switch";
+import { MobileNav } from "./mobile-nav";
+
+export interface SiteHeaderProps {
+	locale: Locale;
+	siteName: string;
+	logo?: { url: string; width: number | null; height: number | null } | null;
+	menu: MenuItem[];
+	currentPath: string;
+	languageHrefs: Record<Locale, string>;
+}
+
+/** Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`), language. */
+export function SiteHeader({
+	locale,
+	siteName,
+	logo,
+	menu,
+	currentPath,
+	languageHrefs,
+}: SiteHeaderProps) {
+	return (
+		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
+			<div className="page-container flex min-h-16 items-center gap-x-6 gap-y-1 py-2">
+				<a
+					href={paths.home(locale)}
+					aria-label={m.nav_home({ siteName }, { locale })}
+					className="focus-ring -mx-1 inline-flex min-h-11 shrink-0 items-center rounded-md px-1 text-lg font-semibold tracking-tight"
+				>
+					{logo ? (
+						<img
+							src={logo.url}
+							alt=""
+							width={logo.width ?? undefined}
+							height={logo.height ?? undefined}
+							className="h-8 w-auto"
+						/>
+					) : (
+						siteName
+					)}
+				</a>
+				<DesktopNav
+					locale={locale}
+					menu={menu}
+					currentPath={currentPath}
+					className="hidden flex-1 lg:block"
+				/>
+				<div className="ms-auto flex shrink-0 items-center gap-1">
+					<LanguageSwitch locale={locale} hrefs={languageHrefs} className="hidden lg:flex" />
+					<MobileNav
+						locale={locale}
+						menu={menu}
+						currentPath={currentPath}
+						languageHrefs={languageHrefs}
+						className="lg:hidden"
+					/>
+				</div>
+			</div>
+		</header>
+	);
+}

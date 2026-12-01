@@ -6,7 +6,7 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - [x] 00 Bootstrap: repo, README, .gitignore, this plan
 - [x] 01 Monorepo scaffold: PR #1
 - [x] 02 Strapi app + content model: PR #2
-- [ ] 03 Web foundation (routing, i18n, layout)
+- [x] 03 Web foundation (routing, i18n, layout): PR #3
 - [ ] 04 Category page
 - [ ] 05 Standard project page
 - [ ] 06 Halo project page + blocks
@@ -26,6 +26,11 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - **02:** media upload goes to local disk for now. The Cloudflare R2 provider is set up with production infra in increment 10.
 - **02:** `packages/cms-types` uses a small generator that reads the schema JSON, instead of Strapi's own generated types, so the web app doesn't depend on `@strapi/strapi`.
 - **02:** store links are **shared** across locales (one URL per platform). Make them localized if the Czech and English stores ever differ.
+- **03:** the language switch is a plain link to each other locale (with `hreflang`), not a Radix DropdownMenu. With two locales a menu only adds a click, and links work without JS.
+- **03:** UI messages are called with an explicit locale (`m.key(inputs, { locale })`) taken from the route, instead of Paraglide's URL/cookie strategies and server middleware. This keeps the locale out of global state during concurrent SSR requests. The generated `src/paraglide` is git-ignored and compiled by the Vite plugin, or by `pnpm --filter @gerhat/web i18n` before typecheck.
+- **03:** e2e tests run the production build against a small mock Strapi (`apps/web/e2e/strapi-mock.ts`) that answers with the same MSW handlers the unit tests use.
+- **03:** the header menu leaves out categories that have no published translation in the page's locale (and their children), so it never links to a page that would 404.
+- **03:** no favicon yet: the page declares an empty icon (`data:,`) until the owner supplies brand assets.
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
