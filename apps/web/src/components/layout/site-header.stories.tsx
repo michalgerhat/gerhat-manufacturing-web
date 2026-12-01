@@ -1,0 +1,58 @@
+import { expect, userEvent, within } from "storybook/test";
+import { layoutFixture } from "#/mocks/layout";
+import preview from "../../../.storybook/preview";
+import { SiteHeader } from "./site-header";
+
+const { tagline: _t, contactEmail: _c, socials: _s, ...en } = layoutFixture("en");
+const { tagline: _tc, contactEmail: _cc, socials: _sc, ...cs } = layoutFixture("cs");
+
+const meta = preview.meta({
+	title: "Layout/SiteHeader",
+	component: SiteHeader,
+	parameters: { layout: "fullscreen" },
+	args: en,
+});
+
+export const English = meta.story({});
+
+export const Czech = meta.story({ args: cs });
+
+export const CurrentCategory = meta.story({
+	args: { currentPath: "/en/category/category-a1" },
+});
+
+export const DropdownOpen = meta.story({
+	parameters: {
+		// Radix renders an aria-hidden focus proxy next to an open trigger that only forwards Tab
+		// into the dropdown; axe flags it as focusable hidden content. Only this rule, only here.
+		a11y: { config: { rules: [{ id: "aria-hidden-focus", enabled: false }] } },
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const trigger = canvas.getByRole("button", { name: /Category A$/ });
+		await userEvent.click(trigger);
+		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		await expect(canvas.getByRole("link", { name: "All in [en] Category A" })).toBeVisible();
+		await expect(canvas.getByRole("link", { name: "[en] Category A2" })).toBeVisible();
+	},
+});
+
+export const Mobile = meta.story({
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+});
+
+export const MobileDrawerOpen = meta.story({
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const button = canvas.queryByRole("button", { name: "Menu" });
+		// The drawer trigger only shows below the lg breakpoint (the test runner's viewport may be wider).
+		if (!button?.checkVisibility()) return;
+		await userEvent.click(button);
+		const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Menu" });
+		await expect(within(dialog).getByRole("link", { name: "[en] Category A2" })).toBeVisible();
+		await expect(within(dialog).getByRole("link", { name: "Čeština" })).toBeVisible();
+	},
+});
+
+export const NoMenu = meta.story({ args: { menu: [] } });

@@ -10,14 +10,17 @@
 		"build": "vite build",
 		"start": "node .output/server/index.mjs",
 		"preview": "vite preview",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "pnpm i18n && tsc --noEmit",
 		"test": "vitest run",
 		"test:e2e": "playwright test",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build",
-		"test:unit": "vitest run --project unit"
+		"test:unit": "vitest run --project unit",
+		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy baseLocale --silent"
 	},
 	"dependencies": {
+		"@fontsource-variable/inter": "5.3.0",
+		"@gerhat/cms-types": "workspace:*",
 		"@tanstack/react-router": "1.170.46",
 		"@tanstack/react-start": "1.170.0",
 		"clsx": "2.1.1",
@@ -28,6 +31,7 @@
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "4.14.1",
+		"@inlang/paraglide-js": "3.2.2",
 		"@playwright/test": "1.65.1",
 		"@storybook/addon-a11y": "11.0.0",
 		"@storybook/addon-docs": "11.0.0",
@@ -39,6 +43,7 @@
 		"@types/react-dom": "19.3.0",
 		"@vitejs/plugin-react": "6.3.0",
 		"@vitest/browser-playwright": "5.1.2",
+		"msw": "3.0.8",
 		"nitro": "3.0.261103-rc",
 		"playwright": "1.65.1",
 		"storybook": "11.0.0",

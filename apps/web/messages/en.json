@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"skip_to_content": "Skip to content",
+	"nav_primary": "Main navigation",
+	"nav_open_menu": "Menu",
+	"nav_close_menu": "Close menu",
+	"nav_all_in_category": "All in {name}",
+	"nav_home": "{siteName} home",
+	"language_switch": "Language",
+	"language_name": "English",
+	"footer_contact": "Contact",
+	"footer_follow": "Follow",
+	"footer_categories": "Categories",
+	"footer_copyright": "© {year} {siteName}",
+	"not_found_title": "Page not found",
+	"not_found_text": "The page you are looking for doesn't exist or has moved.",
+	"not_found_home": "Go to the home page",
+	"error_title": "Something went wrong",
+	"error_text": "The page couldn't be loaded. Please try again in a moment."
+}

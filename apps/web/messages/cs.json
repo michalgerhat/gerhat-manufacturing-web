@@ -1,0 +1,20 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"skip_to_content": "Přejít na obsah",
+	"nav_primary": "Hlavní navigace",
+	"nav_open_menu": "Menu",
+	"nav_close_menu": "Zavřít menu",
+	"nav_all_in_category": "Vše v kategorii {name}",
+	"nav_home": "{siteName} – úvodní stránka",
+	"language_switch": "Jazyk",
+	"language_name": "Čeština",
+	"footer_contact": "Kontakt",
+	"footer_follow": "Sledujte nás",
+	"footer_categories": "Kategorie",
+	"footer_copyright": "© {year} {siteName}",
+	"not_found_title": "Stránka nenalezena",
+	"not_found_text": "Stránka, kterou hledáte, neexistuje nebo byla přesunuta.",
+	"not_found_home": "Přejít na úvodní stránku",
+	"error_title": "Něco se pokazilo",
+	"error_text": "Stránku se nepodařilo načíst. Zkuste to prosím za chvíli znovu."
+}
