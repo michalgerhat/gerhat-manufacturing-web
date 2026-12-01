@@ -44,3 +44,54 @@ export function imageData(
 		srcSet: unique.map((candidate) => `${resolve(candidate.url)} ${candidate.width}w`).join(", "),
 	};
 }
+
+/** A gallery entry: an image with its `srcset`, or an uploaded video. */
+export type GalleryItem =
+	| { type: "image"; id: string; image: ImageData }
+	| {
+			type: "video";
+			id: string;
+			src: string;
+			mime: string;
+			width: number | null;
+			height: number | null;
+			/** The file's alternative text, used as the video's accessible name. */
+			label: string;
+	  };
+
+type GalleryMedia = Pick<
+	Media,
+	"documentId" | "url" | "mime" | "width" | "height" | "alternativeText" | "formats"
+>;
+
+/**
+ * Gallery entries for the media of a project: images and videos in order, each file once (the
+ * cover is often also in the gallery). Other file types are skipped.
+ */
+export function galleryItems(
+	media: readonly GalleryMedia[],
+	resolve: (url: string) => string,
+): GalleryItem[] {
+	const seen = new Set<string>();
+	return media.flatMap((file): GalleryItem[] => {
+		if (seen.has(file.documentId)) return [];
+		seen.add(file.documentId);
+		if (file.mime.startsWith("image/")) {
+			return [{ type: "image", id: file.documentId, image: imageData(file, resolve) }];
+		}
+		if (file.mime.startsWith("video/")) {
+			return [
+				{
+					type: "video",
+					id: file.documentId,
+					src: resolve(file.url),
+					mime: file.mime,
+					width: file.width,
+					height: file.height,
+					label: file.alternativeText ?? "",
+				},
+			];
+		}
+		return [];
+	});
+}

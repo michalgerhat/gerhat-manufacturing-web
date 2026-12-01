@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /**
  * Every interactive element is activated the way visitors do it (mouse click, keyboard) and the
@@ -9,6 +9,34 @@ import { expect, type Page, test } from "@playwright/test";
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/**
+ * A real touch swipe from right to left across `target`, through CDP. The finger travels the
+ * full width: headless Chromium doesn't run the snap animation after the finger lifts, so a
+ * shorter swipe would stop between slides there.
+ */
+async function swipeLeft(page: Page, target: Locator) {
+	const box = await target.boundingBox();
+	if (!box) throw new Error("swipe target not laid out");
+	const y = box.y + box.height / 2;
+	const client = await page.context().newCDPSession(page);
+	const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) =>
+		client.send("Input.dispatchTouchEvent", {
+			type,
+			touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+		});
+	const start = box.x + box.width * 0.95;
+	for (let step = 0; step <= 10; step++) {
+		await touch(step === 0 ? "touchStart" : "touchMove", start - (box.width * step) / 10);
+	}
+	// Rest the finger before lifting it, so there's no fling: Chromium would spend the next tap
+	// stopping the fling instead of activating what's under it.
+	for (let rest = 0; rest < 4; rest++) {
+		await touch("touchMove", start - box.width);
+		await page.waitForTimeout(50);
+	}
+	await touch("touchEnd", 0);
+}
 
 test.describe("header", () => {
 	test("site name goes home", async ({ page }) => {
@@ -33,20 +61,40 @@ test.describe("header", () => {
 		test.skip(isMobile(page), "desktop navigation");
 		await page.goto("/en");
 		const nav = page.getByRole("navigation", { name: "Main navigation" });
-		await nav.getByRole("button", { name: "[en] Category B", exact: true }).hover();
-		await nav.getByRole("link", { name: "All in [en] Category B" }).click();
+		await nav.getByRole("link", { name: "[en] Category A", exact: true }).hover();
+		await nav.getByRole("link", { name: "[en] Category A2", exact: true }).click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a2$/);
+		await expect(h1(page)).toHaveText("[en] Category A2");
+	});
+
+	test("a category with a dropdown is a link to its page", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		const nav = page.getByRole("navigation", { name: "Main navigation" });
+		const link = nav.getByRole("link", { name: "[en] Category B", exact: true });
+		await link.hover();
+		await expect(nav.getByRole("link", { name: "[en] Category B1" })).toBeVisible();
+		await link.click();
 		await expect(page).toHaveURL(/\/en\/category\/category-b$/);
 		await expect(h1(page)).toHaveText("[en] Category B");
+	});
+
+	test("a hover-opened dropdown closes when the pointer leaves", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		const nav = page.getByRole("navigation", { name: "Main navigation" });
+		await nav.getByRole("link", { name: "[en] Category A", exact: true }).hover();
+		const child = nav.getByRole("link", { name: "[en] Category A1" });
+		await expect(child).toBeVisible();
+		await page.getByRole("heading", { level: 1 }).hover();
+		await expect(child).toBeHidden();
 	});
 
 	test("a dropdown link navigates with the keyboard", async ({ page }) => {
 		test.skip(isMobile(page), "desktop navigation");
 		await page.goto("/en");
-		const trigger = page
-			.getByRole("navigation", { name: "Main navigation" })
-			.getByRole("button", { name: "[en] Category A", exact: true });
-		await trigger.focus();
-		await page.keyboard.press("Enter");
+		await page.getByRole("link", { name: "Gerhat Manufacturing home" }).focus();
+		await page.keyboard.press("Tab");
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Enter");
@@ -100,5 +148,155 @@ test.describe("category page", () => {
 		// so the image itself never receives the click.
 		await card.click({ position: { x: 20, y: 20 } });
 		await expect(page).toHaveURL(/\/en\/design\/standard-project-3$/);
+		await expect(h1(page)).toHaveText("[en] Standard project 3");
+	});
+});
+
+test.describe("design page", () => {
+	const status = (page: Page) => page.getByRole("status").filter({ hasText: /Image/ });
+	const thumbnails = (page: Page) => page.getByRole("navigation", { name: "Choose an item" });
+
+	test("a breadcrumb link navigates to the category", async ({ page }) => {
+		await page.goto("/en/design/standard-project-3");
+		await page
+			.getByRole("navigation", { name: "Breadcrumbs" })
+			.getByRole("link", { name: "[en] Category A2", exact: true })
+			.click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a2$/);
+		await expect(h1(page)).toHaveText("[en] Category A2");
+	});
+
+	test("a related design card navigates", async ({ page }) => {
+		await page.goto("/en/design/standard-project-1");
+		await page
+			.getByRole("region", { name: "Related designs" })
+			.getByRole("link", { name: "[en] Standard project 2" })
+			.click();
+		await expect(page).toHaveURL(/\/en\/design\/standard-project-2$/);
+		await expect(h1(page)).toHaveText("[en] Standard project 2");
+	});
+
+	test("a store link opens the store", async ({ page }) => {
+		await page.route("https://example.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
+		);
+		await page.goto("/en/design/standard-project-1");
+		await page.getByRole("main").getByRole("link", { name: "Printables" }).click();
+		await expect(page).toHaveURL("https://example.com/printables/item");
+		await expect(page).toHaveTitle("Store");
+	});
+
+	test("next and previous buttons move the gallery and wrap around", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens swipe instead");
+		await page.goto("/en/design/standard-project-1");
+		await page.getByRole("region", { name: /Standard project 1/ }).hover();
+		await page.getByRole("button", { name: "Next item" }).click();
+		await expect(status(page)).toHaveText("Image 2 of 4");
+		await expect(page.getByRole("group", { name: "2 of 4" }).first()).toBeInViewport();
+		await page.getByRole("button", { name: "Previous item" }).click();
+		await expect(status(page)).toHaveText("Image 1 of 4");
+		await page.getByRole("button", { name: "Previous item" }).click();
+		await expect(status(page)).toHaveText("Image 4 of 4");
+		await expect(thumbnails(page).getByRole("button", { name: "Show image 4" })).toHaveAttribute(
+			"aria-current",
+			"true",
+		);
+	});
+
+	test("the arrows fade out while the mouse rests and return when it moves", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens have no arrows");
+		await page.goto("/en/design/standard-project-1");
+		const next = page.getByRole("button", { name: "Next item" });
+		const gallery = page.getByRole("region", { name: /Standard project 1/ });
+		await gallery.hover();
+		await expect(next).toHaveCSS("opacity", "1");
+		await expect(next).toHaveCSS("opacity", "0", { timeout: 5000 });
+		await gallery.hover({ position: { x: 40, y: 40 } });
+		await expect(next).toHaveCSS("opacity", "1");
+		await next.click();
+		await expect(status(page)).toHaveText("Image 2 of 4");
+	});
+
+	test("touch screens get no arrows", async ({ page }) => {
+		test.skip(!isMobile(page), "touch");
+		await page.goto("/en/design/standard-project-1");
+		await expect(page.getByRole("button", { name: "Next item" })).toBeHidden();
+	});
+
+	test("a thumbnail shows its image", async ({ page }) => {
+		await page.goto("/en/design/standard-project-1");
+		await thumbnails(page).getByRole("button", { name: "Show image 3" }).click();
+		await expect(status(page)).toHaveText("Image 3 of 4");
+		await expect(page.getByRole("group", { name: "3 of 4" }).first()).toBeInViewport();
+	});
+
+	test("the gallery scrolls with the keyboard", async ({ page }) => {
+		await page.goto("/en/design/standard-project-1");
+		await page.getByRole("group", { name: "Gallery items", exact: true }).first().focus();
+		await page.keyboard.press("ArrowRight");
+		await expect(status(page)).toHaveText("Image 2 of 4");
+	});
+
+	test("the gallery swipes on touch screens", async ({ page }) => {
+		test.skip(!isMobile(page), "touch");
+		await page.goto("/en/design/standard-project-1");
+		await swipeLeft(page, page.getByRole("group", { name: "Gallery items", exact: true }).first());
+		await expect(status(page)).toHaveText("Image 2 of 4");
+	});
+
+	test("an image opens in the lightbox, which browses and closes with the mouse", async ({
+		page,
+	}) => {
+		test.skip(isMobile(page), "touch screens swipe instead");
+		await page.goto("/en/design/standard-project-1");
+		await page.getByRole("button", { name: "Open image 1 full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByText("1 / 4")).toBeVisible();
+		await dialog.getByRole("button", { name: "Next item" }).click();
+		await expect(dialog.getByText("2 / 4")).toBeVisible();
+		await expect(dialog.getByRole("group", { name: "2 of 4" })).toBeInViewport();
+		// The page behind doesn't scroll: no scrollbar beside the lightbox.
+		expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe(
+			"hidden",
+		);
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+		expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe(
+			"visible",
+		);
+		// The carousel shows the image the visitor ended on, and focus returns to it.
+		await expect(page.getByRole("group", { name: "2 of 4" }).first()).toBeInViewport();
+		await expect(page.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
+	});
+
+	test("the lightbox swipes and closes on touch screens", async ({ page }) => {
+		test.skip(!isMobile(page), "touch");
+		await page.goto("/en/design/standard-project-1");
+		await page.getByRole("button", { name: "Open image 1 full size" }).tap();
+		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
+		await expect(dialog.getByText("1 / 4")).toBeVisible();
+		await swipeLeft(page, dialog.getByRole("group", { name: "Gallery items", exact: true }));
+		await expect(dialog.getByText("2 / 4")).toBeVisible();
+		await dialog.getByRole("button", { name: "Close" }).tap();
+		await expect(dialog).toBeHidden();
+		await expect(page.getByRole("group", { name: "2 of 4" }).first()).toBeInViewport();
+	});
+
+	test("the lightbox opens, browses and closes with the keyboard", async ({ page }) => {
+		await page.goto("/en/design/standard-project-1");
+		await page.getByRole("button", { name: "Open image 1 full size" }).focus();
+		await page.keyboard.press("Enter");
+		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("ArrowRight");
+		await expect(dialog.getByText("3 / 4")).toBeVisible();
+		await page.keyboard.press("ArrowLeft");
+		await expect(dialog.getByText("2 / 4")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(page.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
 	});
 });

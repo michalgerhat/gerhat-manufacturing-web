@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCurrentPath, paths } from "./paths";
+import { isCurrentPath, isHttpUrl, paths } from "./paths";
 
 describe("paths", () => {
 	it("builds locale-prefixed URLs with encoded slugs", () => {
@@ -25,5 +25,15 @@ describe("isCurrentPath", () => {
 		expect(isCurrentPath("/en/category/šrouby", paths.category("en", "šrouby"))).toBe(true);
 		expect(isCurrentPath("/en/category/a", "/en/category/a1")).toBe(false);
 		expect(isCurrentPath("/", "/")).toBe(true);
+	});
+});
+
+describe("isHttpUrl", () => {
+	it("accepts absolute http(s) URLs only", () => {
+		expect(isHttpUrl("https://example.com/item")).toBe(true);
+		expect(isHttpUrl("http://example.com")).toBe(true);
+		expect(isHttpUrl("javascript:alert(1)")).toBe(false);
+		expect(isHttpUrl("/relative")).toBe(false);
+		expect(isHttpUrl("not a url")).toBe(false);
 	});
 });

@@ -153,3 +153,38 @@ export function pageWindow(page: number, pageCount: number, radius = 1): (number
 	}
 	return result;
 }
+
+/** What related-item ranking needs from a project. */
+export interface Relatable {
+	documentId: string;
+	categoryIds: readonly string[];
+	primaryCategoryId: string | null;
+}
+
+/**
+ * Items related to `target`, at most `limit`: first those with the same primary category, then
+ * those sharing any category with it. Within each group the input order is kept, so pass the
+ * listing in default order. The target itself is never included.
+ */
+export function relatedTo<T extends Relatable>(
+	items: readonly T[],
+	target: Relatable,
+	limit = 4,
+): T[] {
+	const categories = new Set(target.categoryIds);
+	if (target.primaryCategoryId) categories.add(target.primaryCategoryId);
+	const score = (item: T) => {
+		if (item.documentId === target.documentId) return 0;
+		if (target.primaryCategoryId && item.primaryCategoryId === target.primaryCategoryId) return 2;
+		const itemCategories = item.primaryCategoryId
+			? [...item.categoryIds, item.primaryCategoryId]
+			: item.categoryIds;
+		return itemCategories.some((id) => categories.has(id)) ? 1 : 0;
+	};
+	return items
+		.map((item) => ({ item, score: score(item) }))
+		.filter(({ score }) => score > 0)
+		.toSorted((a, b) => b.score - a.score)
+		.slice(0, limit)
+		.map(({ item }) => item);
+}

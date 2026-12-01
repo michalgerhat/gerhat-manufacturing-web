@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleRouteRouteImport } from './routes/$locale/route'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
 import { Route as LocaleCategorySlugRouteImport } from './routes/$locale/category.$slug'
+import { Route as LocaleDesignSlugRouteImport } from './routes/$locale/design.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,17 +35,24 @@ const LocaleCategorySlugRoute = LocaleCategorySlugRouteImport.update({
   path: '/category/$slug',
   getParentRoute: () => LocaleRouteRoute,
 } as any)
+const LocaleDesignSlugRoute = LocaleDesignSlugRouteImport.update({
+  id: '/design/$slug',
+  path: '/design/$slug',
+  getParentRoute: () => LocaleRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteRouteWithChildren
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
+  '/$locale/design/$slug': typeof LocaleDesignSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
+  '/$locale/design/$slug': typeof LocaleDesignSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -52,13 +60,25 @@ export interface FileRoutesById {
   '/$locale': typeof LocaleRouteRouteWithChildren
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
+  '/$locale/design/$slug': typeof LocaleDesignSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$locale' | '/$locale/' | '/$locale/category/$slug'
+  fullPaths:
+    | '/'
+    | '/$locale'
+    | '/$locale/'
+    | '/$locale/category/$slug'
+    | '/$locale/design/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$locale' | '/$locale/category/$slug'
-  id: '__root__' | '/' | '/$locale' | '/$locale/' | '/$locale/category/$slug'
+  to: '/' | '/$locale' | '/$locale/category/$slug' | '/$locale/design/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/$locale'
+    | '/$locale/'
+    | '/$locale/category/$slug'
+    | '/$locale/design/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -96,17 +116,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleCategorySlugRouteImport
       parentRoute: typeof LocaleRouteRoute
     }
+    '/$locale/design/$slug': {
+      id: '/$locale/design/$slug'
+      path: '/design/$slug'
+      fullPath: '/$locale/design/$slug'
+      preLoaderRoute: typeof LocaleDesignSlugRouteImport
+      parentRoute: typeof LocaleRouteRoute
+    }
   }
 }
 
 interface LocaleRouteRouteChildren {
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleCategorySlugRoute: typeof LocaleCategorySlugRoute
+  LocaleDesignSlugRoute: typeof LocaleDesignSlugRoute
 }
 
 const LocaleRouteRouteChildren: LocaleRouteRouteChildren = {
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleCategorySlugRoute: LocaleCategorySlugRoute,
+  LocaleDesignSlugRoute: LocaleDesignSlugRoute,
 }
 
 const LocaleRouteRouteWithChildren = LocaleRouteRoute._addFileChildren(

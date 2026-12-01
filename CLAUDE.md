@@ -19,7 +19,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 - `pnpm --filter @gerhat/cms check:locale-sync` – integration check of relation sync across locales (needs seeded DB)
 - `pnpm build` · `pnpm typecheck` · `pnpm lint` / `pnpm lint:fix` (Biome)
 - `pnpm test` – Vitest: web `unit` + `storybook` projects (stories run in headless Chromium with axe; a11y violations fail), cms-types generator
-- `pnpm test:e2e` – Playwright against the production build (`apps/web/.output`); run `pnpm build` first. Locally use `pnpm --filter @gerhat/web test:e2e:headed` (visible browser, one worker so only one window is open at a time); CI runs headless and parallel
+- `pnpm test:e2e` – Playwright against the production build (`apps/web/.output`); run `pnpm build` first. Runs headless and parallel, locally and in CI (`pnpm --filter @gerhat/web test:e2e:headed` is there for watching a single failing test)
 - `pnpm --filter @gerhat/web storybook` – Storybook on :6006
 - `pnpm --filter @gerhat/web i18n` – compile UI messages (`apps/web/messages/{en,cs}.json`) into the git-ignored `src/paraglide`
 

@@ -1,0 +1,141 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
+
+function collectErrors(page: Page) {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text());
+	});
+	return errors;
+}
+
+for (const locale of ["en", "cs"] as const) {
+	test.describe(`design page in ${locale}`, () => {
+		test("renders the design with breadcrumbs, gallery, store links, specs and tags", async ({
+			page,
+		}) => {
+			const errors = collectErrors(page);
+			const response = await page.goto(`/${locale}/design/standard-project-3`);
+			expect(response?.status()).toBe(200);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				`[${locale}] Standard project 3`,
+			);
+			await expect(page).toHaveTitle(`[${locale}] Standard project 3 | Gerhat Manufacturing`);
+			await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+				"content",
+				`[${locale}] Placeholder excerpt.`,
+			);
+
+			const trail = page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ });
+			await expect(trail.getByRole("link")).toHaveText([
+				locale === "en" ? "Home" : "Úvod",
+				`[${locale}] Category A`,
+				`[${locale}] Category A2`,
+				`[${locale}] Category A2a`,
+				`[${locale}] Standard project 3`,
+			]);
+
+			const gallery = page.getByRole("region", { name: /Standard project 3/ });
+			await expect(gallery.getByRole("group", { name: /^1 (of|z) 4$/ })).toBeVisible();
+
+			const ownStore = locale === "en" ? "Our store" : "Náš e-shop";
+			await expect(page.getByRole("link", { name: ownStore })).toHaveAttribute(
+				"href",
+				"https://example.com/store/item",
+			);
+			await expect(page.getByRole("definition")).toHaveText(["PLA", "4 h"]);
+			// Tag 3 has no Czech translation.
+			await expect(page.getByRole("listitem").filter({ hasText: /Tag 3/ })).toHaveCount(
+				locale === "en" ? 1 : 0,
+			);
+			await expect(
+				page.getByRole("heading", { level: 3, name: `[${locale}] Heading` }),
+			).toBeVisible();
+
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			);
+			expect(overflow).toBeLessThanOrEqual(0);
+			expect(errors).toEqual([]);
+		});
+
+		test("has no accessibility violations", async ({ page }) => {
+			await page.goto(`/${locale}/design/standard-project-1`);
+			const results = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+
+		test("has no accessibility violations with the lightbox open", async ({ page }) => {
+			await page.goto(`/${locale}/design/standard-project-1`);
+			await page.getByRole("button", { name: /^(Open image|Otevřít obrázek) 1/ }).click();
+			await expect(page.getByRole("dialog")).toBeVisible();
+			const results = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+	});
+}
+
+test("related designs share the primary category", async ({ page }) => {
+	await page.goto("/en/design/standard-project-1");
+	const related = page.getByRole("region", { name: "Related designs" });
+	await expect(related.getByRole("heading", { level: 3 })).toHaveText([
+		"[en] Standard project 2",
+		"[en] Standard project 7 (not translated)",
+	]);
+});
+
+test("a design without details shows only what it has", async ({ page }) => {
+	await page.goto("/en/design/item-1");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Item 1");
+	await expect(page.getByRole("heading", { name: "Get this design" })).toHaveCount(0);
+	await expect(page.getByRole("heading", { name: "Description" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Next item" })).toHaveCount(0);
+});
+
+test("unknown and untranslated designs are 404", async ({ page }) => {
+	expect((await page.goto("/en/design/nope"))?.status()).toBe(404);
+	const response = await page.goto("/cs/design/standard-project-7");
+	expect(response?.status()).toBe(404);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stránka nenalezena");
+});
+
+test("the language switch skips a locale the design isn't translated to", async ({ page }) => {
+	await page.goto("/en/design/standard-project-7");
+	if (isMobile(page)) await page.getByRole("button", { name: "Menu" }).click();
+	await expect(
+		page.getByRole("link", { name: "Čeština" }).filter({ visible: true }),
+	).toHaveAttribute("href", "/cs");
+});
+
+test("the language switch keeps the design", async ({ page }) => {
+	await page.goto("/en/design/standard-project-1");
+	if (isMobile(page)) await page.getByRole("button", { name: "Menu" }).click();
+	await page.getByRole("link", { name: "Čeština" }).filter({ visible: true }).click();
+	await expect(page).toHaveURL(/\/cs\/design\/standard-project-1$/);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("[cs] Standard project 1");
+});
+
+test("the category description is rendered as Markdown", async ({ page }) => {
+	await page.goto("/en/category/category-a");
+	await expect(page.getByRole("main").locator("strong", { hasText: "category" })).toBeVisible();
+});
+
+test.describe("without JavaScript", () => {
+	test.use({ javaScriptEnabled: false });
+
+	test("the gallery still scrolls to every image", async ({ page }) => {
+		await page.goto("/en/design/standard-project-1");
+		const track = page.getByRole("group", { name: "Gallery items", exact: true }).first();
+		await track.evaluate((element) => {
+			element.scrollLeft = element.scrollWidth;
+		});
+		await expect(page.getByRole("group", { name: "4 of 4" }).first()).toBeInViewport();
+	});
+});

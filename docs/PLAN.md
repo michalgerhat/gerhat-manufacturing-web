@@ -8,7 +8,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 02 Strapi app + content model: PR #2
 - [x] 03 Web foundation (routing, i18n, layout): PR #3
 - [x] 04 Category page: PR #4
-- [ ] 05 Standard project page
+- [x] 05 Standard project page: PR #5
 - [ ] 06 Halo project page + blocks
 - [ ] 07 Home, About, 404, privacy
 - [ ] 08 Search
@@ -18,6 +18,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [ ] 12 QA + launch
 
 ### Deviations from the plan
+- **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 - **01:** TypeScript 6.0 instead of 7.x. The official TanStack Start scaffold still targets 6, and 7 (native compiler) can be adopted later in its own PR.
 - **01:** no local pre-commit secret hook (it would need the gitleaks binary on every machine). GitHub secret scanning + push protection and a gitleaks job in CI cover it.
 - **01:** Vitest has its own `vitest.config.ts`, so the app's server plugins (TanStack Start, Nitro) don't load in tests.
@@ -38,7 +39,13 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **04:** design changes from the owner: the accent is Tailwind blue-800 instead of orange, and item cards are borderless with a square-cornered cover and centred text below.
 - **04:** fixed a header bug from 03: clicking a link in a desktop dropdown did nothing. Every dropdown stays mounted for crawlers, so a click inside the open one counted as "outside" for each closed one, which closed the menu before the click landed. Clicks inside the navigation no longer dismiss it.
 - **04:** process change from the owner: the owner reviews each PR before Copilot is requested (implement → self-review → owner → Copilot). Headed e2e runs locally use one worker, so only one browser window is open at a time.
-- **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
+- **05:** the lightbox is a native modal `<dialog>` instead of a Radix Dialog, following Modern Web Guidance: it gets focus handling, Escape and an inert page from the browser. The gallery is a CSS scroll-snap carousel, so swiping is native and it still scrolls without JavaScript. Previous/next arrows only show with a mouse, and fade out while the pointer rests; touch screens swipe. While the lightbox is open the page behind doesn't scroll and its scrollbar is hidden.
+- **05:** Markdown is rendered by `react-markdown` + `remark-gfm` into React elements, never an HTML string. Raw HTML in the CMS text is dropped and unsafe link protocols removed. Its headings start one level below the section heading, so the page keeps one `h1`.
+- **05:** the design page reads the project by `documentId` (found through the cached project index), with media and relations from the default locale and text from the page's locale. The cover is the first gallery image. Related designs are up to 4 from the same primary category first, then any shared category. Store links that aren't http(s) are dropped.
+- **05:** halo projects use the standard template until 06 adds the block renderer. The category description (Markdown, page 1 only) now shows under the category heading; the category cover still isn't shown.
+- **05:** the desktop header no longer uses Radix NavigationMenu. Its always-mounted dropdowns cancelled every Escape keypress on the page, so no native `<dialog>` could close on Escape. Each category with sub-categories is now one link to its page, with a chevron inside it. Its native popover dropdown opens on hover, or when the link gets keyboard focus, and starts with "All in {category}". The popover handles Escape and click-outside. The top-level category stays highlighted on every page below it: deeper categories and design pages too, taken from the page's breadcrumb trail. (Change from the owner's review.)
+- **05:** Inter is preloaded (Czech pages also load latin-ext), and until it arrives the text uses "Inter Fallback": Arial resized to Inter's width and line metrics, measured in Chromium. The swap no longer makes the text jump. This replaces the 03 `font-size-adjust`, which matched letter height but not width.
+- **05:** process change from the owner: e2e runs headless and in parallel locally too, the same as CI.
 
 ---
 

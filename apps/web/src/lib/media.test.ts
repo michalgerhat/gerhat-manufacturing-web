@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageData } from "./media";
+import { galleryItems, imageData } from "./media";
 
 const resolve = (url: string) => `https://cms.test${url}`;
 const format = (url: string, width: number) => ({ url, width, height: width, mime: "", size: 0 });
@@ -66,5 +66,40 @@ describe("imageData", () => {
 			resolve,
 		);
 		expect(image.srcSet).toBe("https://cms.test/s.png 500w");
+	});
+});
+
+describe("galleryItems", () => {
+	const file = (documentId: string, mime: string) => ({
+		documentId,
+		url: `/uploads/${documentId}`,
+		mime,
+		width: 800,
+		height: 600,
+		alternativeText: null,
+		formats: null,
+	});
+
+	it("keeps images and videos in order, each file once, and skips other types", () => {
+		const items = galleryItems(
+			[
+				file("cover", "image/jpeg"),
+				file("clip", "video/mp4"),
+				file("cover", "image/jpeg"),
+				file("manual", "application/pdf"),
+			],
+			resolve,
+		);
+		expect(items.map((item) => [item.type, item.id])).toEqual([
+			["image", "cover"],
+			["video", "clip"],
+		]);
+		expect(items[1]).toMatchObject({
+			src: "https://cms.test/uploads/clip",
+			mime: "video/mp4",
+			width: 800,
+			height: 600,
+			label: "",
+		});
 	});
 });

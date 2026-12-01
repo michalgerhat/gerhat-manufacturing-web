@@ -12,6 +12,8 @@ export interface SiteHeaderProps {
 	logo?: { url: string; width: number | null; height: number | null } | null;
 	menu: MenuItem[];
 	currentPath: string;
+	/** Category slugs of the current page's branch, top level first (highlights its menu item). */
+	activeCategories?: string[];
 	languageHrefs: Record<Locale, string>;
 }
 
@@ -22,6 +24,7 @@ export function SiteHeader({
 	logo,
 	menu,
 	currentPath,
+	activeCategories,
 	languageHrefs,
 }: SiteHeaderProps) {
 	return (
@@ -48,6 +51,7 @@ export function SiteHeader({
 					locale={locale}
 					menu={menu}
 					currentPath={currentPath}
+					activeCategories={activeCategories}
 					className="hidden flex-1 lg:block"
 				/>
 				<div className="ms-auto flex shrink-0 items-center gap-1">

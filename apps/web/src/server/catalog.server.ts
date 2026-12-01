@@ -13,7 +13,7 @@ import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type ImageData, imageData } from "#/lib/media";
 import type { MenuSourceCategory } from "#/lib/menu";
 import { cached } from "./cache.server";
-import { cmsGetAll, cmsMediaUrl } from "./cms.server";
+import { cmsGetAll, cmsGetSingle, cmsMediaUrl } from "./cms.server";
 
 const TTL_MS = 60_000;
 
@@ -42,22 +42,24 @@ export function loadCategoryNames(locale: Locale): Promise<Map<string, string>> 
 	});
 }
 
-interface IndexedProject {
+export interface IndexedProject {
 	documentId: string;
 	slug: string;
 	sortIndex: number | null;
 	categoryIds: string[];
+	primaryCategoryId: string | null;
 	cover: ImageData | null;
 }
 
 type CoverFields = Pick<Media, "url" | "width" | "height" | "alternativeText" | "formats">;
 
 /** Every published project's shared fields and relations, from the default locale. */
-function loadProjectIndex(): Promise<IndexedProject[]> {
+export function loadProjectIndex(): Promise<IndexedProject[]> {
 	return cached("projects:index", TTL_MS, async () => {
 		const projects = await cmsGetAll<
 			Pick<Project, "documentId" | "slug" | "sortIndex"> & {
 				categories?: Pick<Category, "documentId">[];
+				primaryCategory?: Pick<Category, "documentId"> | null;
 				cover?: CoverFields | null;
 			}
 		>("/projects", {
@@ -65,6 +67,7 @@ function loadProjectIndex(): Promise<IndexedProject[]> {
 			fields: ["slug", "sortIndex"],
 			populate: {
 				categories: { fields: ["slug"] },
+				primaryCategory: { fields: ["slug"] },
 				cover: { fields: ["url", "width", "height", "alternativeText", "formats"] },
 			},
 		});
@@ -73,15 +76,16 @@ function loadProjectIndex(): Promise<IndexedProject[]> {
 			slug: project.slug,
 			sortIndex: project.sortIndex,
 			categoryIds: (project.categories ?? []).map((category) => category.documentId),
+			primaryCategoryId: project.primaryCategory?.documentId ?? null,
 			cover: project.cover ? imageData(project.cover, cmsMediaUrl) : null,
 		}));
 	});
 }
 
-type ProjectText = Pick<Project, "title" | "excerpt">;
+export type ProjectText = Pick<Project, "title" | "excerpt">;
 
 /** Project titles and excerpts in a locale by documentId. Missing = no published translation. */
-function loadProjectTexts(locale: Locale): Promise<Map<string, ProjectText>> {
+export function loadProjectTexts(locale: Locale): Promise<Map<string, ProjectText>> {
 	return cached(`projects:texts:${locale}`, TTL_MS, async () => {
 		const projects = await cmsGetAll<Pick<Project, "documentId" | "title" | "excerpt">>(
 			"/projects",
@@ -105,8 +109,41 @@ export interface ProjectCardData {
 	image: ImageData | null;
 }
 
+/** A category's localized description (Markdown), or `null` when it has none. */
+function loadCategoryDescription(documentId: string, locale: Locale): Promise<string | null> {
+	return cached(`categories:description:${documentId}:${locale}`, TTL_MS, async () => {
+		const category = await cmsGetSingle<Pick<Category, "description">>(
+			`/categories/${encodeURIComponent(documentId)}`,
+			{ locale, fields: ["description"] },
+		);
+		return category?.description?.trim() || null;
+	});
+}
+
+/** Index entries joined with their text in a locale; untranslated projects are left out. */
+export function withTexts(
+	index: readonly IndexedProject[],
+	texts: ReadonlyMap<string, ProjectText>,
+): (IndexedProject & ProjectText)[] {
+	return index.flatMap((project) => {
+		const text = texts.get(project.documentId);
+		return text ? [{ ...project, ...text }] : [];
+	});
+}
+
+export function toCard(project: IndexedProject & ProjectText): ProjectCardData {
+	return {
+		slug: project.slug,
+		title: project.title,
+		excerpt: project.excerpt,
+		image: project.cover,
+	};
+}
+
 export interface CategoryPageData {
 	category: CategoryLink;
+	/** Localized Markdown shown under the heading. */
+	description: string | null;
 	/** Ancestors from the top level down to the parent; untranslated ones are left out. */
 	ancestors: CategoryLink[];
 	/** Direct sub-categories that have a translation in the locale. */
@@ -117,6 +154,8 @@ export interface CategoryPageData {
 	total: number;
 	/** Locales the category is published in, for the language switcher. */
 	availableLocales: Locale[];
+	/** The category's slug trail from the top level, for the header highlight. */
+	activeCategories: string[];
 }
 
 export interface CategoryPageQuery {
@@ -148,16 +187,17 @@ export async function loadCategoryPage({
 	const name = category && names.get(category.documentId);
 	if (!category || name === undefined) return null;
 
+	// Started now, awaited last, so it runs alongside the listing work.
+	const description = loadCategoryDescription(category.documentId, locale);
+
 	const link = (node: { documentId: string; slug: string }): CategoryLink[] => {
 		const nodeName = names.get(node.documentId);
 		return nodeName === undefined ? [] : [{ slug: node.slug, name: nodeName }];
 	};
 
-	const listing = projectsIn(index, descendantIds(structure, category.documentId)).flatMap(
-		(project) => {
-			const text = texts.get(project.documentId);
-			return text ? [{ ...project, ...text }] : [];
-		},
+	const listing = withTexts(
+		projectsIn(index, descendantIds(structure, category.documentId)),
+		texts,
 	);
 	// A page past the end (a stale link, or a language switch to a locale with fewer
 	// translated items) shows the last page; the route redirects to its URL.
@@ -167,19 +207,19 @@ export async function loadCategoryPage({
 
 	return {
 		category: { slug: category.slug, name },
+		description: await description,
 		ancestors: ancestorsOf(structure, category.documentId).flatMap(link),
 		subcategories: childrenOf(structure, category.documentId).flatMap(link),
-		projects: result.items.map((project) => ({
-			slug: project.slug,
-			title: project.title,
-			excerpt: project.excerpt,
-			image: project.cover,
-		})),
+		projects: result.items.map(toCard),
 		page: result.page,
 		pageCount: result.pageCount,
 		total: result.total,
 		availableLocales: namesByLocale
 			.filter(([, localeNames]) => localeNames.has(category.documentId))
 			.map(([l]) => l),
+		activeCategories: [
+			...ancestorsOf(structure, category.documentId).map((ancestor) => ancestor.slug),
+			category.slug,
+		],
 	};
 }

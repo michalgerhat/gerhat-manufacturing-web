@@ -1,3 +1,5 @@
+import interLatinExt from "@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2?url";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import {
 	createFileRoute,
 	notFound,
@@ -10,6 +12,7 @@ import { SiteFooter } from "#/components/layout/site-footer";
 import { SiteHeader } from "#/components/layout/site-header";
 import { StatusPage } from "#/components/layout/status-page";
 import { isLocale, type Locale } from "#/lib/i18n";
+import { useActiveCategories } from "#/lib/use-active-categories";
 import { useLanguageHrefs } from "#/lib/use-language-hrefs";
 import { m } from "#/paraglide/messages";
 import { getLayoutData } from "#/server/layout";
@@ -22,8 +25,17 @@ export const Route = createFileRoute("/$locale")({
 		return { locale: params.locale };
 	},
 	loader: ({ context }) => getLayoutData({ data: context.locale }),
-	head: ({ loaderData }) => ({
+	head: ({ loaderData, params }) => ({
 		meta: loaderData ? [{ title: loaderData.siteName }] : [],
+		// Start fetching Inter with the HTML instead of after the CSS, so it is usually there for
+		// the first paint. Czech text also needs the latin-ext subset (č, ř, ž…).
+		links: [interLatin, ...(params.locale === "cs" ? [interLatinExt] : [])].map((href) => ({
+			rel: "preload",
+			href,
+			as: "font",
+			type: "font/woff2",
+			crossOrigin: "anonymous",
+		})),
 	}),
 	component: () => (
 		<LocaleLayout>
@@ -41,6 +53,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 	const data = Route.useLoaderData();
 	const currentPath = useRouterState({ select: (state) => state.location.pathname });
 	const languageHrefs = useLanguageHrefs();
+	const activeCategories = useActiveCategories();
 
 	return (
 		<>
@@ -56,6 +69,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				logo={data.logo}
 				menu={data.menu}
 				currentPath={currentPath}
+				activeCategories={activeCategories}
 				languageHrefs={languageHrefs}
 			/>
 			<main id="main" tabIndex={-1} className="flex-1 focus:outline-none">

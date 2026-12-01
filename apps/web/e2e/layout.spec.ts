@@ -112,38 +112,59 @@ test("desktop dropdown works with the keyboard", async ({ page }) => {
 	test.skip(isMobile(page), "desktop navigation");
 	await page.goto("/en");
 	const nav = page.getByRole("navigation", { name: "Main navigation" });
-	const trigger = nav.getByRole("button", { name: "[en] Category A", exact: true });
-	await trigger.focus();
-	await page.keyboard.press("Enter");
-	await expect(trigger).toHaveAttribute("aria-expanded", "true");
-	const allLink = nav.getByRole("link", { name: "All in [en] Category A" });
-	await expect(allLink).toBeVisible();
+	const category = nav.getByRole("link", { name: "[en] Category A", exact: true });
+	const firstLink = nav.getByRole("link", { name: "All in [en] Category A" });
+	// Tab from the site name to the first category: keyboard focus shows its sub-categories.
+	await page.getByRole("link", { name: "Gerhat Manufacturing home" }).focus();
 	await page.keyboard.press("Tab");
-	await expect(allLink).toBeFocused();
+	await expect(category).toBeFocused();
+	await expect(category).toHaveAttribute("aria-expanded", "true");
+	await page.keyboard.press("Tab");
+	await expect(firstLink).toBeFocused();
+	// Escape closes the list and puts focus back on the category without reopening it.
 	await page.keyboard.press("Escape");
-	await expect(trigger).toHaveAttribute("aria-expanded", "false");
-	await expect(allLink).toBeHidden();
+	await expect(category).toHaveAttribute("aria-expanded", "false");
+	await expect(firstLink).toBeHidden();
+	await expect(category).toBeFocused();
+});
+
+test("tabbing past a desktop dropdown closes it", async ({ page }) => {
+	test.skip(isMobile(page), "desktop navigation");
+	await page.goto("/en");
+	const nav = page.getByRole("navigation", { name: "Main navigation" });
+	await page.getByRole("link", { name: "Gerhat Manufacturing home" }).focus();
+	await page.keyboard.press("Tab");
+	// Through "All in", A1 and A2, then on to Category B.
+	for (const _ of ["all", "A1", "A2"]) await page.keyboard.press("Tab");
+	await page.keyboard.press("Tab");
+	const categoryB = nav.getByRole("link", { name: "[en] Category B", exact: true });
+	await expect(categoryB).toBeFocused();
+	await expect(nav.getByRole("link", { name: "[en] Category A1" })).toBeHidden();
+	await expect(categoryB).toHaveAttribute("aria-expanded", "true");
 });
 
 test("clicking a desktop dropdown link navigates", async ({ page }) => {
 	test.skip(isMobile(page), "desktop navigation");
 	await page.goto("/en");
 	const nav = page.getByRole("navigation", { name: "Main navigation" });
-	await nav.getByRole("button", { name: "[en] Category A", exact: true }).click();
+	await nav.getByRole("link", { name: "[en] Category A", exact: true }).hover();
 	await nav.getByRole("link", { name: "[en] Category A2", exact: true }).click();
 	await expect(page).toHaveURL(/\/en\/category\/category-a2$/);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Category A2");
 });
 
-test("clicking outside closes the desktop dropdown", async ({ page }) => {
+test("the chevron flips while the dropdown is open", async ({ page }) => {
 	test.skip(isMobile(page), "desktop navigation");
 	await page.goto("/en");
-	const nav = page.getByRole("navigation", { name: "Main navigation" });
-	const trigger = nav.getByRole("button", { name: "[en] Category A", exact: true });
-	await trigger.click();
-	await expect(trigger).toHaveAttribute("aria-expanded", "true");
-	await page.getByRole("heading", { level: 1 }).click();
-	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+	const category = page
+		.getByRole("navigation", { name: "Main navigation" })
+		.getByRole("link", { name: "[en] Category A", exact: true });
+	const chevron = category.locator("svg");
+	await expect(chevron).toHaveCSS("rotate", "none");
+	await category.hover();
+	await expect(chevron).toHaveCSS("rotate", "180deg");
+	await page.getByRole("heading", { level: 1 }).hover();
+	await expect(chevron).toHaveCSS("rotate", "none");
 });
 
 test("clicking a mobile drawer link navigates", async ({ page }) => {
@@ -211,4 +232,24 @@ test("skip link moves focus to the main content", async ({ page }) => {
 	await expect(skip).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(page.locator("main")).toBeFocused();
+});
+
+test("the header highlights the top-level category for every page below it", async ({ page }) => {
+	test.skip(isMobile(page), "desktop navigation");
+	const topLevel = () =>
+		page
+			.getByRole("navigation", { name: "Main navigation" })
+			.getByRole("link", { name: "[en] Category A", exact: true });
+	// The category itself, a sub-category, a third-level category, and a design in A1.
+	for (const path of [
+		"/en/category/category-a",
+		"/en/category/category-a1",
+		"/en/category/category-a2a",
+		"/en/design/standard-project-1",
+	]) {
+		await page.goto(path);
+		await expect(topLevel()).toHaveCSS("text-decoration-line", "underline");
+	}
+	await page.goto("/en/category/category-b");
+	await expect(topLevel()).toHaveCSS("text-decoration-line", "none");
 });
