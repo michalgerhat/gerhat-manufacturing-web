@@ -1,0 +1,30 @@
+import { Slot } from "radix-ui";
+import type { ComponentProps } from "react";
+import { cn } from "#/lib/cn";
+
+const variants = {
+	primary: "bg-accent text-white hover:bg-accent-strong",
+	secondary: "border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50",
+} as const;
+
+export type ButtonProps = ComponentProps<"button"> & {
+	variant?: keyof typeof variants;
+	/** Render the child element (e.g. a link) with button styles instead of a `<button>`. */
+	asChild?: boolean;
+};
+
+export function Button({ variant = "primary", asChild = false, className, ...props }: ButtonProps) {
+	const Component = asChild ? Slot.Root : "button";
+	return (
+		<Component
+			className={cn(
+				"inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-medium transition-colors",
+				"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+				"disabled:pointer-events-none disabled:opacity-50",
+				variants[variant],
+				className,
+			)}
+			{...props}
+		/>
+	);
+}

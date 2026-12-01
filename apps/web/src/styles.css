@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+	--font-sans: ui-sans-serif, system-ui, sans-serif;
+	--color-accent: oklch(0.55 0.19 40);
+	--color-accent-strong: oklch(0.48 0.17 40);
+}
+
+@layer base {
+	html {
+		color-scheme: light;
+		-webkit-text-size-adjust: 100%;
+	}
+
+	body {
+		@apply bg-white font-sans text-neutral-900 antialiased;
+	}
+}

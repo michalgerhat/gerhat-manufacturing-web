@@ -18,7 +18,10 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - [ ] 12 QA + launch
 
 ### Deviations from the plan
-_None yet._
+- **01:** TypeScript 6.0 instead of 7.x. The official TanStack Start scaffold still targets 6, and 7 (native compiler) can be adopted later in its own PR.
+- **01:** no local pre-commit secret hook (it would need the gitleaks binary on every machine). GitHub secret scanning + push protection and a gitleaks job in CI cover it.
+- **01:** Vitest has its own `vitest.config.ts`, so the app's server plugins (TanStack Start, Nitro) don't load in tests.
+- **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
 
