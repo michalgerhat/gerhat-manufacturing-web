@@ -13,12 +13,21 @@ export type ButtonProps = ComponentProps<"button"> & {
 	asChild?: boolean;
 };
 
-export function Button({ variant = "primary", asChild = false, className, ...props }: ButtonProps) {
+export function Button({
+	variant = "primary",
+	asChild = false,
+	className,
+	type,
+	...props
+}: ButtonProps) {
 	const Component = asChild ? Slot.Root : "button";
 	return (
 		<Component
+			// A real <button> defaults to "button" so it never submits a surrounding form by accident.
+			type={asChild ? type : (type ?? "button")}
 			className={cn(
-				"inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-medium transition-colors",
+				// min-height (not a fixed height) so text isn't clipped when users increase spacing (WCAG 1.4.12).
+				"inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-colors",
 				"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
 				"disabled:pointer-events-none disabled:opacity-50",
 				variants[variant],
