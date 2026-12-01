@@ -97,11 +97,12 @@ function Dropdown({
 
 	const show = () => {
 		const list = listRef.current;
-		if (!list || list.matches(":popover-open")) return;
+		if (!list || !supportsPopover() || list.matches(":popover-open")) return;
 		list.showPopover({ source: linkRef.current ?? undefined } as ShowPopoverOptions);
 	};
 	const hide = () => {
-		if (listRef.current?.matches(":popover-open")) listRef.current.hidePopover();
+		const list = listRef.current;
+		if (list && supportsPopover() && list.matches(":popover-open")) list.hidePopover();
 	};
 
 	return (
@@ -190,6 +191,12 @@ function Dropdown({
 		</li>
 	);
 }
+
+/**
+ * Browsers without the Popover API keep the dropdowns closed (the category links still work)
+ * instead of throwing on `showPopover()` or the `:popover-open` selector.
+ */
+const supportsPopover = () => Object.hasOwn(HTMLElement.prototype, "popover");
 
 /**
  * Browsers without CSS anchor positioning would centre the popover in the viewport; place it
