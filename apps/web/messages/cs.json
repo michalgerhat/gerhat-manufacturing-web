@@ -22,13 +22,8 @@
 	"category_subcategories": "Podkategorie",
 	"category_count": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} model",
 				"countPlural=few": "{count} modely",
