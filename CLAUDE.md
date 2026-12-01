@@ -19,7 +19,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 - `pnpm --filter @gerhat/cms check:locale-sync` – integration check of relation sync across locales (needs seeded DB)
 - `pnpm build` · `pnpm typecheck` · `pnpm lint` / `pnpm lint:fix` (Biome)
 - `pnpm test` – Vitest: web `unit` + `storybook` projects (stories run in headless Chromium with axe; a11y violations fail), cms-types generator
-- `pnpm test:e2e` – Playwright against the production build (`apps/web/.output`); run `pnpm build` first
+- `pnpm test:e2e` – Playwright against the production build (`apps/web/.output`); run `pnpm build` first. Locally use `pnpm --filter @gerhat/web test:e2e:headed` (visible browser, one worker so only one window is open at a time); CI runs headless and parallel
 - `pnpm --filter @gerhat/web storybook` – Storybook on :6006
 - `pnpm --filter @gerhat/web i18n` – compile UI messages (`apps/web/messages/{en,cs}.json`) into the git-ignored `src/paraglide`
 
@@ -48,6 +48,6 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 
 - One branch + one PR per increment (`feat/NN-name`), never commit to `main`.
 - Before opening a PR: lint, typecheck, tests, build, e2e pass; check the UI on localhost at 1280/1024/768/375 in both locales, and click through every new or changed interactive element (mouse and keyboard, desktop and mobile layout).
-- Request Copilot review, address its comments until it has none; the owner approves and merges. Never merge or approve.
+- Order per increment: implement → self-review (`/code-review` at medium, fix what it finds) → open the PR **without reviewers** and stop for the owner's review → address the owner's feedback → only after the owner says so, request Copilot (LITE effort) and address its comments until it has none. The owner approves and merges; never merge or approve.
 - Tick the increment in `docs/PLAN.md` in its PR.
 - **No AI attribution**: no `Co-Authored-By` trailers in commits, no "Generated with …" lines in PRs or comments.
