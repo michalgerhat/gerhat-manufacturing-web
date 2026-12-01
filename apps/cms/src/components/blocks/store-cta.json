@@ -1,0 +1,21 @@
+{
+  "collectionName": "components_blocks_store_cta",
+  "info": {
+    "displayName": "Store CTA",
+    "icon": "shoppingCart",
+    "description": "Store buttons. Leave links empty on a project page to use the project's own store links."
+  },
+  "attributes": {
+    "heading": {
+      "type": "string"
+    },
+    "text": {
+      "type": "text"
+    },
+    "links": {
+      "type": "component",
+      "repeatable": true,
+      "component": "shared.store-link"
+    }
+  }
+}

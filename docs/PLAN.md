@@ -5,7 +5,7 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 
 - [x] 00 Bootstrap: repo, README, .gitignore, this plan
 - [x] 01 Monorepo scaffold: PR #1
-- [ ] 02 Strapi app + content model
+- [x] 02 Strapi app + content model: PR #2
 - [ ] 03 Web foundation (routing, i18n, layout)
 - [ ] 04 Category page
 - [ ] 05 Standard project page
@@ -21,6 +21,11 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - **01:** TypeScript 6.0 instead of 7.x. The official TanStack Start scaffold still targets 6, and 7 (native compiler) can be adopted later in its own PR.
 - **01:** no local pre-commit secret hook (it would need the gitleaks binary on every machine). GitHub secret scanning + push protection and a gitleaks job in CI cover it.
 - **01:** Vitest has its own `vitest.config.ts`, so the app's server plugins (TanStack Start, Nitro) don't load in tests.
+- **02:** Strapi syncs non-localized scalars and components across locales, but **not relations**. Added `apps/cms/src/locale-sync.ts`, which copies shared relations (project categories/primary category/tags, category parent, home featured items) to the other locales' drafts. The web app reads relations from the **default locale (en)**, and only text from the requested locale.
+- **02:** dev ports are Postgres **5433** and Strapi **1338**, because 5432 and 1337 are taken by other software on the dev machine. Production ports are unaffected.
+- **02:** media upload goes to local disk for now. The Cloudflare R2 provider is set up with production infra in increment 10.
+- **02:** `packages/cms-types` uses a small generator that reads the schema JSON, instead of Strapi's own generated types, so the web app doesn't depend on `@strapi/strapi`.
+- **02:** store links are **shared** across locales (one URL per platform). Make them localized if the Czech and English stores ever differ.
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---

@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_blocks_quote",
+  "info": {
+    "displayName": "Quote",
+    "icon": "quote"
+  },
+  "attributes": {
+    "quote": {
+      "type": "text",
+      "required": true
+    },
+    "author": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "collectionName": "components_blocks_rich_text",
+  "info": {
+    "displayName": "Rich text",
+    "icon": "feather",
+    "description": "Markdown"
+  },
+  "attributes": {
+    "body": {
+      "type": "richtext",
+      "required": true
+    }
+  }
+}

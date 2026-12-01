@@ -1,0 +1,321 @@
+import type { Schema, Struct } from '@strapi/strapi';
+
+export interface BlocksFeatureGrid extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_feature_grid';
+  info: {
+    displayName: 'Feature grid';
+    icon: 'apps';
+  };
+  attributes: {
+    heading: Schema.Attribute.String;
+    items: Schema.Attribute.Component<'blocks.feature-item', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
+  };
+}
+
+export interface BlocksFeatureItem extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_feature_item';
+  info: {
+    displayName: 'Feature item';
+    icon: 'star';
+  };
+  attributes: {
+    icon: Schema.Attribute.Enumeration<
+      [
+        'material',
+        'clock',
+        'layers',
+        'support',
+        'ruler',
+        'weight',
+        'printer',
+        'tool',
+        'check',
+        'star',
+      ]
+    >;
+    text: Schema.Attribute.Text;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface BlocksGallery extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_gallery';
+  info: {
+    displayName: 'Gallery';
+    icon: 'picture';
+  };
+  attributes: {
+    heading: Schema.Attribute.String;
+    items: Schema.Attribute.Media<'images' | 'videos', true> &
+      Schema.Attribute.Required;
+    layout: Schema.Attribute.Enumeration<['grid', 'carousel']> &
+      Schema.Attribute.DefaultTo<'grid'>;
+  };
+}
+
+export interface BlocksHero extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_hero';
+  info: {
+    displayName: 'Hero';
+    icon: 'landscape';
+  };
+  attributes: {
+    ctaLabel: Schema.Attribute.String;
+    ctaUrl: Schema.Attribute.String;
+    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    media: Schema.Attribute.Media<'images' | 'videos'>;
+    text: Schema.Attribute.Text;
+  };
+}
+
+export interface BlocksMediaText extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_media_text';
+  info: {
+    displayName: 'Media + text';
+    icon: 'layout';
+  };
+  attributes: {
+    body: Schema.Attribute.RichText;
+    heading: Schema.Attribute.String;
+    media: Schema.Attribute.Media<'images' | 'videos'> &
+      Schema.Attribute.Required;
+    mediaPosition: Schema.Attribute.Enumeration<['left', 'right']> &
+      Schema.Attribute.DefaultTo<'left'>;
+  };
+}
+
+export interface BlocksQuote extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_quote';
+  info: {
+    displayName: 'Quote';
+    icon: 'quote';
+  };
+  attributes: {
+    author: Schema.Attribute.String;
+    quote: Schema.Attribute.Text & Schema.Attribute.Required;
+    role: Schema.Attribute.String;
+  };
+}
+
+export interface BlocksRichText extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_rich_text';
+  info: {
+    description: 'Markdown';
+    displayName: 'Rich text';
+    icon: 'feather';
+  };
+  attributes: {
+    body: Schema.Attribute.RichText & Schema.Attribute.Required;
+  };
+}
+
+export interface BlocksSpecs extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_specs';
+  info: {
+    displayName: 'Specs';
+    icon: 'bulletList';
+  };
+  attributes: {
+    heading: Schema.Attribute.String;
+    items: Schema.Attribute.Component<'shared.spec', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
+  };
+}
+
+export interface BlocksStep extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_step';
+  info: {
+    displayName: 'Step';
+    icon: 'arrowRight';
+  };
+  attributes: {
+    body: Schema.Attribute.RichText;
+    media: Schema.Attribute.Media<'images' | 'videos'>;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface BlocksSteps extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_steps';
+  info: {
+    displayName: 'Steps';
+    icon: 'oneToMany';
+  };
+  attributes: {
+    heading: Schema.Attribute.String;
+    items: Schema.Attribute.Component<'blocks.step', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
+  };
+}
+
+export interface BlocksStoreCta extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_store_cta';
+  info: {
+    description: "Store buttons. Leave links empty on a project page to use the project's own store links.";
+    displayName: 'Store CTA';
+    icon: 'shoppingCart';
+  };
+  attributes: {
+    heading: Schema.Attribute.String;
+    links: Schema.Attribute.Component<'shared.store-link', true>;
+    text: Schema.Attribute.Text;
+  };
+}
+
+export interface BlocksVideo extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_video';
+  info: {
+    description: 'Uploaded file or YouTube/Vimeo URL';
+    displayName: 'Video';
+    icon: 'play';
+  };
+  attributes: {
+    caption: Schema.Attribute.String;
+    embedUrl: Schema.Attribute.String;
+    file: Schema.Attribute.Media<'videos'>;
+    heading: Schema.Attribute.String;
+    poster: Schema.Attribute.Media<'images'>;
+  };
+}
+
+export interface SharedContact extends Struct.ComponentSchema {
+  collectionName: 'components_shared_contact';
+  info: {
+    displayName: 'Contact';
+    icon: 'phone';
+  };
+  attributes: {
+    address: Schema.Attribute.Text;
+    companyId: Schema.Attribute.String;
+    email: Schema.Attribute.Email;
+    phone: Schema.Attribute.String;
+    vatId: Schema.Attribute.String;
+  };
+}
+
+export interface SharedSeo extends Struct.ComponentSchema {
+  collectionName: 'components_shared_seo';
+  info: {
+    description: 'Overrides for search engines and social sharing';
+    displayName: 'SEO';
+    icon: 'search';
+  };
+  attributes: {
+    metaDescription: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 160;
+      }>;
+    metaTitle: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 70;
+      }>;
+    noindex: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    ogImage: Schema.Attribute.Media<'images'>;
+  };
+}
+
+export interface SharedSocialLink extends Struct.ComponentSchema {
+  collectionName: 'components_shared_social_link';
+  info: {
+    displayName: 'Social link';
+    icon: 'earth';
+  };
+  attributes: {
+    platform: Schema.Attribute.Enumeration<
+      [
+        'instagram',
+        'facebook',
+        'youtube',
+        'tiktok',
+        'x',
+        'threads',
+        'bluesky',
+        'printables',
+        'makerworld',
+        'github',
+        'linkedin',
+        'other',
+      ]
+    > &
+      Schema.Attribute.Required;
+    url: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface SharedSpec extends Struct.ComponentSchema {
+  collectionName: 'components_shared_spec';
+  info: {
+    description: 'Key/value, e.g. Material: PLA';
+    displayName: 'Spec';
+    icon: 'bulletList';
+  };
+  attributes: {
+    label: Schema.Attribute.String & Schema.Attribute.Required;
+    value: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface SharedStoreLink extends Struct.ComponentSchema {
+  collectionName: 'components_shared_store_link';
+  info: {
+    displayName: 'Store link';
+    icon: 'shoppingCart';
+  };
+  attributes: {
+    label: Schema.Attribute.String;
+    platform: Schema.Attribute.Enumeration<
+      [
+        'own-store',
+        'printables',
+        'makerworld',
+        'thangs',
+        'cults3d',
+        'etsy',
+        'other',
+      ]
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'own-store'>;
+    url: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+declare module '@strapi/strapi' {
+  export namespace Public {
+    export interface ComponentSchemas {
+      'blocks.feature-grid': BlocksFeatureGrid;
+      'blocks.feature-item': BlocksFeatureItem;
+      'blocks.gallery': BlocksGallery;
+      'blocks.hero': BlocksHero;
+      'blocks.media-text': BlocksMediaText;
+      'blocks.quote': BlocksQuote;
+      'blocks.rich-text': BlocksRichText;
+      'blocks.specs': BlocksSpecs;
+      'blocks.step': BlocksStep;
+      'blocks.steps': BlocksSteps;
+      'blocks.store-cta': BlocksStoreCta;
+      'blocks.video': BlocksVideo;
+      'shared.contact': SharedContact;
+      'shared.seo': SharedSeo;
+      'shared.social-link': SharedSocialLink;
+      'shared.spec': SharedSpec;
+      'shared.store-link': SharedStoreLink;
+    }
+  }
+}

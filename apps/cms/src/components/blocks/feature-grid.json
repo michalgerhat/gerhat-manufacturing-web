@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_blocks_feature_grid",
+  "info": {
+    "displayName": "Feature grid",
+    "icon": "apps"
+  },
+  "attributes": {
+    "heading": {
+      "type": "string"
+    },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "blocks.feature-item",
+      "min": 1
+    }
+  }
+}

@@ -5,7 +5,16 @@
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
-			"outputs": [".output/**", "dist/**", "storybook-static/**"]
+			"outputs": [".output/**", "dist/**", "storybook-static/**"],
+			"passThroughEnv": [
+				"APP_KEYS",
+				"ADMIN_JWT_SECRET",
+				"API_TOKEN_SALT",
+				"TRANSFER_TOKEN_SALT",
+				"ENCRYPTION_KEY",
+				"JWT_SECRET",
+				"STRAPI_TELEMETRY_DISABLED"
+			]
 		},
 		"typecheck": {
 			"dependsOn": ["^build"]

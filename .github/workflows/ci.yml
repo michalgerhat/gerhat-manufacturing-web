@@ -56,6 +56,15 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
+        env:
+          # Placeholders so Strapi's config loads during the admin build; not real secrets.
+          APP_KEYS: ci-build-placeholder-1,ci-build-placeholder-2
+          ADMIN_JWT_SECRET: ci-build-placeholder
+          API_TOKEN_SALT: ci-build-placeholder
+          TRANSFER_TOKEN_SALT: ci-build-placeholder
+          ENCRYPTION_KEY: ci-build-placeholder
+          JWT_SECRET: ci-build-placeholder
+          STRAPI_TELEMETRY_DISABLED: "true"
       - name: End-to-end tests
         run: pnpm test:e2e
 

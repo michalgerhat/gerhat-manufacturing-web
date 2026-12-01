@@ -1,0 +1,19 @@
+{
+	"name": "@gerhat/cms-types",
+	"private": true,
+	"type": "module",
+	"description": "TypeScript types for Strapi REST responses, generated from apps/cms schemas",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"generate": "node scripts/generate.ts",
+		"test": "node scripts/generate.ts --check && vitest run",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@types/node": "24.19.4",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	}
+}

@@ -6,3 +6,5 @@ onlyBuiltDependencies:
   - esbuild
   - lightningcss
   - "@tailwindcss/oxide"
+  - "@swc/core"
+  - sharp

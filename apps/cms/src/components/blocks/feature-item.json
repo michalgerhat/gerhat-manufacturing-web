@@ -1,0 +1,31 @@
+{
+  "collectionName": "components_blocks_feature_item",
+  "info": {
+    "displayName": "Feature item",
+    "icon": "star"
+  },
+  "attributes": {
+    "icon": {
+      "type": "enumeration",
+      "enum": [
+        "material",
+        "clock",
+        "layers",
+        "support",
+        "ruler",
+        "weight",
+        "printer",
+        "tool",
+        "check",
+        "star"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "text": {
+      "type": "text"
+    }
+  }
+}
