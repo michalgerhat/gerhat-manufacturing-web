@@ -17,6 +17,7 @@ const sharp = require("sharp");
 const FORCE = process.argv.includes("--force");
 const LOCALES = ["en", "cs"];
 const WEB_ENV = path.join(__dirname, "../../web/.env");
+const STRAPI_URL = `http://localhost:${process.env.PORT ?? 1338}`;
 
 /** "[cs] Text" style placeholder, so it's obvious which locale is shown. */
 const t = (locale, text) => `[${locale}] ${text}`;
@@ -312,8 +313,15 @@ async function ensureApiToken(app) {
 	const tokens = app.service("admin::api-token");
 	const existing = await tokens.getByName(name);
 	const webEnv = fs.existsSync(WEB_ENV) ? fs.readFileSync(WEB_ENV, "utf8") : "";
-	if (existing && /^STRAPI_API_TOKEN=/m.test(webEnv)) {
-		console.log(`API token "${name}" exists and apps/web/.env has it.`);
+	const hasToken = /^STRAPI_API_TOKEN=/m.test(webEnv);
+	const hasUrl = /^STRAPI_URL=/m.test(webEnv);
+	if (existing && hasToken) {
+		if (!hasUrl) {
+			fs.writeFileSync(WEB_ENV, `${webEnv.trimEnd()}\nSTRAPI_URL=${STRAPI_URL}\n`);
+			console.log("Added the missing STRAPI_URL to apps/web/.env.");
+		} else {
+			console.log(`API token "${name}" exists and apps/web/.env has it.`);
+		}
 		return;
 	}
 	if (existing) await tokens.revoke(existing.id);
@@ -324,7 +332,7 @@ async function ensureApiToken(app) {
 		lifespan: null,
 	});
 	const lines = webEnv.split(/\r?\n/).filter((l) => l && !/^STRAPI_(URL|API_TOKEN)=/.test(l));
-	lines.push("STRAPI_URL=http://localhost:1338", `STRAPI_API_TOKEN=${accessKey}`);
+	lines.push(`STRAPI_URL=${STRAPI_URL}`, `STRAPI_API_TOKEN=${accessKey}`);
 	fs.writeFileSync(WEB_ENV, `${lines.join("\n")}\n`);
 	console.log(`Created read-only API token "${name}" and wrote it to apps/web/.env.`);
 }
