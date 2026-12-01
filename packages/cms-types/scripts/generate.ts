@@ -7,7 +7,7 @@
  * Rules: required fields are non-null; optional ones are `T | null`. Media, relations, components
  * and dynamic zones are only present when populated, so they are optional properties (`?`).
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -184,7 +184,10 @@ export function generate(): string {
 	return out.join("\n");
 }
 
-const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+// Compare real paths so symlinks or drive-letter casing (Windows) don't hide the CLI entry point.
+const isMain =
+	process.argv[1] !== undefined &&
+	realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url));
 if (isMain) {
 	const next = generate();
 	if (process.argv.includes("--check")) {
