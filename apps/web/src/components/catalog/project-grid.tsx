@@ -13,7 +13,7 @@ const EAGER_CARDS = 4;
 /** Listing grid: 4 columns on wide screens, stepping down to 3, 2 and 1. */
 export function ProjectGrid({ locale, projects }: ProjectGridProps) {
 	return (
-		<ul className="grid gap-4 sm:grid-cols-2 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+		<ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
 			{projects.map((project, index) => (
 				<li key={project.slug}>
 					<ProjectCard

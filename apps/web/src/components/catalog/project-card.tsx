@@ -13,8 +13,9 @@ export interface ProjectCardProps {
 }
 
 /**
- * A design in a listing. The title link stretches over the whole card, so the card is one
- * click target while screen readers hear only the title as the link name.
+ * A design in a listing: a borderless cover with the title and excerpt below. The title link
+ * stretches over the whole card, so the card is one click target while screen readers hear
+ * only the title as the link name.
  */
 export function ProjectCard({
 	locale,
@@ -23,7 +24,7 @@ export function ProjectCard({
 	imageSizes = "(min-width: 80rem) 18rem, (min-width: 64rem) 22vw, (min-width: 48rem) 30vw, (min-width: 40rem) 45vw, 92vw",
 }: ProjectCardProps) {
 	return (
-		<article className="group relative flex h-full flex-col overflow-clip pb-4 rounded-card border border-line bg-surface transition-shadow hover:shadow-popover has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-accent">
+		<article className="group relative flex h-full flex-col rounded-card has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-accent">
 			{project.image ? (
 				<CmsImage
 					image={project.image}
@@ -31,12 +32,12 @@ export function ProjectCard({
 					alt=""
 					sizes={imageSizes}
 					loading={imageLoading}
-					className="aspect-4/3 w-full bg-surface-muted object-cover"
+					className="aspect-4/3 w-full rounded-card bg-surface-muted object-cover transition-opacity group-hover:opacity-90"
 				/>
 			) : (
-				<div aria-hidden="true" className="aspect-4/3 w-full bg-surface-muted" />
+				<div aria-hidden="true" className="aspect-4/3 w-full rounded-card bg-surface-muted" />
 			)}
-			<h2 className="px-4 pt-4 text-base font-semibold leading-snug">
+			<h2 className="pt-3 text-base font-semibold leading-snug">
 				<a
 					href={paths.design(locale, project.slug)}
 					className="outline-none after:absolute after:inset-0 group-hover:text-accent-strong group-hover:underline group-hover:underline-offset-4"
@@ -45,7 +46,7 @@ export function ProjectCard({
 				</a>
 			</h2>
 			{project.excerpt && (
-				<p className="line-clamp-3 px-4 pt-1 text-sm text-ink-muted">{project.excerpt}</p>
+				<p className="line-clamp-3 pt-1 text-sm text-ink-muted">{project.excerpt}</p>
 			)}
 		</article>
 	);
