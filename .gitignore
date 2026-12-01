@@ -54,3 +54,10 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+
+# Storybook
+*storybook.log
+debug-storybook.log
+
+# Machine-specific symlink created by `npx modern-web-guidance install` (skill itself lives in .agents/)
+.claude/skills/modern-web-guidance

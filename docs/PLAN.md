@@ -4,7 +4,7 @@
 A ticked phase means its PR has been approved by Copilot and is waiting for (or has had) the owner's merge.
 
 - [x] 00 Bootstrap: repo, README, .gitignore, this plan
-- [ ] 01 Monorepo scaffold
+- [x] 01 Monorepo scaffold: PR #1
 - [ ] 02 Strapi app + content model
 - [ ] 03 Web foundation (routing, i18n, layout)
 - [ ] 04 Category page
@@ -18,7 +18,10 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - [ ] 12 QA + launch
 
 ### Deviations from the plan
-_None yet._
+- **01:** TypeScript 6.0 instead of 7.x. The official TanStack Start scaffold still targets 6, and 7 (native compiler) can be adopted later in its own PR.
+- **01:** no local pre-commit secret hook (it would need the gitleaks binary on every machine). GitHub secret scanning + push protection and a gitleaks job in CI cover it.
+- **01:** Vitest has its own `vitest.config.ts`, so the app's server plugins (TanStack Start, Nitro) don't load in tests.
+- **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
 
@@ -142,6 +145,14 @@ Standard project template: gallery (Radix Dialog lightbox) · title/excerpt · s
 ## 5. UI & design system
 - Tailwind v4 `@theme` tokens: light neutral palette, one accent (orange-ish à la Prusa, to be tuned), system/Inter-like variable font self-hosted, 4/8px spacing, generous whitespace, card grid.
 - Radix: NavigationMenu (header dropdowns, keyboard + hover), Dialog (lightbox, mobile menu), DropdownMenu (language switch), Accordion (specs/FAQ), Tabs where useful.
+- **Desktop first, mobile never broken.** Layouts are designed for desktop first, and every page must still work fully and look good on phones. Nothing may be cut off, overlap, overflow horizontally, or be unreachable by touch.
+  - **Header:** full dropdown navigation on desktop. On small screens it collapses to logo, search icon and menu button, with navigation in a drawer (Radix Dialog). Hover is never the only way to open anything, since touch has no hover.
+  - **Touch:** interactive elements at least 44×44 px on touch screens, with enough spacing between them.
+  - **Layout:** product grid steps down from 4 columns to 3, 2 and 1. Container queries let cards adapt to their column width. Tables (specs) and wide content wrap or stack on narrow screens instead of scrolling the page sideways.
+  - **Media:** responsive `srcset`/`sizes` so phones download smaller images. Galleries are swipeable, the lightbox supports pinch-zoom, and videos use `playsinline`.
+  - **Inputs:** search input font size ≥ 16 px so iOS doesn't zoom, and `enterkeyhint="search"`.
+  - **Performance:** Core Web Vitals are checked with the Lighthouse mobile preset as well as desktop.
+  - **Verification:** each UI increment is checked at 1280 / 1024 / 768 / 375 in both locales: screenshots, no horizontal overflow, touch-target audit. Playwright runs a `mobile` project (Pixel 7) alongside desktop, and Storybook stories get a mobile viewport preset.
 - Hand-made SVG icon set (`apps/web/src/icons/*.tsx`, `currentColor`, 24px grid): menu, close, chevrons, external-link, language, social (generic shapes only – no brand-logo reproductions beyond what you supply), material, clock, layers, support.
 - No generated images or copy – placeholders are neutral boxes/lorem only in Storybook fixtures, real content from you.
 
