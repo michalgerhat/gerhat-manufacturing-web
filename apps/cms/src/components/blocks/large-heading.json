@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_blocks_large_heading",
+  "info": {
+    "displayName": "Large heading",
+    "icon": "quote",
+    "description": "Three lines of large text, no media. For a quote: “ above, the quote as the heading, the author below."
+  },
+  "attributes": {
+    "above": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "text",
+      "required": true
+    },
+    "below": {
+      "type": "string"
+    }
+  }
+}

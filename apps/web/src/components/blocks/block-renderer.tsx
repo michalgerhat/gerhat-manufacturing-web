@@ -3,8 +3,8 @@ import type { Locale } from "#/lib/i18n";
 import { FeatureGridBlock } from "./feature-grid-block";
 import { GalleryBlock } from "./gallery-block";
 import { HeroBlock } from "./hero-block";
+import { LargeHeadingBlock } from "./large-heading-block";
 import { MediaTextBlock } from "./media-text-block";
-import { QuoteBlock } from "./quote-block";
 import { RichTextBlock } from "./rich-text-block";
 import { SpecsBlock } from "./specs-block";
 import { StepsBlock } from "./steps-block";
@@ -38,7 +38,7 @@ export function BlockView({
 		case "rich-text":
 			return <RichTextBlock block={block} />;
 		case "media-text":
-			return <MediaTextBlock locale={locale} block={block} priority={priority} />;
+			return <MediaTextBlock locale={locale} block={block} title={title} priority={priority} />;
 		case "gallery":
 			return <GalleryBlock locale={locale} block={block} title={title} priority={priority} />;
 		case "video":
@@ -49,8 +49,8 @@ export function BlockView({
 			return <SpecsBlock block={block} />;
 		case "store-cta":
 			return <StoreCtaBlock locale={locale} block={block} />;
-		case "quote":
-			return <QuoteBlock block={block} />;
+		case "large-heading":
+			return <LargeHeadingBlock block={block} />;
 		case "steps":
 			return <StepsBlock locale={locale} block={block} />;
 		default:

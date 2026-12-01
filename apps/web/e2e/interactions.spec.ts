@@ -354,6 +354,61 @@ test.describe("halo design page", () => {
 		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
 	});
 
+	test("a media + text image opens alone in the lightbox", async ({ page }) => {
+		await page.goto("/en/design/halo-project");
+		const block = page.getByRole("region", { name: "[en] Media + text" });
+		await block.getByRole("button", { name: "Open image full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Media + text" });
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByRole("img")).toHaveAttribute("alt", "Placeholder media-text");
+		// One image: nothing to browse.
+		await expect(dialog.getByRole("button", { name: "Next item" })).toHaveCount(0);
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+		await expect(block.getByRole("button", { name: "Open image full size" })).toBeFocused();
+	});
+
+	test("a gallery tile opens the lightbox there, which browses the gallery", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens swipe instead");
+		await page.goto("/en/design/halo-project");
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		await gallery.getByRole("button", { name: "Open image 2 full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
+		await expect(dialog.getByText("2 / 3")).toBeVisible();
+		await dialog.getByRole("button", { name: "Next item" }).click();
+		await expect(dialog.getByText("3 / 3")).toBeVisible();
+		await expect(dialog.getByRole("group", { name: "3 of 3" })).toBeInViewport();
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+		// Focus goes to the tile of the image the visitor ended on.
+		await expect(gallery.getByRole("button", { name: "Open image 3 full size" })).toBeFocused();
+	});
+
+	test("a gallery tile opens and browses the lightbox with the keyboard", async ({ page }) => {
+		await page.goto("/en/design/halo-project");
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		await gallery.getByRole("button", { name: "Open image 1 full size" }).focus();
+		await page.keyboard.press("Enter");
+		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
+		await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+		await page.keyboard.press("ArrowRight");
+		await expect(dialog.getByText("2 / 3")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		await expect(gallery.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
+	});
+
+	test("a gallery tile opens the lightbox with a tap", async ({ page }) => {
+		test.skip(!isMobile(page), "touch");
+		await page.goto("/en/design/halo-project");
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		await gallery.getByRole("button", { name: "Open image 3 full size" }).tap();
+		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
+		await expect(dialog.getByText("3 / 3")).toBeVisible();
+		await dialog.getByRole("button", { name: "Close" }).tap();
+		await expect(dialog).toBeHidden();
+	});
+
 	test.describe("without JavaScript", () => {
 		test.use({ javaScriptEnabled: false });
 

@@ -1,4 +1,5 @@
 import { CmsImage } from "#/components/ui/cms-image";
+import { ExpandIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { GalleryItem } from "#/lib/media";
@@ -11,23 +12,53 @@ export interface BlockMediaProps {
 	sizes: string;
 	/** The first block on the page: load eagerly with high priority (the likely LCP element). */
 	priority?: boolean;
+	/** Makes an image a button that opens it full size (videos play in place instead). */
+	onOpen?: () => void;
+	/** The open button's accessible name. */
+	openLabel?: string;
+	/** Classes for the element itself: the image, the open button or the video. */
 	className?: string;
+	/** Extra classes for the image inside the open button. */
+	imageClassName?: string;
 }
 
 /**
  * An image or an uploaded video inside a block, at its own aspect ratio (width and height reserve
  * the space, so nothing shifts). Videos get controls, play inline and fetch only their metadata
- * until played.
+ * until played. With `onOpen`, an image is a button that opens the lightbox.
  */
-export function BlockMedia({ locale, media, sizes, priority = false, className }: BlockMediaProps) {
+export function BlockMedia({
+	locale,
+	media,
+	sizes,
+	priority = false,
+	onOpen,
+	openLabel,
+	className,
+	imageClassName,
+}: BlockMediaProps) {
 	if (media.type === "image") {
-		return (
+		const image = (
 			<CmsImage
 				image={media.image}
 				sizes={sizes}
 				loading={priority ? "high" : "lazy"}
-				className={cn("h-auto w-full", className)}
+				className={cn("h-auto w-full", imageClassName, !onOpen && className)}
 			/>
+		);
+		if (!onOpen) return image;
+		return (
+			<button
+				type="button"
+				onClick={onOpen}
+				aria-label={openLabel ?? m.lightbox_open({}, { locale })}
+				className={cn("group/open focus-ring relative block w-full cursor-zoom-in", className)}
+			>
+				{image}
+				<span className="pointer-events-none absolute end-3 bottom-3 inline-flex size-9 items-center justify-center rounded-full bg-surface/85 text-ink opacity-0 shadow-popover transition-opacity group-hover/open:opacity-100 group-focus-visible/open:opacity-100">
+					<ExpandIcon size={18} />
+				</span>
+			</button>
 		);
 	}
 	return (

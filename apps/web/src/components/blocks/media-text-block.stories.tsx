@@ -8,7 +8,7 @@ const block = blockFixture("media-text");
 const meta = preview.meta({
 	title: "Blocks/MediaText",
 	component: MediaTextBlock,
-	args: { locale: "en", block },
+	args: { locale: "en", block, title: "[en] Halo project" },
 });
 
 export const MediaRight = meta.story({

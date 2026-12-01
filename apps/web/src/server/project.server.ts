@@ -79,7 +79,7 @@ export const blocksPopulate = {
 		"blocks.feature-grid": { populate: "*" },
 		"blocks.specs": { populate: "*" },
 		"blocks.store-cta": { populate: "*" },
-		"blocks.quote": { populate: "*" },
+		"blocks.large-heading": { populate: "*" },
 		"blocks.steps": { populate: { items: { populate: { media } } } },
 	},
 };

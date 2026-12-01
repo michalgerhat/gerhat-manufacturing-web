@@ -13,7 +13,7 @@ export interface StepsBlockProps {
 
 /**
  * Numbered steps on a timeline: each with a title, Markdown text and an optional image in a narrow
- * column beside it (below it on narrow screens). The list is an `<ol>`, so the numbers are also in the markup.
+ * column right beside it (below it on narrow screens). The list is an `<ol>`, so the numbers are also in the markup.
  */
 export function StepsBlock({ locale, block }: StepsBlockProps) {
 	// Under the block's h2, or in its place when it has none, so the outline skips no level.
@@ -43,8 +43,8 @@ export function StepsBlock({ locale, block }: StepsBlockProps) {
 						</span>
 						<div
 							className={cn(
-								"grid items-start gap-x-10 gap-y-4 pt-1.5",
-								step.media && "md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]",
+								"grid items-start gap-x-8 gap-y-4 pt-1.5",
+								step.media && "md:grid-cols-[minmax(0,32rem)_minmax(0,18rem)]",
 							)}
 						>
 							<div>

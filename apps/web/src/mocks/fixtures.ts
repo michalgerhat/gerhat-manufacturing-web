@@ -363,11 +363,11 @@ export function haloBody(locale: Locale): NonNullable<Project["body"]> {
 			})),
 		},
 		{
-			__component: "blocks.quote",
+			__component: "blocks.large-heading",
 			id: 9,
-			quote: t(locale, "Quote text."),
-			author: "Author",
-			role: null,
+			above: "“",
+			heading: t(locale, "Quote text."),
+			below: "Author",
 		},
 		{
 			__component: "blocks.store-cta",

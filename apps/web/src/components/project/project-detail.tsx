@@ -1,3 +1,4 @@
+import { BlockRenderer } from "#/components/blocks/block-renderer";
 import { Breadcrumbs } from "#/components/catalog/breadcrumbs";
 import { ProjectGrid } from "#/components/catalog/project-grid";
 import { Markdown } from "#/components/ui/markdown";
@@ -16,9 +17,10 @@ export interface ProjectDetailProps {
 }
 
 /**
- * The standard design page: gallery beside the title, store links, specs and tags; the
- * Markdown description and related designs below. On narrow screens everything stacks, with
- * the title above the gallery.
+ * A design page: gallery beside the title, store links, specs and tags; then the content and
+ * related designs. The content is the Markdown description for a standard design, and the owner's
+ * CMS blocks for a halo design (`project.blocks`). On narrow screens everything stacks, with the
+ * title above the gallery.
  */
 export function ProjectDetail({ locale, project }: ProjectDetailProps) {
 	return (
@@ -66,15 +68,21 @@ export function ProjectDetail({ locale, project }: ProjectDetailProps) {
 					</div>
 				</div>
 
-				{project.description && (
-					<section aria-labelledby="project-description" className="mt-14">
-						<h2 id="project-description" className="text-2xl font-semibold tracking-tight">
-							{m.project_description({}, { locale })}
-						</h2>
-						<Markdown className="mt-4" headingLevel={2}>
-							{project.description}
-						</Markdown>
-					</section>
+				{project.blocks.length > 0 ? (
+					<div className="mt-14 sm:mt-16">
+						<BlockRenderer locale={locale} blocks={project.blocks} title={project.title} />
+					</div>
+				) : (
+					project.description && (
+						<section aria-labelledby="project-description" className="mt-14">
+							<h2 id="project-description" className="text-2xl font-semibold tracking-tight">
+								{m.project_description({}, { locale })}
+							</h2>
+							<Markdown className="mt-4" headingLevel={2}>
+								{project.description}
+							</Markdown>
+						</section>
+					)
 				)}
 			</article>
 

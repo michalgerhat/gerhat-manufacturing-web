@@ -70,5 +70,6 @@
 	"block_video_play_untitled": "Play video",
 	"block_video_source": "Playing loads the video from {provider}.",
 	"block_video_title": "Video",
-	"block_steps_step": "Step {index}"
+	"block_steps_step": "Step {index}",
+	"lightbox_open": "Open image full size"
 }

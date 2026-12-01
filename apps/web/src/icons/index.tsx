@@ -86,6 +86,15 @@ export function PlayIcon(props: IconProps) {
 	);
 }
 
+/** A solid play triangle, for the play button over a video poster. */
+export function PlayFilledIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+		</Svg>
+	);
+}
+
 export function ExpandIcon(props: IconProps) {
 	return (
 		<Svg {...props}>
@@ -210,5 +219,6 @@ export const icons = {
 	MailIcon,
 	LinkIcon,
 	PlayIcon,
+	PlayFilledIcon,
 	ExpandIcon,
 };

@@ -134,7 +134,7 @@ describe("loadProjectPage", () => {
 			"feature-grid",
 			"specs",
 			"store-cta",
-			"quote",
+			"large-heading",
 			"steps",
 		]) {
 			expect(query).toContain(`populate[body][on][blocks.${component}][populate]`);

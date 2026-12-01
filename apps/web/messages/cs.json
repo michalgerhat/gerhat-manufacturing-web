@@ -71,5 +71,6 @@
 	"block_video_play_untitled": "Přehrát video",
 	"block_video_source": "Přehrání načte video ze služby {provider}.",
 	"block_video_title": "Video",
-	"block_steps_step": "Krok {index}"
+	"block_steps_step": "Krok {index}",
+	"lightbox_open": "Otevřít obrázek v plné velikosti"
 }

@@ -35,7 +35,7 @@
         "blocks.feature-grid",
         "blocks.specs",
         "blocks.store-cta",
-        "blocks.quote",
+        "blocks.large-heading",
         "blocks.steps"
       ],
       "pluginOptions": {

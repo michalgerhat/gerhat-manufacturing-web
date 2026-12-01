@@ -74,6 +74,20 @@ export interface BlocksHero extends Struct.ComponentSchema {
   };
 }
 
+export interface BlocksLargeHeading extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_large_heading';
+  info: {
+    description: 'Three lines of large text, no media. For a quote: \u201C above, the quote as the heading, the author below.';
+    displayName: 'Large heading';
+    icon: 'quote';
+  };
+  attributes: {
+    above: Schema.Attribute.String;
+    below: Schema.Attribute.String;
+    heading: Schema.Attribute.Text & Schema.Attribute.Required;
+  };
+}
+
 export interface BlocksMediaText extends Struct.ComponentSchema {
   collectionName: 'components_blocks_media_text';
   info: {
@@ -87,19 +101,6 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
       Schema.Attribute.Required;
     mediaPosition: Schema.Attribute.Enumeration<['left', 'right']> &
       Schema.Attribute.DefaultTo<'left'>;
-  };
-}
-
-export interface BlocksQuote extends Struct.ComponentSchema {
-  collectionName: 'components_blocks_quote';
-  info: {
-    displayName: 'Quote';
-    icon: 'quote';
-  };
-  attributes: {
-    author: Schema.Attribute.String;
-    quote: Schema.Attribute.Text & Schema.Attribute.Required;
-    role: Schema.Attribute.String;
   };
 }
 
@@ -303,8 +304,8 @@ declare module '@strapi/strapi' {
       'blocks.feature-item': BlocksFeatureItem;
       'blocks.gallery': BlocksGallery;
       'blocks.hero': BlocksHero;
+      'blocks.large-heading': BlocksLargeHeading;
       'blocks.media-text': BlocksMediaText;
-      'blocks.quote': BlocksQuote;
       'blocks.rich-text': BlocksRichText;
       'blocks.specs': BlocksSpecs;
       'blocks.step': BlocksStep;

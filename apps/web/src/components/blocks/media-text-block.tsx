@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { Lightbox, type LightboxHandle } from "#/components/project/lightbox";
 import { Markdown } from "#/components/ui/markdown";
 import type { Block } from "#/lib/blocks";
 import { cn } from "#/lib/cn";
@@ -9,15 +10,19 @@ import { blockHeadingClass } from "./block-section";
 export interface MediaTextBlockProps {
 	locale: Locale;
 	block: Extract<Block, { type: "media-text" }>;
+	/** Names the lightbox when the block has no heading (the page's title). */
+	title: string;
 	priority?: boolean;
 }
 
 /**
  * An image or video beside a heading and Markdown text, on the side the owner chose. On narrow
- * screens the media goes first and the text follows.
+ * screens the media goes first and the text follows. The image opens full size in a lightbox.
  */
-export function MediaTextBlock({ locale, block, priority = false }: MediaTextBlockProps) {
+export function MediaTextBlock({ locale, block, title, priority = false }: MediaTextBlockProps) {
 	const id = useId();
+	const lightboxRef = useRef<LightboxHandle>(null);
+	const image = block.media?.type === "image" ? block.media : null;
 	const Wrapper = block.heading ? "section" : "div";
 	const hasText = block.heading !== null || block.body !== null;
 	return (
@@ -34,7 +39,16 @@ export function MediaTextBlock({ locale, block, priority = false }: MediaTextBlo
 					media={block.media}
 					sizes={hasText ? "(min-width: 80rem) 38rem, (min-width: 48rem) 46vw, 92vw" : "92vw"}
 					priority={priority}
+					onOpen={image ? () => lightboxRef.current?.open(0) : undefined}
 					className={cn("bg-surface-muted", block.mediaPosition === "right" && "md:order-last")}
+				/>
+			)}
+			{image && (
+				<Lightbox
+					ref={lightboxRef}
+					locale={locale}
+					title={block.heading ?? title}
+					items={[image]}
 				/>
 			)}
 			{hasText && (

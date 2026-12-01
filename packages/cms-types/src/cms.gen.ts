@@ -36,6 +36,14 @@ export interface BlocksHero {
 	ctaUrl: string | null;
 }
 
+/** Large heading · Three lines of large text, no media. For a quote: “ above, the quote as the heading, the author below. · Source: components/blocks/large-heading.json */
+export interface BlocksLargeHeading {
+	id: number;
+	above: string | null;
+	heading: string;
+	below: string | null;
+}
+
 /** Media + text · Source: components/blocks/media-text.json */
 export interface BlocksMediaText {
 	id: number;
@@ -43,14 +51,6 @@ export interface BlocksMediaText {
 	body: string | null;
 	media?: Media | null;
 	mediaPosition: "left" | "right" | null;
-}
-
-/** Quote · Source: components/blocks/quote.json */
-export interface BlocksQuote {
-	id: number;
-	quote: string;
-	author: string | null;
-	role: string | null;
 }
 
 /** Rich text · Markdown · Source: components/blocks/rich-text.json */
@@ -143,7 +143,7 @@ export interface SharedStoreLink {
 /** About · Source: api/about/content-types/about/schema.json */
 export interface About extends DocumentMeta {
 	title: string;
-	blocks?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.quote", BlocksQuote> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	blocks?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
 	seo?: SharedSeo | null;
 }
 
@@ -176,7 +176,7 @@ export interface Home extends DocumentMeta {
 	hero?: BlocksHero | null;
 	featuredProjects?: Project[];
 	featuredCategories?: Category[];
-	blocks?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.quote", BlocksQuote> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	blocks?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
 	seo?: SharedSeo | null;
 }
 
@@ -196,7 +196,7 @@ export interface Project extends DocumentMeta {
 	storeLinks?: SharedStoreLink[];
 	specs?: SharedSpec[];
 	featured: boolean | null;
-	body?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.quote", BlocksQuote> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	body?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
 	seo?: SharedSeo | null;
 }
 

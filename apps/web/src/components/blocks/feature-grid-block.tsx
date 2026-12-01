@@ -32,19 +32,25 @@ const featureIcons: Record<FeatureIcon, ComponentType<IconProps>> = {
 	star: StarIcon,
 };
 
-/** Short features, each with an icon, a title and a sentence; three, two or one per row. */
+/**
+ * Short features, each with an icon, a title and a sentence; three, two or one per row. An
+ * incomplete last row is centred.
+ */
 export function FeatureGridBlock({ block }: FeatureGridBlockProps) {
 	// Under the block's h2, or in its place when it has none, so the outline skips no level.
 	const ItemHeading = block.heading ? "h3" : "h2";
 	return (
 		<BlockSection heading={block.heading} headingClassName="text-center">
-			<ul className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+			<ul className="flex flex-wrap justify-center gap-x-8 gap-y-10">
 				{block.items.map((item, index) => {
 					const Icon = item.icon ? featureIcons[item.icon] : null;
 					return (
-						// Titles can repeat; the position is the stable identity.
-						// biome-ignore lint/suspicious/noArrayIndexKey: list is static
-						<li key={index} className="flex flex-col items-center text-center">
+						<li
+							// Titles can repeat; the position is the stable identity.
+							// biome-ignore lint/suspicious/noArrayIndexKey: list is static
+							key={index}
+							className="flex w-full flex-col items-center text-center sm:w-[calc((100%-2rem)/2)] lg:w-[calc((100%-4rem)/3)]"
+						>
 							{Icon && (
 								<span className="mb-4 inline-flex size-12 items-center justify-center bg-accent-soft text-accent">
 									<Icon size={28} />

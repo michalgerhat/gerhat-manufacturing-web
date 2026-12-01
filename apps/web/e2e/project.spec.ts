@@ -84,11 +84,11 @@ for (const locale of ["en", "cs"] as const) {
 
 for (const locale of ["en", "cs"] as const) {
 	test.describe(`halo design page in ${locale}`, () => {
-		test("renders every block, with the hero as the page title", async ({ page }) => {
+		test("has the standard top, then every block instead of the description", async ({ page }) => {
 			const errors = collectErrors(page);
 			const response = await page.goto(`/${locale}/design/halo-project`);
 			expect(response?.status()).toBe(200);
-			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Hero heading`);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Halo project`);
 			await expect(page).toHaveTitle(`[${locale}] Halo project | Gerhat Manufacturing`);
 			await expect(
 				page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ }).getByRole("link"),
@@ -98,8 +98,17 @@ for (const locale of ["en", "cs"] as const) {
 				`[${locale}] Halo project`,
 			]);
 
+			// The standard top: gallery, store links, specs and tags.
 			const main = page.getByRole("main");
+			await expect(page.getByRole("region", { name: /Halo project/ }).first()).toBeVisible();
+			await expect(
+				main.getByRole("link", { name: locale === "en" ? "Our store" : "Náš e-shop" }).first(),
+			).toHaveAttribute("href", "https://example.com/store/item");
 			await expect(main.getByRole("heading", { level: 2 })).toContainText([
+				locale === "en" ? "Get this design" : "Kde model získat",
+				locale === "en" ? "Specifications" : "Parametry",
+				locale === "en" ? "Tags" : "Štítky",
+				`[${locale}] Hero heading`,
 				`[${locale}] Heading`,
 				`[${locale}] Media + text`,
 				`[${locale}] Gallery`,
@@ -107,6 +116,7 @@ for (const locale of ["en", "cs"] as const) {
 				`[${locale}] Features`,
 				`[${locale}] Specs`,
 				`[${locale}] Steps`,
+				`[${locale}] Quote text.`,
 				`[${locale}] Get it`,
 			]);
 			await expect(
@@ -120,10 +130,9 @@ for (const locale of ["en", "cs"] as const) {
 			await expect(
 				page.getByRole("region", { name: `[${locale}] Steps` }).getByRole("listitem"),
 			).toHaveCount(3);
-			await expect(main.getByText(`[${locale}] Quote text.`)).toBeVisible();
 			// The video stays a link until the visitor presses play: nothing is loaded from YouTube.
 			await expect(page.locator("iframe")).toHaveCount(0);
-			// The standard template's parts aren't on a halo page.
+			// The blocks take the description's place.
 			await expect(page.getByRole("heading", { name: /^(Description|Popis)$/ })).toHaveCount(0);
 
 			const overflow = await page.evaluate(

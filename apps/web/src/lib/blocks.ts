@@ -63,7 +63,7 @@ export type Block = { key: string } & (
 	  }
 	| { type: "specs"; heading: string | null; items: { label: string; value: string }[] }
 	| { type: "store-cta"; heading: string | null; text: string | null; links: StoreLink[] }
-	| { type: "quote"; quote: string; author: string | null; role: string | null }
+	| { type: "large-heading"; above: string | null; heading: string; below: string | null }
 	| { type: "steps"; heading: string | null; items: StepItem[] }
 );
 
@@ -262,10 +262,18 @@ export function toBlocks(
 					{ key, type: "store-cta", heading: text(block.heading), text: text(block.text), links },
 				];
 			}
-			case "blocks.quote": {
-				const quote = text(block.quote);
-				if (!quote) return skip("no quote");
-				return [{ key, type: "quote", quote, author: text(block.author), role: text(block.role) }];
+			case "blocks.large-heading": {
+				const heading = text(block.heading);
+				if (!heading) return skip("no heading");
+				return [
+					{
+						key,
+						type: "large-heading",
+						above: text(block.above),
+						heading,
+						below: text(block.below),
+					},
+				];
 			}
 			case "blocks.steps": {
 				const items = (block.items ?? []).flatMap((item): StepItem[] => {

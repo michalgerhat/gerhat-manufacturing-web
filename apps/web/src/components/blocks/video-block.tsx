@@ -1,6 +1,6 @@
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
-import { PlayIcon } from "#/icons";
+import { PlayFilledIcon } from "#/icons";
 import type { Block, VideoSource } from "#/lib/blocks";
 import type { Locale } from "#/lib/i18n";
 import { m } from "#/paraglide/messages";
@@ -106,6 +106,11 @@ function EmbedFacade({
 		<a
 			href={video.url}
 			onClick={play}
+			aria-label={
+				name
+					? m.block_video_play({ title: name }, { locale })
+					: m.block_video_play_untitled({}, { locale })
+			}
 			className="group/play focus-ring relative flex aspect-video w-full items-center justify-center overflow-hidden bg-neutral-900"
 		>
 			{video.poster && (
@@ -117,13 +122,8 @@ function EmbedFacade({
 					className="absolute inset-0 size-full object-cover"
 				/>
 			)}
-			<span className="relative inline-flex items-center gap-2 rounded-full bg-neutral-950/80 py-3 ps-4 pe-5 text-base font-medium text-white shadow-popover transition-colors group-hover/play:bg-accent">
-				<PlayIcon size={28} />
-				<span>
-					{name
-						? m.block_video_play({ title: name }, { locale })
-						: m.block_video_play_untitled({}, { locale })}
-				</span>
+			<span className="relative inline-flex size-18 items-center justify-center rounded-full bg-neutral-950/80 text-white shadow-popover transition-colors group-hover/play:bg-accent sm:size-20">
+				<PlayFilledIcon size={36} className="translate-x-0.5" />
 			</span>
 		</a>
 	);

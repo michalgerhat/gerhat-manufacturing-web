@@ -19,7 +19,7 @@ describe("toBlocks", () => {
 			"feature-grid",
 			"specs",
 			"steps",
-			"quote",
+			"large-heading",
 			"store-cta",
 		]);
 		expect(new Set(blocks.map((block) => block.key)).size).toBe(blocks.length);
@@ -47,12 +47,18 @@ describe("toBlocks", () => {
 					embedUrl: "https://example.com/v",
 					caption: null,
 				},
-				{ __component: "blocks.quote", id: 6, quote: "Kept", author: null, role: null },
+				{ __component: "blocks.large-heading", id: 6, above: null, heading: "Kept", below: null },
 			] as never,
 			{ resolve, onSkip },
 		);
 		expect(blocks).toEqual([
-			{ key: "blocks.quote:6", type: "quote", quote: "Kept", author: null, role: null },
+			{
+				key: "blocks.large-heading:6",
+				type: "large-heading",
+				above: null,
+				heading: "Kept",
+				below: null,
+			},
 		]);
 		expect(onSkip.mock.calls.map(([component]) => component)).toEqual([
 			"blocks.carousel-3d",
