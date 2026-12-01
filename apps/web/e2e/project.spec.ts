@@ -96,7 +96,7 @@ test("a design without details shows only what it has", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Item 1");
 	await expect(page.getByRole("heading", { name: "Get this design" })).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Description" })).toHaveCount(0);
-	await expect(page.getByRole("button", { name: "Next image" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Next item" })).toHaveCount(0);
 });
 
 test("unknown and untranslated designs are 404", async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe("without JavaScript", () => {
 
 	test("the gallery still scrolls to every image", async ({ page }) => {
 		await page.goto("/en/design/standard-project-1");
-		const track = page.getByRole("group", { name: "Images", exact: true }).first();
+		const track = page.getByRole("group", { name: "Gallery items", exact: true }).first();
 		await track.evaluate((element) => {
 			element.scrollLeft = element.scrollWidth;
 		});

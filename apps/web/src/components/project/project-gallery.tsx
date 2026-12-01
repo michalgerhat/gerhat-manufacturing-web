@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, ExpandIcon, PlayIcon } from "#/icons";
 import { cn } from "#/lib/cn";
@@ -40,7 +40,8 @@ export function ProjectGallery({ locale, title, items }: ProjectGalleryProps) {
 		// Announce only a change the visitor made, never the initial position.
 		if (index === settled.current) return;
 		settled.current = index;
-		setStatus(m.gallery_status({ index: index + 1, count }, { locale }));
+		const status = items[index]?.type === "video" ? m.gallery_status_video : m.gallery_status;
+		setStatus(status({ index: index + 1, count }, { locale }));
 	});
 	const lightbox = useSnapTrack(lightboxTrackRef);
 	const stageControls = useIdle();
@@ -71,7 +72,7 @@ export function ProjectGallery({ locale, title, items }: ProjectGalleryProps) {
 		target?.focus({ preventScroll: true });
 	};
 
-	const onLightboxKey = (event: React.KeyboardEvent) => {
+	const onLightboxKey = (event: KeyboardEvent) => {
 		if (!multiple || event.target instanceof HTMLVideoElement) return;
 		if (event.key === "ArrowRight") step(lightbox, 1);
 		else if (event.key === "ArrowLeft") step(lightbox, -1);

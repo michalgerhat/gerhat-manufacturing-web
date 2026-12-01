@@ -154,7 +154,7 @@ test.describe("category page", () => {
 
 test.describe("design page", () => {
 	const status = (page: Page) => page.getByRole("status").filter({ hasText: /Image/ });
-	const thumbnails = (page: Page) => page.getByRole("navigation", { name: "Choose an image" });
+	const thumbnails = (page: Page) => page.getByRole("navigation", { name: "Choose an item" });
 
 	test("a breadcrumb link navigates to the category", async ({ page }) => {
 		await page.goto("/en/design/standard-project-3");
@@ -190,12 +190,12 @@ test.describe("design page", () => {
 		test.skip(isMobile(page), "touch screens swipe instead");
 		await page.goto("/en/design/standard-project-1");
 		await page.getByRole("region", { name: /Standard project 1/ }).hover();
-		await page.getByRole("button", { name: "Next image" }).click();
+		await page.getByRole("button", { name: "Next item" }).click();
 		await expect(status(page)).toHaveText("Image 2 of 4");
 		await expect(page.getByRole("group", { name: "2 of 4" }).first()).toBeInViewport();
-		await page.getByRole("button", { name: "Previous image" }).click();
+		await page.getByRole("button", { name: "Previous item" }).click();
 		await expect(status(page)).toHaveText("Image 1 of 4");
-		await page.getByRole("button", { name: "Previous image" }).click();
+		await page.getByRole("button", { name: "Previous item" }).click();
 		await expect(status(page)).toHaveText("Image 4 of 4");
 		await expect(thumbnails(page).getByRole("button", { name: "Show image 4" })).toHaveAttribute(
 			"aria-current",
@@ -206,7 +206,7 @@ test.describe("design page", () => {
 	test("the arrows fade out while the mouse rests and return when it moves", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens have no arrows");
 		await page.goto("/en/design/standard-project-1");
-		const next = page.getByRole("button", { name: "Next image" });
+		const next = page.getByRole("button", { name: "Next item" });
 		const gallery = page.getByRole("region", { name: /Standard project 1/ });
 		await gallery.hover();
 		await expect(next).toHaveCSS("opacity", "1");
@@ -220,7 +220,7 @@ test.describe("design page", () => {
 	test("touch screens get no arrows", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
 		await page.goto("/en/design/standard-project-1");
-		await expect(page.getByRole("button", { name: "Next image" })).toBeHidden();
+		await expect(page.getByRole("button", { name: "Next item" })).toBeHidden();
 	});
 
 	test("a thumbnail shows its image", async ({ page }) => {
@@ -232,7 +232,7 @@ test.describe("design page", () => {
 
 	test("the gallery scrolls with the keyboard", async ({ page }) => {
 		await page.goto("/en/design/standard-project-1");
-		await page.getByRole("group", { name: "Images", exact: true }).first().focus();
+		await page.getByRole("group", { name: "Gallery items", exact: true }).first().focus();
 		await page.keyboard.press("ArrowRight");
 		await expect(status(page)).toHaveText("Image 2 of 4");
 	});
@@ -240,7 +240,7 @@ test.describe("design page", () => {
 	test("the gallery swipes on touch screens", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
 		await page.goto("/en/design/standard-project-1");
-		await swipeLeft(page, page.getByRole("group", { name: "Images", exact: true }).first());
+		await swipeLeft(page, page.getByRole("group", { name: "Gallery items", exact: true }).first());
 		await expect(status(page)).toHaveText("Image 2 of 4");
 	});
 
@@ -253,7 +253,7 @@ test.describe("design page", () => {
 		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByText("1 / 4")).toBeVisible();
-		await dialog.getByRole("button", { name: "Next image" }).click();
+		await dialog.getByRole("button", { name: "Next item" }).click();
 		await expect(dialog.getByText("2 / 4")).toBeVisible();
 		await expect(dialog.getByRole("group", { name: "2 of 4" })).toBeInViewport();
 		// The page behind doesn't scroll: no scrollbar beside the lightbox.
@@ -276,7 +276,7 @@ test.describe("design page", () => {
 		await page.getByRole("button", { name: "Open image 1 full size" }).tap();
 		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
 		await expect(dialog.getByText("1 / 4")).toBeVisible();
-		await swipeLeft(page, dialog.getByRole("group", { name: "Images", exact: true }));
+		await swipeLeft(page, dialog.getByRole("group", { name: "Gallery items", exact: true }));
 		await expect(dialog.getByText("2 / 4")).toBeVisible();
 		await dialog.getByRole("button", { name: "Close" }).tap();
 		await expect(dialog).toBeHidden();

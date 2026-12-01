@@ -25,19 +25,19 @@ const meta = preview.meta({
 export const Default = meta.story({
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const thumbnails = canvas.getByRole("navigation", { name: "Choose an image" });
+		const thumbnails = canvas.getByRole("navigation", { name: "Choose an item" });
 		const thumbnail = (index: number) =>
 			within(thumbnails).getByRole("button", { name: `Show image ${index}` });
 		await expect(thumbnail(1)).toHaveAttribute("aria-current", "true");
 
-		await userEvent.click(canvas.getByRole("button", { name: "Next image" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Next item" }));
 		await waitFor(() => expect(thumbnail(2)).toHaveAttribute("aria-current", "true"));
 		await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Image 2 of 4"));
 
 		await userEvent.click(thumbnail(4));
 		await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Image 4 of 4"));
 		// Next wraps around to the first image.
-		await userEvent.click(canvas.getByRole("button", { name: "Next image" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Next item" }));
 		await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Image 1 of 4"));
 	},
 });
@@ -68,7 +68,7 @@ export const SingleImage = meta.story({
 	args: { items: gallery.slice(0, 1) },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		await expect(canvas.queryByRole("button", { name: "Next image" })).toBeNull();
+		await expect(canvas.queryByRole("button", { name: "Next item" })).toBeNull();
 		await expect(canvas.queryByRole("navigation")).toBeNull();
 	},
 });
@@ -86,6 +86,11 @@ const video: GalleryItem = {
 
 export const WithVideo = meta.story({
 	args: { items: [...gallery.slice(0, 2), video] },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Show video 3" }));
+		await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Video 3 of 3"));
+	},
 });
 
 function placeholderImage(name: string, width: number, height: number): GalleryItem {
