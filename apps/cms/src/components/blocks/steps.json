@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_blocks_steps",
+  "info": {
+    "displayName": "Steps",
+    "icon": "oneToMany"
+  },
+  "attributes": {
+    "heading": {
+      "type": "string"
+    },
+    "items": {
+      "type": "component",
+      "repeatable": true,
+      "component": "blocks.step",
+      "min": 1
+    }
+  }
+}

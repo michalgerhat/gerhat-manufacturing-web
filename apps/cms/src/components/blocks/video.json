@@ -1,0 +1,34 @@
+{
+  "collectionName": "components_blocks_video",
+  "info": {
+    "displayName": "Video",
+    "icon": "play",
+    "description": "Uploaded file or YouTube/Vimeo URL"
+  },
+  "attributes": {
+    "heading": {
+      "type": "string"
+    },
+    "file": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "videos"
+      ]
+    },
+    "embedUrl": {
+      "type": "string",
+      "regex": "^https://"
+    },
+    "poster": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "caption": {
+      "type": "string"
+    }
+  }
+}

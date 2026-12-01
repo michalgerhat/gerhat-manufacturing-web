@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_blocks_gallery",
+  "info": {
+    "displayName": "Gallery",
+    "icon": "picture"
+  },
+  "attributes": {
+    "heading": {
+      "type": "string"
+    },
+    "items": {
+      "type": "media",
+      "multiple": true,
+      "allowedTypes": [
+        "images",
+        "videos"
+      ],
+      "required": true
+    },
+    "layout": {
+      "type": "enumeration",
+      "enum": [
+        "grid",
+        "carousel"
+      ],
+      "default": "grid"
+    }
+  }
+}

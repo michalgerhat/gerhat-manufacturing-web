@@ -13,7 +13,11 @@
 		"test": "turbo run test",
 		"test:e2e": "turbo run test:e2e",
 		"lint": "biome check .",
-		"lint:fix": "biome check --write ."
+		"lint:fix": "biome check --write .",
+		"db:up": "docker compose -f infra/docker-compose.dev.yml up -d --wait",
+		"db:down": "docker compose -f infra/docker-compose.dev.yml down",
+		"cms:seed": "pnpm --filter @gerhat/cms seed",
+		"cms:types": "pnpm --filter @gerhat/cms-types generate"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.9",

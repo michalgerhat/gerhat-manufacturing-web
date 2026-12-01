@@ -1,0 +1,32 @@
+{
+  "collectionName": "components_shared_social_link",
+  "info": {
+    "displayName": "Social link",
+    "icon": "earth"
+  },
+  "attributes": {
+    "platform": {
+      "type": "enumeration",
+      "enum": [
+        "instagram",
+        "facebook",
+        "youtube",
+        "tiktok",
+        "x",
+        "threads",
+        "bluesky",
+        "printables",
+        "makerworld",
+        "github",
+        "linkedin",
+        "other"
+      ],
+      "required": true
+    },
+    "url": {
+      "type": "string",
+      "required": true,
+      "regex": "^https://"
+    }
+  }
+}

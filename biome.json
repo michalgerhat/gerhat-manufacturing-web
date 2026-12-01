@@ -7,7 +7,17 @@
 	},
 	"files": {
 		"ignoreUnknown": true,
-		"includes": ["**", "!**/routeTree.gen.ts", "!**/*.gen.ts", "!docs", "!.agents"]
+		"includes": [
+			"**",
+			"!**/routeTree.gen.ts",
+			"!**/*.gen.ts",
+			"!docs",
+			"!.agents",
+			"!apps/cms/src/**/*.json",
+			"!apps/cms/types/generated",
+			"!apps/cms/dist",
+			"!apps/cms/.strapi"
+		]
 	},
 	"formatter": {
 		"enabled": true,

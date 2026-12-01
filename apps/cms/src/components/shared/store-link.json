@@ -1,0 +1,31 @@
+{
+  "collectionName": "components_shared_store_link",
+  "info": {
+    "displayName": "Store link",
+    "icon": "shoppingCart"
+  },
+  "attributes": {
+    "platform": {
+      "type": "enumeration",
+      "enum": [
+        "own-store",
+        "printables",
+        "makerworld",
+        "thangs",
+        "cults3d",
+        "etsy",
+        "other"
+      ],
+      "default": "own-store",
+      "required": true
+    },
+    "url": {
+      "type": "string",
+      "required": true,
+      "regex": "^https://"
+    },
+    "label": {
+      "type": "string"
+    }
+  }
+}
