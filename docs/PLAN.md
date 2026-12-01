@@ -8,7 +8,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 02 Strapi app + content model: PR #2
 - [x] 03 Web foundation (routing, i18n, layout): PR #3
 - [x] 04 Category page: PR #4
-- [ ] 05 Standard project page
+- [x] 05 Standard project page: PR #5
 - [ ] 06 Halo project page + blocks
 - [ ] 07 Home, About, 404, privacy
 - [ ] 08 Search
