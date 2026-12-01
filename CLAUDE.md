@@ -38,6 +38,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 - Strapi access is server-only: `*.server.ts` modules in `apps/web/src/server`, called from route loaders through `createServerFn`. Tests and e2e use the MSW fixtures in `src/mocks` (e2e runs `e2e/strapi-mock.ts`).
 - Biome formats (tabs, double quotes, 100 cols). Generated files (`*.gen.ts`) and Strapi-managed JSON are excluded.
 - Every UI component gets a story; stories double as a11y tests.
+- **Test what visitors do, not only what they see.** Every interactive element (link, button, menu item, form control) gets an e2e test that activates it the way a visitor does: a mouse click, plus the keyboard where it matters. The test then asserts the outcome: the URL and the page that loads, or the state change. Visibility, focus or `aria-expanded` alone prove nothing. Header dropdown links once looked fine and were focusable, but a mouse click never reached them. Navigation goes in `e2e/interactions.spec.ts`.
 - Web UI work: use the `modern-web-guidance` skill (`.agents/skills/`; reinstall the local Claude symlink with `npx modern-web-guidance@latest install`). Baseline-only platform features.
 - Desktop first, but mobile must never be broken (no overflow, clipping, unreachable controls).
 - No generated images or copy: real content comes from the owner via the CMS. Placeholders only in seed data and Storybook fixtures.
@@ -46,7 +47,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 ## Workflow
 
 - One branch + one PR per increment (`feat/NN-name`), never commit to `main`.
-- Before opening a PR: lint, typecheck, tests, build, e2e pass; check the UI on localhost at 1280/1024/768/375 in both locales.
+- Before opening a PR: lint, typecheck, tests, build, e2e pass; check the UI on localhost at 1280/1024/768/375 in both locales, and click through every new or changed interactive element (mouse and keyboard, desktop and mobile layout).
 - Request Copilot review, address its comments until it has none; the owner approves and merges. Never merge or approve.
 - Tick the increment in `docs/PLAN.md` in its PR.
 - **No AI attribution**: no `Co-Authored-By` trailers in commits, no "Generated with …" lines in PRs or comments.
