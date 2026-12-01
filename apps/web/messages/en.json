@@ -16,5 +16,29 @@
 	"not_found_text": "The page you are looking for doesn't exist or has moved.",
 	"not_found_home": "Go to the home page",
 	"error_title": "Something went wrong",
-	"error_text": "The page couldn't be loaded. Please try again in a moment."
+	"error_text": "The page couldn't be loaded. Please try again in a moment.",
+	"breadcrumbs_label": "Breadcrumbs",
+	"breadcrumbs_home": "Home",
+	"category_subcategories": "Subcategories",
+	"category_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} design",
+				"countPlural=*": "{count} designs"
+			}
+		}
+	],
+	"category_empty": "There are no designs in this category yet.",
+	"category_page_title": "{name} – page {page}",
+	"sort_label": "Sort by",
+	"sort_default": "Recommended",
+	"sort_name_asc": "Name (A–Z)",
+	"sort_name_desc": "Name (Z–A)",
+	"sort_apply": "Apply",
+	"pagination_label": "Pages",
+	"pagination_previous": "Previous",
+	"pagination_next": "Next",
+	"pagination_page": "Page {page}"
 }

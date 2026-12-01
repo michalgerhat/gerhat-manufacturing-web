@@ -1,3 +1,4 @@
+import type { Sort } from "./catalog";
 import type { Locale } from "./i18n";
 
 /** URL builders. Route segments are fixed English words; only the locale prefix differs. */
@@ -14,7 +15,23 @@ export function isCurrentPath(pathname: string, href: string): boolean {
 	return normalize(pathname) === normalize(href);
 }
 
+export interface ListingSearch {
+	sort?: Sort;
+	page?: number;
+}
+
+/** `?sort=…&page=…` for a listing; default order and page 1 are left out. */
+function listingQuery({ sort, page }: ListingSearch = {}): string {
+	const params = new URLSearchParams();
+	if (sort) params.set("sort", sort);
+	if (page && page > 1) params.set("page", String(page));
+	const query = params.toString();
+	return query ? `?${query}` : "";
+}
+
 export const paths = {
 	home: (locale: Locale) => `/${locale}`,
-	category: (locale: Locale, slug: string) => `/${locale}/category/${encodeURIComponent(slug)}`,
+	category: (locale: Locale, slug: string, search?: ListingSearch) =>
+		`/${locale}/category/${encodeURIComponent(slug)}${listingQuery(search)}`,
+	design: (locale: Locale, slug: string) => `/${locale}/design/${encodeURIComponent(slug)}`,
 };

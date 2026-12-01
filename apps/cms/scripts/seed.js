@@ -4,6 +4,11 @@
  *
  * Usage: pnpm --filter @gerhat/cms seed            (skips if catalog data already exists)
  *        pnpm --filter @gerhat/cms seed -- --force (deletes catalog data first; local dev only!)
+ *        pnpm --filter @gerhat/cms seed -- --bulk  (only adds the bulk set below to an existing
+ *                                                   database, keeping everything else)
+ *
+ * The bulk set is "Category D with a longer name" with 30 numbered items, enough for several
+ * listing pages. It mirrors the web app's test fixtures (apps/web/src/mocks/fixtures.ts).
  *
  * Also creates a read-only API token "web (local dev)" and writes it to apps/web/.env
  * (STRAPI_URL + STRAPI_API_TOKEN) when that file doesn't define them yet.
@@ -15,6 +20,8 @@ const { compileStrapi, createStrapi } = require("@strapi/strapi");
 const sharp = require("sharp");
 
 const FORCE = process.argv.includes("--force");
+const BULK = process.argv.includes("--bulk");
+const BULK_ITEMS = 30;
 const LOCALES = ["en", "cs"];
 const WEB_ENV = path.join(__dirname, "../../web/.env");
 const STRAPI_URL = `http://localhost:${process.env.PORT ?? 1338}`;
@@ -39,7 +46,9 @@ async function main() {
 	app.log.level = "error";
 	try {
 		const existing = await app.documents("api::project.project").count({});
-		if (existing > 0 && !FORCE) {
+		if (BULK) {
+			await seedBulk(app, await placeholderImageId(app, "cover", 1200, 900));
+		} else if (existing > 0 && !FORCE) {
 			console.log(`Catalog already has ${existing} project(s); skipping. Use --force to reseed.`);
 		} else {
 			if (FORCE) await wipe(app);
@@ -93,6 +102,50 @@ async function placeholderImage(app, name, width, height) {
 			},
 		});
 	return file.id;
+}
+
+/** An already uploaded placeholder image, or a new upload. Returns the file id. */
+async function placeholderImageId(app, name, width, height) {
+	const existing = await app.db
+		.query("plugin::upload.file")
+		.findOne({ where: { name: `placeholder-${name}.png` } });
+	return existing?.id ?? placeholderImage(app, name, width, height);
+}
+
+/**
+ * Category D with numbered items, for pagination and numeric sorting ("Item 2" before
+ * "Item 10"). Skips if the category already exists.
+ */
+async function seedBulk(app, cover) {
+	const existing = await app
+		.documents("api::category.category")
+		.findFirst({ locale: LOCALES[0], filters: { slug: "category-d" } });
+	if (existing) {
+		console.log("Category D already exists; skipping the bulk set.");
+		return;
+	}
+	const categoryD = await createLocalized(
+		app,
+		"api::category.category",
+		{ slug: "category-d", order: 4, showInMenu: true, cover },
+		(locale) => ({ name: t(locale, "Category D with a longer name") }),
+	);
+	for (let n = 1; n <= BULK_ITEMS; n++) {
+		await createLocalized(
+			app,
+			"api::project.project",
+			{
+				kind: "standard",
+				slug: `item-${n}`,
+				cover,
+				categories: [categoryD],
+				primaryCategory: categoryD,
+				featured: false,
+			},
+			(locale) => ({ title: t(locale, `Item ${n}`), excerpt: t(locale, "Placeholder excerpt.") }),
+		);
+	}
+	console.log(`Seeded Category D with ${BULK_ITEMS} items.`);
 }
 
 /**
@@ -302,6 +355,8 @@ async function seed(app) {
 		title: t(locale, "About"),
 		blocks: blocks(locale).slice(0, 3),
 	}));
+
+	await seedBulk(app, img.cover);
 
 	console.log(
 		`Seeded ${Object.keys(cat).length} categories, ${Object.keys(tag).length} tags, ${projects.length} projects, global, home and about in ${LOCALES.join(" + ")}.`,

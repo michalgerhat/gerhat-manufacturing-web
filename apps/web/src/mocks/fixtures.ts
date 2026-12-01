@@ -1,4 +1,11 @@
-import type { Category, Global, Locale } from "@gerhat/cms-types";
+import {
+	type Category,
+	DEFAULT_LOCALE,
+	type Global,
+	type Locale,
+	type Media,
+	type Project,
+} from "@gerhat/cms-types";
 
 /**
  * Placeholder CMS content for tests, Storybook and the e2e mock Strapi. Structural only: real
@@ -111,6 +118,139 @@ export function categories(locale: Locale): Category[] {
 				parent: parent
 					? ({ ...meta(parent.documentId, locale), slug: parent.slug } as Category)
 					: null,
+			},
+		];
+	});
+}
+
+/** A neutral grey placeholder image, inline so tests and stories need no file server. */
+export function placeholderMedia(name: string, width = 1200, height = 900): Media {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#e5e5e5"/></svg>`;
+	return {
+		id: 0,
+		documentId: `media-${name}`,
+		name: `placeholder-${name}.svg`,
+		alternativeText: `Placeholder ${name}`,
+		caption: null,
+		url: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+		mime: "image/svg+xml",
+		width,
+		height,
+		size: svg.length,
+		formats: null,
+	};
+}
+
+interface ProjectFixture {
+	documentId: string;
+	slug: string;
+	kind: Project["kind"];
+	categories: string[];
+	sortIndex: number | null;
+	/** Localized titles; a missing locale means no published translation there. */
+	title: Partial<Record<Locale, string>>;
+}
+
+const both = (title: string) => ({ en: `[en] ${title}`, cs: `[cs] ${title}` });
+
+const projectFixtures: ProjectFixture[] = [
+	// Mirrors the seed: varied sortIndex (incl. empty), one item in two branches of the tree.
+	{
+		documentId: "proj-1",
+		slug: "standard-project-1",
+		kind: "standard",
+		categories: ["cat-a1"],
+		sortIndex: 2,
+		title: both("Standard project 1"),
+	},
+	{
+		documentId: "proj-2",
+		slug: "standard-project-2",
+		kind: "standard",
+		categories: ["cat-a1", "cat-b1"],
+		sortIndex: 1,
+		title: both("Standard project 2"),
+	},
+	{
+		documentId: "proj-3",
+		slug: "standard-project-3",
+		kind: "standard",
+		categories: ["cat-a2a"],
+		sortIndex: 3,
+		title: both("Standard project 3"),
+	},
+	{
+		documentId: "proj-4",
+		slug: "standard-project-4",
+		kind: "standard",
+		categories: ["cat-a2"],
+		sortIndex: null,
+		title: both("Standard project 4"),
+	},
+	{
+		documentId: "proj-5",
+		slug: "standard-project-5",
+		kind: "standard",
+		categories: ["cat-b1"],
+		sortIndex: 5,
+		title: both("Standard project 5"),
+	},
+	{
+		documentId: "proj-6",
+		slug: "standard-project-6",
+		kind: "standard",
+		categories: ["cat-b"],
+		sortIndex: 10,
+		title: both("Standard project 6"),
+	},
+	{
+		documentId: "proj-halo",
+		slug: "halo-project",
+		kind: "halo",
+		categories: ["cat-a", "cat-b1"],
+		sortIndex: 0,
+		title: both("Halo project"),
+	},
+	{
+		documentId: "proj-7",
+		slug: "standard-project-7",
+		kind: "standard",
+		categories: ["cat-a1"],
+		sortIndex: null,
+		title: { en: "[en] Standard project 7 (not translated)" },
+	},
+	// Enough items in one category for several pages; numbered titles test numeric collation.
+	...Array.from(
+		{ length: 30 },
+		(_, index): ProjectFixture => ({
+			documentId: `proj-d${index + 1}`,
+			slug: `item-${index + 1}`,
+			kind: "standard",
+			categories: ["cat-d"],
+			sortIndex: null,
+			title: both(`Item ${index + 1}`),
+		}),
+	),
+];
+
+/** Published projects in a locale, with `cover` and `categories` populated. */
+export function projects(locale: Locale): Project[] {
+	const all = categories(DEFAULT_LOCALE);
+	return projectFixtures.flatMap((fixture) => {
+		const title = fixture.title[locale];
+		if (title === undefined) return [];
+		return [
+			{
+				...meta(fixture.documentId, locale),
+				kind: fixture.kind,
+				title,
+				slug: fixture.slug,
+				excerpt: `[${locale}] Placeholder excerpt.`,
+				cover: placeholderMedia(fixture.slug),
+				description: null,
+				categories: all.filter((category) => fixture.categories.includes(category.documentId)),
+				sortIndex: fixture.sortIndex,
+				featured: false,
 			},
 		];
 	});

@@ -1,8 +1,9 @@
-import type { Category, Global, SharedSocialLink } from "@gerhat/cms-types";
+import type { Global, SharedSocialLink } from "@gerhat/cms-types";
 import { DEFAULT_LOCALE, type Locale } from "#/lib/i18n";
-import { buildMenu, type MenuItem, type MenuSourceCategory } from "#/lib/menu";
+import { buildMenu, type MenuItem } from "#/lib/menu";
 import { cached } from "./cache.server";
-import { cmsGetAll, cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { loadCategoryNames, loadCategoryStructure } from "./catalog.server";
+import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
 
 export interface LayoutData {
 	siteName: string;
@@ -19,16 +20,8 @@ const TTL_MS = 60_000;
 export function loadLayoutData(locale: Locale): Promise<LayoutData> {
 	return cached(`layout:${locale}`, TTL_MS, async () => {
 		const [structure, names, global] = await Promise.all([
-			// Relations are only reliable in the default locale (see CLAUDE.md, "CMS rules").
-			cmsGetAll<MenuSourceCategory>("/categories", {
-				locale: DEFAULT_LOCALE,
-				fields: ["slug", "order", "showInMenu"],
-				populate: { parent: { fields: ["slug"] } },
-			}),
-			cmsGetAll<Pick<Category, "documentId" | "name">>("/categories", {
-				locale,
-				fields: ["name"],
-			}),
+			loadCategoryStructure(),
+			loadCategoryNames(locale),
 			loadGlobal(locale),
 		]);
 
@@ -44,11 +37,7 @@ export function loadLayoutData(locale: Locale): Promise<LayoutData> {
 				: null,
 			contactEmail: global?.contact?.email ?? null,
 			socials: (global?.socials ?? []).map(({ id, platform, url }) => ({ id, platform, url })),
-			menu: buildMenu(
-				structure,
-				new Map(names.map((category) => [category.documentId, category.name])),
-				locale,
-			),
+			menu: buildMenu(structure, names, locale),
 		};
 	});
 }

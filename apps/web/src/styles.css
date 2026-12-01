@@ -12,9 +12,10 @@
 	--color-line-strong: oklch(0.8 0.006 286);
 	--color-surface: oklch(1 0 0);
 	--color-surface-muted: oklch(0.975 0.002 286);
-	--color-accent: oklch(0.55 0.19 40);
-	--color-accent-strong: oklch(0.48 0.17 40);
-	--color-accent-soft: oklch(0.96 0.03 50);
+	/* Tailwind blue-800, with blue-900 and blue-50 for the strong and soft variants. */
+	--color-accent: oklch(0.424 0.199 265.638);
+	--color-accent-strong: oklch(0.379 0.146 265.522);
+	--color-accent-soft: oklch(0.97 0.014 254.604);
 
 	--radius-card: 0.75rem;
 	--shadow-popover:

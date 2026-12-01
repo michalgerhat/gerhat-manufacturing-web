@@ -1,13 +1,13 @@
 # Plan & progress
 
 ## Progress
-A ticked phase means its PR has been approved by Copilot and is waiting for (or has had) the owner's merge.
+A ticked phase means its PR has passed the owner's review and Copilot's, and is waiting for (or has had) the owner's merge.
 
 - [x] 00 Bootstrap: repo, README, .gitignore, this plan
 - [x] 01 Monorepo scaffold: PR #1
 - [x] 02 Strapi app + content model: PR #2
 - [x] 03 Web foundation (routing, i18n, layout): PR #3
-- [ ] 04 Category page
+- [x] 04 Category page: PR #4
 - [ ] 05 Standard project page
 - [ ] 06 Halo project page + blocks
 - [ ] 07 Home, About, 404, privacy
@@ -31,6 +31,13 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - **03:** e2e tests run the production build against a small mock Strapi (`apps/web/e2e/strapi-mock.ts`) that answers with the same MSW handlers the unit tests use.
 - **03:** the header menu leaves out categories that have no published translation in the page's locale (and their children), so it never links to a page that would 404.
 - **03:** no favicon yet: the page declares an empty icon (`data:,`) until the owner supplies brand assets.
+- **04:** the listing doesn't ask Strapi to filter by category. The server caches a small index of every published project (slug, `sortIndex`, categories and cover from the default locale; title and excerpt per locale) and filters, sorts and paginates in memory. This keeps relations on the default locale, avoids long `$in` filters, and the same index can feed search in 08. Fine up to a few thousand items. The header menu now shares the cached category structure.
+- **04:** a `page` past the end redirects to the last page instead of a 404, because switching language can land on a locale with fewer translated items.
+- **04:** sorting and pagination are full page loads (links and a GET form) rather than client-side navigation, so they work the same with and without JavaScript.
+- **04:** the category description (Markdown) and cover are not shown yet. The Markdown renderer arrives with the project page in 05, which also adds the `/design/{slug}` route that the cards already link to.
+- **04:** design changes from the owner: the accent is Tailwind blue-800 instead of orange, and item cards are borderless with a square-cornered cover and centred text below.
+- **04:** fixed a header bug from 03: clicking a link in a desktop dropdown did nothing. Every dropdown stays mounted for crawlers, so a click inside the open one counted as "outside" for each closed one, which closed the menu before the click landed. Clicks inside the navigation no longer dismiss it.
+- **04:** process change from the owner: the owner reviews each PR before Copilot is requested (implement → self-review → owner → Copilot). Headed e2e runs locally use one worker, so only one browser window is open at a time.
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
@@ -153,7 +160,7 @@ Halo blocks (one React component + story each): `hero`, `richText` (md), `mediaT
 Standard project template: gallery (Radix Dialog lightbox) · title/excerpt · store links CTA · specs table · markdown description · tags · related projects (same category).
 
 ## 5. UI & design system
-- Tailwind v4 `@theme` tokens: light neutral palette, one accent (orange-ish à la Prusa, to be tuned), system/Inter-like variable font self-hosted, 4/8px spacing, generous whitespace, card grid.
+- Tailwind v4 `@theme` tokens: light neutral palette, one accent (Tailwind blue-800, chosen by the owner in 04), system/Inter-like variable font self-hosted, 4/8px spacing, generous whitespace, card grid.
 - Radix: NavigationMenu (header dropdowns, keyboard + hover), Dialog (lightbox, mobile menu), DropdownMenu (language switch), Accordion (specs/FAQ), Tabs where useful.
 - **Desktop first, mobile never broken.** Layouts are designed for desktop first, and every page must still work fully and look good on phones. Nothing may be cut off, overlap, overflow horizontally, or be unreachable by touch.
   - **Header:** full dropdown navigation on desktop. On small screens it collapses to logo, search icon and menu button, with navigation in a drawer (Radix Dialog). Hover is never the only way to open anything, since touch has no hover.
@@ -198,11 +205,11 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 ## 8. Working process (applies to every increment)
 1. **One branch and one PR per increment** (`feat/01-scaffold`, `feat/02-cms-model`, …), branched from up-to-date `main`. Never commit to `main` directly.
 2. Implement, then **self-test on localhost**: typecheck, lint and tests pass; run the app (`pnpm dev`, plus Strapi/Postgres via `docker compose -f infra/docker-compose.dev.yml up`). Check the UI with Playwright/Chrome DevTools at 375/768/1024/1280 in both locales (screenshots, console errors, a11y). Then run `/code-review` on the diff myself and fix what it finds.
-3. Commit, push, and open a PR with `gh pr create`: a description of what changed, how it was tested, and screenshots for UI changes. Add **Copilot as the reviewer**.
-4. **Copilot loop:** poll the PR about every 2 minutes. For each Copilot comment, either fix it, or reply explaining why it's not applicable. Push and re-request Copilot review. Repeat until Copilot's latest review has no actionable comments.
+3. Commit, push, and open a PR with `gh pr create`: a description of what changed, how it was tested, and screenshots for UI changes. **No reviewers yet:** I stop and you review first. I address your feedback.
+4. **Copilot loop, only after your go-ahead:** request Copilot (LITE effort), then poll the PR about every 2 minutes. For each Copilot comment, either fix it, or reply explaining why it's not applicable. Push and re-request Copilot review. Repeat until Copilot's latest review has no actionable comments.
 4b. **No Claude/AI attribution** anywhere: no `Co-Authored-By` trailer in commits, and no "Generated with Claude Code" line in PR descriptions or comments. This rule goes into the repo's `CLAUDE.md` and my memory so it holds in later sessions.
-5. Then I stop and report to you. **You read the code, approve and merge.** I never merge or approve. The next increment starts from the updated `main` after your merge.
-6. **`docs/PLAN.md` in the repo** holds this plan and a phase checklist. Each PR ticks its phase (`- [x] 03 Web foundation: PR #12`) and adds a short note about anything that deviated from the plan. A ticked phase means "PR is approved by Copilot and waiting for your merge" until you merge it.
+5. Then I stop and report to you. **You approve and merge.** I never merge or approve. The next increment starts from the updated `main` after your merge.
+6. **`docs/PLAN.md` in the repo** holds this plan and a phase checklist. Each PR ticks its phase (`- [x] 03 Web foundation: PR #12`) and adds a short note about anything that deviated from the plan. A ticked phase means "PR has passed your review and Copilot's, and is waiting for your merge" until you merge it.
 
 **Bootstrap (approved):** create a **public** GitHub repo `gerhat-manufacturing-web` with `gh repo create`, then push one initial commit to `main` containing only `README.md`, `.gitignore` and `docs/PLAN.md`. Without that base, PRs can't be opened. Everything after that goes through PRs. Also enable branch protection on `main` (require PR + CI).
 

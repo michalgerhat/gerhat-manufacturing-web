@@ -125,6 +125,38 @@ test("desktop dropdown works with the keyboard", async ({ page }) => {
 	await expect(allLink).toBeHidden();
 });
 
+test("clicking a desktop dropdown link navigates", async ({ page }) => {
+	test.skip(isMobile(page), "desktop navigation");
+	await page.goto("/en");
+	const nav = page.getByRole("navigation", { name: "Main navigation" });
+	await nav.getByRole("button", { name: "[en] Category A", exact: true }).click();
+	await nav.getByRole("link", { name: "[en] Category A2", exact: true }).click();
+	await expect(page).toHaveURL(/\/en\/category\/category-a2$/);
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Category A2");
+});
+
+test("clicking outside closes the desktop dropdown", async ({ page }) => {
+	test.skip(isMobile(page), "desktop navigation");
+	await page.goto("/en");
+	const nav = page.getByRole("navigation", { name: "Main navigation" });
+	const trigger = nav.getByRole("button", { name: "[en] Category A", exact: true });
+	await trigger.click();
+	await expect(trigger).toHaveAttribute("aria-expanded", "true");
+	await page.getByRole("heading", { level: 1 }).click();
+	await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
+test("clicking a mobile drawer link navigates", async ({ page }) => {
+	test.skip(!isMobile(page), "mobile navigation");
+	await page.goto("/en");
+	await page.getByRole("button", { name: "Menu" }).click();
+	await page
+		.getByRole("dialog", { name: "Menu" })
+		.getByRole("link", { name: "[en] Category A1" })
+		.click();
+	await expect(page).toHaveURL(/\/en\/category\/category-a1$/);
+});
+
 test("mobile drawer opens, lists the menu and closes", async ({ page }) => {
 	test.skip(!isMobile(page), "mobile navigation");
 	await page.goto("/en");
