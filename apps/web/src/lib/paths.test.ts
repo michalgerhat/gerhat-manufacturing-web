@@ -6,6 +6,16 @@ describe("paths", () => {
 		expect(paths.home("cs")).toBe("/cs");
 		expect(paths.category("en", "organizers")).toBe("/en/category/organizers");
 		expect(paths.category("en", "šrouby")).toBe("/en/category/%C5%A1rouby");
+		expect(paths.design("cs", "bolt")).toBe("/cs/design/bolt");
+	});
+
+	it("adds listing params, leaving out the default order and page 1", () => {
+		expect(paths.category("en", "a", {})).toBe("/en/category/a");
+		expect(paths.category("en", "a", { page: 1 })).toBe("/en/category/a");
+		expect(paths.category("en", "a", { page: 2 })).toBe("/en/category/a?page=2");
+		expect(paths.category("en", "a", { sort: "name-desc", page: 3 })).toBe(
+			"/en/category/a?sort=name-desc&page=3",
+		);
 	});
 });
 

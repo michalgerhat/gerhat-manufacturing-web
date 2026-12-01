@@ -26,6 +26,14 @@ export function ChevronDownIcon(props: IconProps) {
 	);
 }
 
+export function ChevronLeftIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<path d="M15 6l-6 6 6 6" />
+		</Svg>
+	);
+}
+
 export function ChevronRightIcon(props: IconProps) {
 	return (
 		<Svg {...props}>
@@ -74,6 +82,7 @@ export const icons = {
 	MenuIcon,
 	CloseIcon,
 	ChevronDownIcon,
+	ChevronLeftIcon,
 	ChevronRightIcon,
 	ExternalLinkIcon,
 	LanguageIcon,

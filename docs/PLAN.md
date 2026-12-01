@@ -7,7 +7,7 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - [x] 01 Monorepo scaffold: PR #1
 - [x] 02 Strapi app + content model: PR #2
 - [x] 03 Web foundation (routing, i18n, layout): PR #3
-- [ ] 04 Category page
+- [x] 04 Category page: PR #4
 - [ ] 05 Standard project page
 - [ ] 06 Halo project page + blocks
 - [ ] 07 Home, About, 404, privacy
@@ -31,6 +31,10 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - **03:** e2e tests run the production build against a small mock Strapi (`apps/web/e2e/strapi-mock.ts`) that answers with the same MSW handlers the unit tests use.
 - **03:** the header menu leaves out categories that have no published translation in the page's locale (and their children), so it never links to a page that would 404.
 - **03:** no favicon yet: the page declares an empty icon (`data:,`) until the owner supplies brand assets.
+- **04:** the listing doesn't ask Strapi to filter by category. The server caches a small index of every published project (slug, `sortIndex`, categories and cover from the default locale; title and excerpt per locale) and filters, sorts and paginates in memory. This keeps relations on the default locale, avoids long `$in` filters, and the same index can feed search in 08. Fine up to a few thousand items. The header menu now shares the cached category structure.
+- **04:** a `page` past the end redirects to the last page instead of a 404, because switching language can land on a locale with fewer translated items.
+- **04:** sorting and pagination are full page loads (links and a GET form) rather than client-side navigation, so they work the same with and without JavaScript.
+- **04:** the category description (Markdown) and cover are not shown yet. The Markdown renderer arrives with the project page in 05, which also adds the `/design/{slug}` route that the cards already link to.
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
