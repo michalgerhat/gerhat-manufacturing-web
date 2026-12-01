@@ -72,13 +72,6 @@ export function ProjectGallery({ locale, title, items }: ProjectGalleryProps) {
 	};
 
 	const onLightboxKey = (event: React.KeyboardEvent) => {
-		// The header's always-mounted Radix dropdowns cancel every Escape keydown on the document,
-		// which stops the browser's own close request, so Escape closes the lightbox here.
-		if (event.key === "Escape") {
-			event.preventDefault();
-			lightboxRef.current?.close();
-			return;
-		}
 		if (!multiple || event.target instanceof HTMLVideoElement) return;
 		if (event.key === "ArrowRight") step(lightbox, 1);
 		else if (event.key === "ArrowLeft") step(lightbox, -1);

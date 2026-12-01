@@ -2,8 +2,23 @@
 /* Self-hosted variable font; unicode-range subsets mean Czech pages only add latin-ext. */
 @import "@fontsource-variable/inter";
 
+/*
+ * Arial resized to Inter's width and line metrics, used until Inter has loaded. Without it the
+ * text reflows when Inter swaps in (Inter is 6.7% wider). Measured in Chromium on Czech and
+ * English text: size-adjust = Inter width / Arial width; ascent and descent are Inter's
+ * (1984 and 494 of 2048 units) divided by that. Liberation Sans has Arial's metrics.
+ */
+@font-face {
+	font-family: "Inter Fallback";
+	src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+	size-adjust: 106.71%;
+	ascent-override: 90.78%;
+	descent-override: 22.61%;
+	line-gap-override: 0%;
+}
+
 @theme {
-	--font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+	--font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
 
 	/* Semantic palette: light neutrals and one accent. */
 	--color-ink: oklch(0.21 0.006 285);
@@ -46,8 +61,6 @@
 
 	body {
 		@apply bg-surface font-sans text-ink antialiased;
-		/* Inter's x-height; keeps fallback fonts the same visual size until Inter loads. */
-		font-size-adjust: ex-height 0.546;
 	}
 
 	h1,
@@ -78,6 +91,35 @@
 @keyframes drawer-out {
 	to {
 		translate: 100% 0;
+	}
+}
+
+/*
+ * Header dropdown (native popover): below its menu item, flipped when it doesn't fit. Browsers
+ * without anchor positioning get coordinates from script instead (desktop-nav.tsx).
+ */
+.nav-dropdown {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	margin-block-start: 0.5rem;
+	position-area: block-end span-inline-end;
+	position-try-fallbacks: flip-block, flip-inline;
+	height: auto;
+	inline-size: max-content;
+	overflow: visible;
+
+	/* Bridge over the gap, so moving the pointer from the item into the list doesn't leave it. */
+	&::before {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 100%;
+		block-size: 0.5rem;
+	}
+
+	&:popover-open {
+		display: grid;
 	}
 }
 

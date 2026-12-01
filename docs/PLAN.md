@@ -18,6 +18,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [ ] 12 QA + launch
 
 ### Deviations from the plan
+- **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 - **01:** TypeScript 6.0 instead of 7.x. The official TanStack Start scaffold still targets 6, and 7 (native compiler) can be adopted later in its own PR.
 - **01:** no local pre-commit secret hook (it would need the gitleaks binary on every machine). GitHub secret scanning + push protection and a gitleaks job in CI cover it.
 - **01:** Vitest has its own `vitest.config.ts`, so the app's server plugins (TanStack Start, Nitro) don't load in tests.
@@ -42,9 +43,9 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **05:** Markdown is rendered by `react-markdown` + `remark-gfm` into React elements, never an HTML string. Raw HTML in the CMS text is dropped and unsafe link protocols removed. Its headings start one level below the section heading, so the page keeps one `h1`.
 - **05:** the design page reads the project by `documentId` (found through the cached project index), with media and relations from the default locale and text from the page's locale. The cover is the first gallery image. Related designs are up to 4 from the same primary category first, then any shared category. Store links that aren't http(s) are dropped.
 - **05:** halo projects use the standard template until 06 adds the block renderer. The category description (Markdown, page 1 only) now shows under the category heading; the category cover still isn't shown.
-- **05:** found a header bug from 04: the always-mounted Radix dropdowns cancel every Escape keydown on the page, which stops the browser closing a native `<dialog>`. The lightbox closes itself on Escape. The header itself is unchanged in this PR.
+- **05:** the desktop header no longer uses Radix NavigationMenu. Its always-mounted dropdowns cancelled every Escape keypress on the page, so no native `<dialog>` could close on Escape. Each category with sub-categories is now one link to its page, with a chevron inside it. Its native popover dropdown opens on hover, or when the link gets keyboard focus, and starts with "All in {category}". The popover handles Escape and click-outside. The top-level category stays highlighted on every page below it: deeper categories and design pages too, taken from the page's breadcrumb trail. (Change from the owner's review.)
+- **05:** Inter is preloaded (Czech pages also load latin-ext), and until it arrives the text uses "Inter Fallback": Arial resized to Inter's width and line metrics, measured in Chromium. The swap no longer makes the text jump. This replaces the 03 `font-size-adjust`, which matched letter height but not width.
 - **05:** process change from the owner: e2e runs headless and in parallel locally too, the same as CI.
-- **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
 

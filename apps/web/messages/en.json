@@ -22,8 +22,13 @@
 	"category_subcategories": "Subcategories",
 	"category_count": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} design",
 				"countPlural=*": "{count} designs"

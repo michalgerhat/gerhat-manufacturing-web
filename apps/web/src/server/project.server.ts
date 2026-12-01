@@ -110,6 +110,8 @@ export interface ProjectPageData {
 	seo: { metaTitle: string | null; metaDescription: string | null };
 	/** Locales the project is published in, for the language switcher. */
 	availableLocales: Locale[];
+	/** The breadcrumb category's slug trail from the top level, for the header highlight. */
+	activeCategories: string[];
 }
 
 /**
@@ -179,5 +181,6 @@ export async function loadProjectPage({
 		availableLocales: textsByLocale
 			.filter(([, localeTexts]) => localeTexts.has(entry.documentId))
 			.map(([l]) => l),
+		activeCategories: trail.map((category) => category.slug),
 	};
 }

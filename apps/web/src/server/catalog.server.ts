@@ -154,6 +154,8 @@ export interface CategoryPageData {
 	total: number;
 	/** Locales the category is published in, for the language switcher. */
 	availableLocales: Locale[];
+	/** The category's slug trail from the top level, for the header highlight. */
+	activeCategories: string[];
 }
 
 export interface CategoryPageQuery {
@@ -215,5 +217,9 @@ export async function loadCategoryPage({
 		availableLocales: namesByLocale
 			.filter(([, localeNames]) => localeNames.has(category.documentId))
 			.map(([l]) => l),
+		activeCategories: [
+			...ancestorsOf(structure, category.documentId).map((ancestor) => ancestor.slug),
+			category.slug,
+		],
 	};
 }

@@ -61,20 +61,40 @@ test.describe("header", () => {
 		test.skip(isMobile(page), "desktop navigation");
 		await page.goto("/en");
 		const nav = page.getByRole("navigation", { name: "Main navigation" });
-		await nav.getByRole("button", { name: "[en] Category B", exact: true }).hover();
-		await nav.getByRole("link", { name: "All in [en] Category B" }).click();
+		await nav.getByRole("link", { name: "[en] Category A", exact: true }).hover();
+		await nav.getByRole("link", { name: "[en] Category A2", exact: true }).click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a2$/);
+		await expect(h1(page)).toHaveText("[en] Category A2");
+	});
+
+	test("a category with a dropdown is a link to its page", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		const nav = page.getByRole("navigation", { name: "Main navigation" });
+		const link = nav.getByRole("link", { name: "[en] Category B", exact: true });
+		await link.hover();
+		await expect(nav.getByRole("link", { name: "[en] Category B1" })).toBeVisible();
+		await link.click();
 		await expect(page).toHaveURL(/\/en\/category\/category-b$/);
 		await expect(h1(page)).toHaveText("[en] Category B");
+	});
+
+	test("a hover-opened dropdown closes when the pointer leaves", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		const nav = page.getByRole("navigation", { name: "Main navigation" });
+		await nav.getByRole("link", { name: "[en] Category A", exact: true }).hover();
+		const child = nav.getByRole("link", { name: "[en] Category A1" });
+		await expect(child).toBeVisible();
+		await page.getByRole("heading", { level: 1 }).hover();
+		await expect(child).toBeHidden();
 	});
 
 	test("a dropdown link navigates with the keyboard", async ({ page }) => {
 		test.skip(isMobile(page), "desktop navigation");
 		await page.goto("/en");
-		const trigger = page
-			.getByRole("navigation", { name: "Main navigation" })
-			.getByRole("button", { name: "[en] Category A", exact: true });
-		await trigger.focus();
-		await page.keyboard.press("Enter");
+		await page.getByRole("link", { name: "Gerhat Manufacturing home" }).focus();
+		await page.keyboard.press("Tab");
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Enter");

@@ -35,5 +35,6 @@ export function projectPageFixture(locale: Locale, slug = "standard-project-1"):
 			.slice(0, 4),
 		seo: { metaTitle: null, metaDescription: null },
 		availableLocales: ["en", "cs"],
+		activeCategories: primary ? [primary.slug] : [],
 	};
 }

@@ -19,18 +19,11 @@ export const Czech = meta.story({ args: { locale: "cs", menu: layoutFixture("cs"
 export const ActiveChild = meta.story({ args: { currentPath: "/en/category/category-a2" } });
 
 export const Open = meta.story({
-	parameters: {
-		// Radix renders an aria-hidden focus proxy next to an open trigger that only forwards Tab
-		// into the dropdown; axe flags it as focusable hidden content. Only this rule, only here.
-		a11y: { config: { rules: [{ id: "aria-hidden-focus", enabled: false }] } },
-	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const trigger = canvas.getByRole("button", { name: "[en] Category A" });
-		await userEvent.click(trigger);
-		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		const category = canvas.getByRole("link", { name: "[en] Category A" });
+		await userEvent.hover(category);
+		await expect(category).toHaveAttribute("aria-expanded", "true");
 		await expect(canvas.getByRole("link", { name: "[en] Category A1" })).toBeVisible();
-		await userEvent.keyboard("{Escape}");
-		await expect(trigger).toHaveAttribute("aria-expanded", "false");
 	},
 });
