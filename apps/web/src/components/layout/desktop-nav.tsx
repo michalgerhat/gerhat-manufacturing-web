@@ -1,4 +1,5 @@
 import { NavigationMenu } from "radix-ui";
+import { useRef } from "react";
 import { ChevronDownIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
@@ -23,8 +24,19 @@ const itemClass =
  * link is crawlable.
  */
 export function DesktopNav({ locale, menu, currentPath, className }: DesktopNavProps) {
+	const root = useRef<HTMLElement>(null);
+	// Every dropdown stays mounted (forceMount), so a pointer-down in the open one counts as
+	// "outside" for each closed one, and their dismiss closes the whole menu before the click
+	// reaches the link. Clicks inside the navigation are never outside.
+	const keepOpenInsideNav = (event: Event) => {
+		if (event.target instanceof Node && root.current?.contains(event.target)) {
+			event.preventDefault();
+		}
+	};
+
 	return (
 		<NavigationMenu.Root
+			ref={root}
 			aria-label={m.nav_primary({}, { locale })}
 			className={cn("min-w-0", className)}
 			delayDuration={100}
@@ -63,6 +75,7 @@ export function DesktopNav({ locale, menu, currentPath, className }: DesktopNavP
 							</NavigationMenu.Trigger>
 							<NavigationMenu.Content
 								forceMount
+								onPointerDownOutside={keepOpenInsideNav}
 								className="absolute start-0 top-full z-50 mt-2 min-w-56 rounded-card border border-line bg-surface p-2 shadow-popover data-[state=closed]:hidden"
 							>
 								<ul className="grid gap-0.5">

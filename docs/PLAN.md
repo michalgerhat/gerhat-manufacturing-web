@@ -35,6 +35,8 @@ A ticked phase means its PR has been approved by Copilot and is waiting for (or 
 - **04:** a `page` past the end redirects to the last page instead of a 404, because switching language can land on a locale with fewer translated items.
 - **04:** sorting and pagination are full page loads (links and a GET form) rather than client-side navigation, so they work the same with and without JavaScript.
 - **04:** the category description (Markdown) and cover are not shown yet. The Markdown renderer arrives with the project page in 05, which also adds the `/design/{slug}` route that the cards already link to.
+- **04:** design changes from the owner: the accent is Tailwind blue-800 instead of orange, and item cards are borderless with a square-cornered cover and centred text below.
+- **04:** fixed a header bug from 03: clicking a link in a desktop dropdown did nothing. Every dropdown stays mounted for crawlers, so a click inside the open one counted as "outside" for each closed one, which closed the menu before the click landed. Clicks inside the navigation no longer dismiss it.
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
 
 ---
@@ -157,7 +159,7 @@ Halo blocks (one React component + story each): `hero`, `richText` (md), `mediaT
 Standard project template: gallery (Radix Dialog lightbox) · title/excerpt · store links CTA · specs table · markdown description · tags · related projects (same category).
 
 ## 5. UI & design system
-- Tailwind v4 `@theme` tokens: light neutral palette, one accent (orange-ish à la Prusa, to be tuned), system/Inter-like variable font self-hosted, 4/8px spacing, generous whitespace, card grid.
+- Tailwind v4 `@theme` tokens: light neutral palette, one accent (Tailwind blue-800, chosen by the owner in 04), system/Inter-like variable font self-hosted, 4/8px spacing, generous whitespace, card grid.
 - Radix: NavigationMenu (header dropdowns, keyboard + hover), Dialog (lightbox, mobile menu), DropdownMenu (language switch), Accordion (specs/FAQ), Tabs where useful.
 - **Desktop first, mobile never broken.** Layouts are designed for desktop first, and every page must still work fully and look good on phones. Nothing may be cut off, overlap, overflow horizontally, or be unreachable by touch.
   - **Header:** full dropdown navigation on desktop. On small screens it collapses to logo, search icon and menu button, with navigation in a drawer (Radix Dialog). Hover is never the only way to open anything, since touch has no hover.
