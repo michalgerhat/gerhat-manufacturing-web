@@ -93,6 +93,13 @@ describe("loadCategoryPage", () => {
 		expect(data?.projects).toHaveLength(6);
 	});
 
+	it("returns the category's localized description, or null without one", async () => {
+		expect((await loadCategoryPage({ locale: "cs", slug: "category-a" }))?.description).toBe(
+			"[cs] Placeholder **category** description.",
+		);
+		expect((await loadCategoryPage({ locale: "en", slug: "category-b" }))?.description).toBeNull();
+	});
+
 	it("returns null for unknown and untranslated categories", async () => {
 		expect(await loadCategoryPage({ locale: "en", slug: "nope" })).toBeNull();
 		expect(await loadCategoryPage({ locale: "cs", slug: "category-b1" })).toBeNull();

@@ -4,6 +4,7 @@ import { Pagination } from "#/components/catalog/pagination";
 import { ProjectGrid } from "#/components/catalog/project-grid";
 import { SortControl } from "#/components/catalog/sort-control";
 import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
+import { Markdown } from "#/components/ui/markdown";
 import { parsePage, parseSort, type Sort } from "#/lib/catalog";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
@@ -73,6 +74,11 @@ function CategoryPage() {
 		<div className="page-container py-8 sm:py-10">
 			<Breadcrumbs locale={locale} items={trail} />
 			<h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{category.name}</h1>
+			{data.description && data.page === 1 && (
+				<Markdown className="mt-4 text-ink-muted" headingLevel={1}>
+					{data.description}
+				</Markdown>
+			)}
 			{data.subcategories.length > 0 && (
 				<div className="mt-6">
 					<SubcategoryNav locale={locale} subcategories={data.subcategories} />

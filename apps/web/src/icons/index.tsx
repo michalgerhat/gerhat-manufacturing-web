@@ -77,6 +77,23 @@ export function LinkIcon(props: IconProps) {
 	);
 }
 
+export function PlayIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<circle cx="12" cy="12" r="8.5" />
+			<path d="M10.25 8.75v6.5L15.5 12z" />
+		</Svg>
+	);
+}
+
+export function ExpandIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />
+		</Svg>
+	);
+}
+
 /** Every icon by name, for the Storybook overview. */
 export const icons = {
 	MenuIcon,
@@ -88,4 +105,6 @@ export const icons = {
 	LanguageIcon,
 	MailIcon,
 	LinkIcon,
+	PlayIcon,
+	ExpandIcon,
 };

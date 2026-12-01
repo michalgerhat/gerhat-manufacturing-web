@@ -9,6 +9,7 @@ import {
 	parsePage,
 	parseSort,
 	projectsIn,
+	relatedTo,
 	sortListing,
 } from "./catalog";
 
@@ -197,5 +198,41 @@ describe("pageWindow", () => {
 
 	it("shows a single skipped page instead of a gap", () => {
 		expect(pageWindow(4, 10)).toEqual([1, 2, 3, 4, 5, null, 10]);
+	});
+});
+
+describe("relatedTo", () => {
+	const item = (documentId: string, categoryIds: string[], primaryCategoryId: string | null) => ({
+		documentId,
+		categoryIds,
+		primaryCategoryId,
+	});
+	const target = item("t", ["a", "b"], "a");
+
+	it("ranks the same primary category first, then any shared category, keeping input order", () => {
+		const items = [
+			item("shares-b", ["b"], "b"),
+			item("t", ["a", "b"], "a"),
+			item("same-primary", ["a"], "a"),
+			item("unrelated", ["c"], "c"),
+			item("shares-a", ["c", "a"], "c"),
+			item("same-primary-2", ["a"], "a"),
+		];
+		expect(relatedTo(items, target).map((related) => related.documentId)).toEqual([
+			"same-primary",
+			"same-primary-2",
+			"shares-b",
+			"shares-a",
+		]);
+	});
+
+	it("stops at the limit", () => {
+		const items = Array.from({ length: 6 }, (_, index) => item(`p${index}`, ["a"], "a"));
+		expect(relatedTo(items, target, 4)).toHaveLength(4);
+	});
+
+	it("uses the categories alone when the target has no primary category", () => {
+		const items = [item("x", ["b"], null), item("y", ["c"], null)];
+		expect(relatedTo(items, item("t", ["b"], null)).map((r) => r.documentId)).toEqual(["x"]);
 	});
 });

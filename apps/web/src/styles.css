@@ -80,3 +80,131 @@
 		translate: 100% 0;
 	}
 }
+
+/* Modal dialogs: scrolling inside or over the backdrop never scrolls the page behind. */
+dialog:modal {
+	overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+}
+
+/*
+ * The full-screen lightbox covers the page, so the page's scrollbar goes while it is open. The
+ * layout shift this causes is hidden under the opaque lightbox, and the scroll position is kept.
+ */
+html:has(.lightbox:modal) {
+	overflow: hidden;
+}
+
+/* Long-form Markdown from the CMS: readable line length and vertical rhythm. */
+@utility markdown {
+	max-inline-size: 70ch;
+	line-height: 1.7;
+	overflow-wrap: break-word;
+
+	& > * + * {
+		margin-block-start: 1em;
+	}
+
+	& :is(h2, h3, h4, h5, h6) {
+		margin-block-start: 1.75em;
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+	}
+
+	& > :first-child {
+		margin-block-start: 0;
+	}
+
+	& h2 {
+		font-size: 1.5rem;
+	}
+
+	& h3 {
+		font-size: 1.25rem;
+	}
+
+	& :is(h4, h5, h6) {
+		font-size: 1.0625rem;
+	}
+
+	& :is(ul, ol) {
+		padding-inline-start: 1.5em;
+	}
+
+	& ul {
+		list-style: disc;
+	}
+
+	& ol {
+		list-style: decimal;
+	}
+
+	& li + li {
+		margin-block-start: 0.25em;
+	}
+
+	& a {
+		color: var(--color-accent);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	& a:hover {
+		color: var(--color-accent-strong);
+	}
+
+	& a:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+
+	& blockquote {
+		border-inline-start: 3px solid var(--color-line-strong);
+		padding-inline-start: 1em;
+		color: var(--color-ink-muted);
+	}
+
+	& code {
+		border-radius: 0.25rem;
+		background: var(--color-surface-muted);
+		padding: 0.1em 0.3em;
+		font-size: 0.9em;
+	}
+
+	& pre {
+		overflow-x: auto;
+		background: var(--color-surface-muted);
+		padding: 1em;
+	}
+
+	& pre code {
+		background: none;
+		padding: 0;
+	}
+
+	& hr {
+		border-color: var(--color-line);
+	}
+
+	& table {
+		border-collapse: collapse;
+		font-size: 0.9375rem;
+	}
+
+	& :is(th, td) {
+		border: 1px solid var(--color-line);
+		padding: 0.4em 0.75em;
+		text-align: start;
+	}
+
+	& img {
+		max-inline-size: 100%;
+		block-size: auto;
+	}
+}

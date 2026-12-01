@@ -5,6 +5,7 @@ import {
 	type Locale,
 	type Media,
 	type Project,
+	type Tag,
 } from "@gerhat/cms-types";
 
 /**
@@ -112,7 +113,10 @@ export function categories(locale: Locale): Category[] {
 				...meta(fixture.documentId, locale),
 				name,
 				slug: fixture.slug,
-				description: null,
+				description:
+					fixture.documentId === "cat-a"
+						? `[${locale}] Placeholder **category** description.`
+						: null,
 				order: fixture.order,
 				showInMenu: fixture.showInMenu,
 				parent: parent
@@ -141,11 +145,38 @@ export function placeholderMedia(name: string, width = 1200, height = 900): Medi
 	};
 }
 
+interface TagFixture {
+	documentId: string;
+	slug: string;
+	name: Partial<Record<Locale, string>>;
+}
+
+const tagFixtures: TagFixture[] = [
+	{ documentId: "tag-1", slug: "tag-1", name: { en: "[en] Tag 1", cs: "[cs] Tag 1" } },
+	{ documentId: "tag-2", slug: "tag-2", name: { en: "[en] Tag 2", cs: "[cs] Tag 2" } },
+	{ documentId: "tag-3", slug: "tag-3", name: { en: "[en] Tag 3 (not translated)" } },
+];
+
+/** Published tags in a locale. */
+export function tags(locale: Locale): Tag[] {
+	return tagFixtures.flatMap((fixture) => {
+		const name = fixture.name[locale];
+		return name === undefined
+			? []
+			: [{ ...meta(fixture.documentId, locale), slug: fixture.slug, name }];
+	});
+}
+
 interface ProjectFixture {
 	documentId: string;
 	slug: string;
 	kind: Project["kind"];
 	categories: string[];
+	/** Breadcrumb category; defaults to the first of `categories`. */
+	primary?: string | null;
+	tags?: string[];
+	/** Placeholder gallery, description, specs and store links (the seed's standard projects). */
+	details?: boolean;
 	sortIndex: number | null;
 	/** Localized titles; a missing locale means no published translation there. */
 	title: Partial<Record<Locale, string>>;
@@ -158,6 +189,8 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-1",
 		slug: "standard-project-1",
+		tags: ["tag-1", "tag-3"],
+		details: true,
 		kind: "standard",
 		categories: ["cat-a1"],
 		sortIndex: 2,
@@ -166,6 +199,8 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-2",
 		slug: "standard-project-2",
+		tags: ["tag-1", "tag-2"],
+		details: true,
 		kind: "standard",
 		categories: ["cat-a1", "cat-b1"],
 		sortIndex: 1,
@@ -174,6 +209,8 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-3",
 		slug: "standard-project-3",
+		tags: ["tag-3"],
+		details: true,
 		kind: "standard",
 		categories: ["cat-a2a"],
 		sortIndex: 3,
@@ -182,6 +219,7 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-4",
 		slug: "standard-project-4",
+		details: true,
 		kind: "standard",
 		categories: ["cat-a2"],
 		sortIndex: null,
@@ -190,6 +228,8 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-5",
 		slug: "standard-project-5",
+		tags: ["tag-2"],
+		details: true,
 		kind: "standard",
 		categories: ["cat-b1"],
 		sortIndex: 5,
@@ -198,6 +238,7 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-6",
 		slug: "standard-project-6",
+		primary: null,
 		kind: "standard",
 		categories: ["cat-b"],
 		sortIndex: 10,
@@ -206,6 +247,8 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-halo",
 		slug: "halo-project",
+		tags: ["tag-1", "tag-3"],
+		details: true,
 		kind: "halo",
 		categories: ["cat-a", "cat-b1"],
 		sortIndex: 0,
@@ -214,6 +257,7 @@ const projectFixtures: ProjectFixture[] = [
 	{
 		documentId: "proj-7",
 		slug: "standard-project-7",
+		details: true,
 		kind: "standard",
 		categories: ["cat-a1"],
 		sortIndex: null,
@@ -233,12 +277,30 @@ const projectFixtures: ProjectFixture[] = [
 	),
 ];
 
-/** Published projects in a locale, with `cover` and `categories` populated. */
+/** Placeholder Markdown with the elements the description renderer handles. */
+export const placeholderMarkdown = (locale: Locale) =>
+	[
+		`## [${locale}] Heading`,
+		"",
+		`[${locale}] Placeholder paragraph with **bold**, *italic* and a [link](https://example.com).`,
+		"",
+		"- One",
+		"- Two",
+		"- Three",
+	].join("\n");
+
+/**
+ * Published projects in a locale, with every relation, media and component populated like
+ * `populate=*` (the mock ignores `fields` and `populate`).
+ */
 export function projects(locale: Locale): Project[] {
 	const all = categories(DEFAULT_LOCALE);
+	const allTags = tags(DEFAULT_LOCALE);
 	return projectFixtures.flatMap((fixture) => {
 		const title = fixture.title[locale];
 		if (title === undefined) return [];
+		const primaryId =
+			fixture.primary === undefined ? fixture.categories[0] : (fixture.primary ?? undefined);
 		return [
 			{
 				...meta(fixture.documentId, locale),
@@ -247,8 +309,34 @@ export function projects(locale: Locale): Project[] {
 				slug: fixture.slug,
 				excerpt: `[${locale}] Placeholder excerpt.`,
 				cover: placeholderMedia(fixture.slug),
-				description: null,
+				gallery: fixture.details
+					? [
+							placeholderMedia(`${fixture.slug}-wide`, 1920, 1080),
+							placeholderMedia(`${fixture.slug}-square`, 1000, 1000),
+							placeholderMedia(`${fixture.slug}-tall`, 900, 1200),
+						]
+					: [],
+				description: fixture.details ? placeholderMarkdown(locale) : null,
 				categories: all.filter((category) => fixture.categories.includes(category.documentId)),
+				primaryCategory: all.find((category) => category.documentId === primaryId) ?? null,
+				tags: allTags.filter((tag) => fixture.tags?.includes(tag.documentId)),
+				storeLinks: fixture.details
+					? [
+							{ id: 1, platform: "own-store", url: "https://example.com/store/item", label: null },
+							{
+								id: 2,
+								platform: "printables",
+								url: "https://example.com/printables/item",
+								label: null,
+							},
+						]
+					: [],
+				specs: fixture.details
+					? [
+							{ id: 1, label: `[${locale}] Material`, value: "PLA" },
+							{ id: 2, label: `[${locale}] Print time`, value: "4 h" },
+						]
+					: [],
 				sortIndex: fixture.sortIndex,
 				featured: false,
 			},
