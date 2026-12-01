@@ -24,7 +24,7 @@ export function imageData(
 		srcSet: null,
 		width: media.width,
 		height: media.height,
-		alt: media.alternativeText ?? "",
+		alt: media.alternativeText?.trim() ?? "",
 	};
 	if (!media.width) return base;
 
@@ -82,7 +82,8 @@ export function mediaItem(
 			mime: file.mime,
 			width: file.width,
 			height: file.height,
-			label: file.alternativeText ?? "",
+			// Blank alternative text counts as none, so the player gets the generic name instead.
+			label: file.alternativeText?.trim() ?? "",
 		};
 	}
 	return null;

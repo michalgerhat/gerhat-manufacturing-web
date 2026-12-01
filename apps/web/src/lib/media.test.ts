@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { galleryItems, imageData } from "./media";
+import { galleryItems, imageData, mediaItem } from "./media";
 
 const resolve = (url: string) => `https://cms.test${url}`;
 const format = (url: string, width: number) => ({ url, width, height: width, mime: "", size: 0 });
@@ -100,6 +100,25 @@ describe("galleryItems", () => {
 			width: 800,
 			height: 600,
 			label: "",
+		});
+	});
+});
+
+describe("mediaItem", () => {
+	it("treats blank alternative text as none", () => {
+		const blank = {
+			documentId: "clip",
+			url: "/uploads/clip.mp4",
+			mime: "video/mp4",
+			width: 800,
+			height: 600,
+			alternativeText: "   ",
+			formats: null,
+		};
+		expect(mediaItem(blank, resolve)).toMatchObject({ type: "video", label: "" });
+		expect(mediaItem({ ...blank, mime: "image/jpeg" }, resolve)).toMatchObject({
+			type: "image",
+			image: { alt: "" },
 		});
 	});
 });

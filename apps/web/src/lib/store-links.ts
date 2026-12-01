@@ -8,11 +8,15 @@ export interface StoreLink {
 	label: string | null;
 }
 
-/** Store links from the CMS, without the ones that aren't http(s); blank labels become `null`. */
+/**
+ * Store links from the CMS, trimmed, without the ones that aren't http(s); blank labels become
+ * `null`.
+ */
 export function storeLinks(
 	links: readonly Pick<SharedStoreLink, "platform" | "url" | "label">[] | undefined,
 ): StoreLink[] {
-	return (links ?? [])
-		.filter((link) => isHttpUrl(link.url))
-		.map(({ platform, url, label }) => ({ platform, url, label: label?.trim() || null }));
+	return (links ?? []).flatMap(({ platform, url, label }) => {
+		const href = url.trim();
+		return isHttpUrl(href) ? [{ platform, url: href, label: label?.trim() || null }] : [];
+	});
 }
