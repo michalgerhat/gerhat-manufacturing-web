@@ -1,11 +1,11 @@
 import type { Block } from "#/lib/blocks";
 import type { Locale } from "#/lib/i18n";
+import { DesignLaneBlock } from "./design-lane-block";
 import { FeatureGridBlock } from "./feature-grid-block";
 import { GalleryBlock } from "./gallery-block";
 import { HeroBlock } from "./hero-block";
 import { LargeHeadingBlock } from "./large-heading-block";
 import { MediaTextBlock } from "./media-text-block";
-import { ProjectLaneBlock } from "./project-lane-block";
 import { RichTextBlock } from "./rich-text-block";
 import { SpecsBlock } from "./specs-block";
 import { StepsBlock } from "./steps-block";
@@ -54,8 +54,8 @@ export function BlockView({
 			return <LargeHeadingBlock block={block} />;
 		case "steps":
 			return <StepsBlock locale={locale} block={block} />;
-		case "project-lane":
-			return <ProjectLaneBlock locale={locale} block={block} priority={priority} />;
+		case "design-lane":
+			return <DesignLaneBlock locale={locale} block={block} priority={priority} />;
 		default:
 			return block satisfies never;
 	}

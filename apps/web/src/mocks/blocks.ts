@@ -1,13 +1,13 @@
 import type { Locale } from "@gerhat/cms-types";
 import type { Block } from "#/lib/blocks";
-import { projectPageFixture } from "./project";
+import { designPageFixture } from "./design";
 
-/** The halo fixture project's blocks in a locale, for stories. */
+/** The halo fixture design's blocks in a locale, for stories. */
 export function blocksFixture(locale: Locale = "en"): Block[] {
-	return projectPageFixture(locale, "halo-project").blocks;
+	return designPageFixture(locale, "halo-design").blocks;
 }
 
-/** The halo fixture project's block of one type, for that block's stories. */
+/** The halo fixture design's block of one type, for that block's stories. */
 export function blockFixture<T extends Block["type"]>(
 	type: T,
 	locale: Locale = "en",

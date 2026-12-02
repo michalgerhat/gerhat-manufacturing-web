@@ -6,7 +6,7 @@ import { BlockRenderer } from "./block-renderer";
 const meta = preview.meta({
 	title: "Blocks/BlockRenderer",
 	component: BlockRenderer,
-	args: { locale: "en", blocks: blocksFixture(), title: "[en] Halo project", aboveFold: true },
+	args: { locale: "en", blocks: blocksFixture(), title: "[en] Halo design", aboveFold: true },
 });
 
 /** Every block type once, in the halo fixture's order. */

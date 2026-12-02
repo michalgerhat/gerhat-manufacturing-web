@@ -1,5 +1,5 @@
 import { useId, useRef } from "react";
-import { Lightbox, type LightboxHandle } from "#/components/project/lightbox";
+import { Lightbox, type LightboxHandle } from "#/components/design/lightbox";
 import { Markdown } from "#/components/ui/markdown";
 import type { Block } from "#/lib/blocks";
 import { cn } from "#/lib/cn";

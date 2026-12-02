@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_blocks_design_lanes",
+  "info": {
+    "displayName": "Design lane",
+    "icon": "apps",
+    "description": "A titled row of hand-picked designs. Add as many as you like."
+  },
+  "attributes": {
+    "heading": {
+      "type": "string",
+      "required": true
+    },
+    "designs": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::design.design"
+    }
+  }
+}

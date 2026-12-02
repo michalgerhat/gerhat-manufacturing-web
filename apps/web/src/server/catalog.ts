@@ -3,7 +3,7 @@ import { parsePage, parseSort } from "#/lib/catalog";
 import { isLocale } from "#/lib/i18n";
 import { type CategoryPageQuery, loadCategoryPage } from "./catalog.server";
 
-export type { CategoryLink, CategoryPageData, ProjectCardData } from "./catalog.server";
+export type { CategoryLink, CategoryPageData, DesignCardData } from "./catalog.server";
 
 export const getCategoryPage = createServerFn({ method: "GET" })
 	.validator((input: unknown): CategoryPageQuery => {

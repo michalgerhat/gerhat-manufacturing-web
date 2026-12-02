@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { StoreLinks } from "#/components/project/store-links";
+import { StoreLinks } from "#/components/design/store-links";
 import type { Block } from "#/lib/blocks";
 import type { Locale } from "#/lib/i18n";
 import { m } from "#/paraglide/messages";
@@ -19,7 +19,7 @@ export function StoreCtaBlock({ locale, block }: StoreCtaBlockProps) {
 			className="flex flex-col items-center bg-surface-muted px-5 py-10 text-center sm:px-12 sm:py-14"
 		>
 			<h2 id={id} className={blockHeadingClass}>
-				{block.heading ?? m.project_get({}, { locale })}
+				{block.heading ?? m.design_get({}, { locale })}
 			</h2>
 			{block.text && (
 				<p className="mt-3 max-w-2xl text-lg text-pretty whitespace-pre-line text-ink-muted">

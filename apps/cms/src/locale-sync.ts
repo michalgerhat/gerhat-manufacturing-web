@@ -12,7 +12,7 @@ import type { Core, UID } from "@strapi/strapi";
  * text edits). The web app therefore reads relations from the default locale's published version.
  */
 export const SHARED_RELATIONS: Partial<Record<UID.ContentType, readonly string[]>> = {
-	"api::project.project": ["categories", "primaryCategory", "tags"],
+	"api::design.design": ["categories", "primaryCategory", "tags"],
 	"api::category.category": ["parent"],
 	"api::home.home": ["featuredCategories"],
 };

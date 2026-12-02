@@ -1,11 +1,11 @@
-import type { Category, Media, Project } from "@gerhat/cms-types";
+import type { Category, Design, Media } from "@gerhat/cms-types";
 import {
 	ancestorsOf,
 	childrenOf,
 	descendantIds,
+	designsIn,
 	PAGE_SIZE,
 	paginate,
-	projectsIn,
 	type Sort,
 	sortListing,
 } from "#/lib/catalog";
@@ -42,7 +42,7 @@ export function loadCategoryNames(locale: Locale): Promise<Map<string, string>> 
 	});
 }
 
-export interface IndexedProject {
+export interface IndexedDesign {
 	documentId: string;
 	slug: string;
 	sortIndex: number | null;
@@ -53,16 +53,16 @@ export interface IndexedProject {
 
 type CoverFields = Pick<Media, "url" | "width" | "height" | "alternativeText" | "formats">;
 
-/** Every published project's shared fields and relations, from the default locale. */
-export function loadProjectIndex(): Promise<IndexedProject[]> {
-	return cached("projects:index", TTL_MS, async () => {
-		const projects = await cmsGetAll<
-			Pick<Project, "documentId" | "slug" | "sortIndex"> & {
+/** Every published design's shared fields and relations, from the default locale. */
+export function loadDesignIndex(): Promise<IndexedDesign[]> {
+	return cached("designs:index", TTL_MS, async () => {
+		const designs = await cmsGetAll<
+			Pick<Design, "documentId" | "slug" | "sortIndex"> & {
 				categories?: Pick<Category, "documentId">[];
 				primaryCategory?: Pick<Category, "documentId"> | null;
 				cover?: CoverFields | null;
 			}
-		>("/projects", {
+		>("/designs", {
 			locale: DEFAULT_LOCALE,
 			fields: ["slug", "sortIndex"],
 			populate: {
@@ -71,28 +71,28 @@ export function loadProjectIndex(): Promise<IndexedProject[]> {
 				cover: { fields: ["url", "width", "height", "alternativeText", "formats"] },
 			},
 		});
-		return projects.map((project) => ({
-			documentId: project.documentId,
-			slug: project.slug,
-			sortIndex: project.sortIndex,
-			categoryIds: (project.categories ?? []).map((category) => category.documentId),
-			primaryCategoryId: project.primaryCategory?.documentId ?? null,
-			cover: project.cover ? imageData(project.cover, cmsMediaUrl) : null,
+		return designs.map((design) => ({
+			documentId: design.documentId,
+			slug: design.slug,
+			sortIndex: design.sortIndex,
+			categoryIds: (design.categories ?? []).map((category) => category.documentId),
+			primaryCategoryId: design.primaryCategory?.documentId ?? null,
+			cover: design.cover ? imageData(design.cover, cmsMediaUrl) : null,
 		}));
 	});
 }
 
-export type ProjectText = Pick<Project, "title" | "excerpt">;
+export type DesignText = Pick<Design, "title" | "excerpt">;
 
-/** Project titles and excerpts in a locale by documentId. Missing = no published translation. */
-export function loadProjectTexts(locale: Locale): Promise<Map<string, ProjectText>> {
-	return cached(`projects:texts:${locale}`, TTL_MS, async () => {
-		const projects = await cmsGetAll<Pick<Project, "documentId" | "title" | "excerpt">>(
-			"/projects",
-			{ locale, fields: ["title", "excerpt"] },
-		);
+/** Design titles and excerpts in a locale by documentId. Missing = no published translation. */
+export function loadDesignTexts(locale: Locale): Promise<Map<string, DesignText>> {
+	return cached(`designs:texts:${locale}`, TTL_MS, async () => {
+		const designs = await cmsGetAll<Pick<Design, "documentId" | "title" | "excerpt">>("/designs", {
+			locale,
+			fields: ["title", "excerpt"],
+		});
 		return new Map(
-			projects.map(({ documentId, title, excerpt }) => [documentId, { title, excerpt }]),
+			designs.map(({ documentId, title, excerpt }) => [documentId, { title, excerpt }]),
 		);
 	});
 }
@@ -102,7 +102,7 @@ export interface CategoryLink {
 	name: string;
 }
 
-export interface ProjectCardData {
+export interface DesignCardData {
 	slug: string;
 	title: string;
 	excerpt: string | null;
@@ -120,23 +120,23 @@ function loadCategoryDescription(documentId: string, locale: Locale): Promise<st
 	});
 }
 
-/** Index entries joined with their text in a locale; untranslated projects are left out. */
+/** Index entries joined with their text in a locale; untranslated designs are left out. */
 export function withTexts(
-	index: readonly IndexedProject[],
-	texts: ReadonlyMap<string, ProjectText>,
-): (IndexedProject & ProjectText)[] {
-	return index.flatMap((project) => {
-		const text = texts.get(project.documentId);
-		return text ? [{ ...project, ...text }] : [];
+	index: readonly IndexedDesign[],
+	texts: ReadonlyMap<string, DesignText>,
+): (IndexedDesign & DesignText)[] {
+	return index.flatMap((design) => {
+		const text = texts.get(design.documentId);
+		return text ? [{ ...design, ...text }] : [];
 	});
 }
 
-export function toCard(project: IndexedProject & ProjectText): ProjectCardData {
+export function toCard(design: IndexedDesign & DesignText): DesignCardData {
 	return {
-		slug: project.slug,
-		title: project.title,
-		excerpt: project.excerpt,
-		image: project.cover,
+		slug: design.slug,
+		title: design.title,
+		excerpt: design.excerpt,
+		image: design.cover,
 	};
 }
 
@@ -148,7 +148,7 @@ export interface CategoryPageData {
 	ancestors: CategoryLink[];
 	/** Direct sub-categories that have a translation in the locale. */
 	subcategories: CategoryLink[];
-	projects: ProjectCardData[];
+	designs: DesignCardData[];
 	page: number;
 	pageCount: number;
 	total: number;
@@ -166,7 +166,7 @@ export interface CategoryPageQuery {
 }
 
 /**
- * One page of a category listing: the published projects in the category and all categories
+ * One page of a category listing: the published designs in the category and all categories
  * below it, each once, sorted and paginated. `null` when the category doesn't exist or has no
  * translation in the locale. A page past the end is clamped to the last page.
  */
@@ -179,8 +179,8 @@ export async function loadCategoryPage({
 	const [structure, namesByLocale, index, texts] = await Promise.all([
 		loadCategoryStructure(),
 		Promise.all(LOCALES.map(async (l) => [l, await loadCategoryNames(l)] as const)),
-		loadProjectIndex(),
-		loadProjectTexts(locale),
+		loadDesignIndex(),
+		loadDesignTexts(locale),
 	]);
 	const names = new Map(namesByLocale).get(locale) ?? new Map<string, string>();
 	const category = structure.find((candidate) => candidate.slug === slug);
@@ -195,10 +195,7 @@ export async function loadCategoryPage({
 		return nodeName === undefined ? [] : [{ slug: node.slug, name: nodeName }];
 	};
 
-	const listing = withTexts(
-		projectsIn(index, descendantIds(structure, category.documentId)),
-		texts,
-	);
+	const listing = withTexts(designsIn(index, descendantIds(structure, category.documentId)), texts);
 	// A page past the end (a stale link, or a language switch to a locale with fewer
 	// translated items) shows the last page; the route redirects to its URL.
 	const lastPage = Math.max(1, Math.ceil(listing.length / PAGE_SIZE));
@@ -210,7 +207,7 @@ export async function loadCategoryPage({
 		description: await description,
 		ancestors: ancestorsOf(structure, category.documentId).flatMap(link),
 		subcategories: childrenOf(structure, category.documentId).flatMap(link),
-		projects: result.items.map(toCard),
+		designs: result.items.map(toCard),
 		page: result.page,
 		pageCount: result.pageCount,
 		total: result.total,

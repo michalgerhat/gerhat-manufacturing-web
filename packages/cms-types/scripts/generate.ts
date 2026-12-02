@@ -32,7 +32,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const cmsSrc = join(here, "../../../apps/cms/src");
 const outFile = join(here, "../src/cms.gen.ts");
 
-/** "blocks.store-cta" → "BlocksStoreCta", "api::project.project" → "Project" */
+/** "blocks.store-cta" → "BlocksStoreCta", "api::design.design" → "Design" */
 export function typeName(id: string): string {
 	const base = id.startsWith("api::") ? (id.split(".").pop() ?? id) : id;
 	return base
@@ -167,7 +167,7 @@ export function generate(): string {
 	}
 
 	out.push(
-		"/** REST endpoint path for each content type, e.g. `/api/projects` or `/api/home`. */",
+		"/** REST endpoint path for each content type, e.g. `/api/designs` or `/api/home`. */",
 		"export const endpoints = {",
 		...contentTypes.map(({ schema }) => {
 			const key = schema.kind === "singleType" ? schema.info.singularName : schema.info.pluralName;

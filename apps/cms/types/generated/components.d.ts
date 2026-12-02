@@ -1,5 +1,18 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface BlocksDesignLane extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_design_lanes';
+  info: {
+    description: 'A titled row of hand-picked designs. Add as many as you like.';
+    displayName: 'Design lane';
+    icon: 'apps';
+  };
+  attributes: {
+    designs: Schema.Attribute.Relation<'oneToMany', 'api::design.design'>;
+    heading: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface BlocksFeatureGrid extends Struct.ComponentSchema {
   collectionName: 'components_blocks_feature_grid';
   info: {
@@ -104,19 +117,6 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
   };
 }
 
-export interface BlocksProjectLane extends Struct.ComponentSchema {
-  collectionName: 'components_blocks_project_lanes';
-  info: {
-    description: 'A titled row of hand-picked designs. Add as many as you like.';
-    displayName: 'Project lane';
-    icon: 'apps';
-  };
-  attributes: {
-    heading: Schema.Attribute.String & Schema.Attribute.Required;
-    projects: Schema.Attribute.Relation<'oneToMany', 'api::project.project'>;
-  };
-}
-
 export interface BlocksRichText extends Struct.ComponentSchema {
   collectionName: 'components_blocks_rich_text';
   info: {
@@ -181,7 +181,7 @@ export interface BlocksSteps extends Struct.ComponentSchema {
 export interface BlocksStoreCta extends Struct.ComponentSchema {
   collectionName: 'components_blocks_store_cta';
   info: {
-    description: "Store buttons. Leave links empty on a project page to use the project's own store links.";
+    description: "Store buttons. Leave links empty on a design page to use the design's own store links.";
     displayName: 'Store CTA';
     icon: 'shoppingCart';
   };
@@ -313,13 +313,13 @@ export interface SharedStoreLink extends Struct.ComponentSchema {
 declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
+      'blocks.design-lane': BlocksDesignLane;
       'blocks.feature-grid': BlocksFeatureGrid;
       'blocks.feature-item': BlocksFeatureItem;
       'blocks.gallery': BlocksGallery;
       'blocks.hero': BlocksHero;
       'blocks.large-heading': BlocksLargeHeading;
       'blocks.media-text': BlocksMediaText;
-      'blocks.project-lane': BlocksProjectLane;
       'blocks.rich-text': BlocksRichText;
       'blocks.specs': BlocksSpecs;
       'blocks.step': BlocksStep;

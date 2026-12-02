@@ -95,10 +95,10 @@
         }
       }
     },
-    "projects": {
+    "designs": {
       "type": "relation",
       "relation": "manyToMany",
-      "target": "api::project.project",
+      "target": "api::design.design",
       "mappedBy": "categories",
       "pluginOptions": {
         "i18n": {

@@ -33,8 +33,8 @@ const unpublishedIn = (path: string, locale: string) =>
 /** The lanes of a home page: heading and design slugs. */
 const lanes = (home: Awaited<ReturnType<typeof loadHomePage>>) =>
 	home.blocks.flatMap((block) =>
-		block.type === "project-lane"
-			? [{ heading: block.heading, slugs: block.projects.map((project) => project.slug) }]
+		block.type === "design-lane"
+			? [{ heading: block.heading, slugs: block.designs.map((design) => design.slug) }]
 			: [],
 	);
 
@@ -68,21 +68,21 @@ describe("loadHomePage", () => {
 		expect(locales).toEqual(["en"]);
 	});
 
-	it("maps each locale's project lanes in order, with titles and cards", async () => {
+	it("maps each locale's design lanes in order, with titles and cards", async () => {
 		expect(lanes(await loadHomePage("en"))).toEqual([
 			{
 				heading: "[en] Featured designs",
 				slugs: [
-					"halo-project",
-					"standard-project-7",
-					"standard-project-2",
-					"standard-project-1",
-					"standard-project-3",
-					"standard-project-4",
-					"standard-project-5",
+					"halo-design",
+					"standard-design-7",
+					"standard-design-2",
+					"standard-design-1",
+					"standard-design-3",
+					"standard-design-4",
+					"standard-design-5",
 				],
 			},
-			{ heading: "[en] New designs", slugs: ["standard-project-6", "standard-project-5"] },
+			{ heading: "[en] New designs", slugs: ["standard-design-6", "standard-design-5"] },
 		]);
 		const cs = await loadHomePage("cs");
 		expect(lanes(cs).map((lane) => lane.heading)).toEqual([
@@ -90,8 +90,8 @@ describe("loadHomePage", () => {
 			"[cs] New designs",
 		]);
 		const [lane] = cs.blocks;
-		expect(lane?.type === "project-lane" && lane.projects[0]).toMatchObject({
-			title: "[cs] Halo project",
+		expect(lane?.type === "design-lane" && lane.designs[0]).toMatchObject({
+			title: "[cs] Halo design",
 			excerpt: "[cs] Placeholder excerpt.",
 		});
 	});
@@ -105,20 +105,20 @@ describe("loadHomePage", () => {
 						documentId: "home",
 						blocks: [
 							{
-								__component: "blocks.project-lane",
+								__component: "blocks.design-lane",
 								id: 1,
 								heading: "Lane",
-								projects: [
+								designs: [
 									{ documentId: "gone" },
 									{ documentId: "proj-2" },
 									{ documentId: "proj-7" },
 								],
 							},
 							{
-								__component: "blocks.project-lane",
+								__component: "blocks.design-lane",
 								id: 2,
 								heading: "Empty",
-								projects: [{ documentId: "gone" }],
+								designs: [{ documentId: "gone" }],
 							},
 						],
 					},
@@ -126,10 +126,10 @@ describe("loadHomePage", () => {
 			),
 		);
 		expect(lanes(await loadHomePage("cs"))).toEqual([
-			{ heading: "Lane", slugs: ["standard-project-2"] },
+			{ heading: "Lane", slugs: ["standard-design-2"] },
 		]);
 		expect(console.warn).toHaveBeenCalledWith(
-			"Home (cs): skipped blocks.project-lane: no published designs",
+			"Home (cs): skipped blocks.design-lane: no published designs",
 		);
 	});
 
@@ -141,8 +141,8 @@ describe("loadHomePage", () => {
 			cta: { label: "[cs] Hero action", url: "/cs/category/category-a" },
 		});
 		expect(cs.blocks.map((block) => block.type)).toEqual([
-			"project-lane",
-			"project-lane",
+			"design-lane",
+			"design-lane",
 			"rich-text",
 		]);
 		expect(cs.featuredCategories.find((c) => c.slug === "category-a")?.image).not.toBeNull();

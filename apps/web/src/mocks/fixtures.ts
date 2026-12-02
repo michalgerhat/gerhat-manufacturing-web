@@ -2,11 +2,11 @@ import {
 	type About,
 	type Category,
 	DEFAULT_LOCALE,
+	type Design,
 	type Global,
 	type Home,
 	type Locale,
 	type Media,
-	type Project,
 	type Tag,
 } from "@gerhat/cms-types";
 
@@ -173,15 +173,15 @@ export function tags(locale: Locale): Tag[] {
 	});
 }
 
-interface ProjectFixture {
+interface DesignFixture {
 	documentId: string;
 	slug: string;
-	kind: Project["kind"];
+	kind: Design["kind"];
 	categories: string[];
 	/** Breadcrumb category; defaults to the first of `categories`. */
 	primary?: string | null;
 	tags?: string[];
-	/** Placeholder gallery, description, specs and store links (the seed's standard projects). */
+	/** Placeholder gallery, description, specs and store links (the seed's standard designs). */
 	details?: boolean;
 	sortIndex: number | null;
 	/** Localized titles; a missing locale means no published translation there. */
@@ -190,89 +190,89 @@ interface ProjectFixture {
 
 const both = (title: string) => ({ en: `[en] ${title}`, cs: `[cs] ${title}` });
 
-const projectFixtures: ProjectFixture[] = [
+const designFixtures: DesignFixture[] = [
 	// Mirrors the seed: varied sortIndex (incl. empty), one item in two branches of the tree.
 	{
 		documentId: "proj-1",
-		slug: "standard-project-1",
+		slug: "standard-design-1",
 		tags: ["tag-1", "tag-3"],
 		details: true,
 		kind: "standard",
 		categories: ["cat-a1"],
 		sortIndex: 2,
-		title: both("Standard project 1"),
+		title: both("Standard design 1"),
 	},
 	{
 		documentId: "proj-2",
-		slug: "standard-project-2",
+		slug: "standard-design-2",
 		tags: ["tag-1", "tag-2"],
 		details: true,
 		kind: "standard",
 		categories: ["cat-a1", "cat-b1"],
 		sortIndex: 1,
-		title: both("Standard project 2"),
+		title: both("Standard design 2"),
 	},
 	{
 		documentId: "proj-3",
-		slug: "standard-project-3",
+		slug: "standard-design-3",
 		tags: ["tag-3"],
 		details: true,
 		kind: "standard",
 		categories: ["cat-a2a"],
 		sortIndex: 3,
-		title: both("Standard project 3"),
+		title: both("Standard design 3"),
 	},
 	{
 		documentId: "proj-4",
-		slug: "standard-project-4",
+		slug: "standard-design-4",
 		details: true,
 		kind: "standard",
 		categories: ["cat-a2"],
 		sortIndex: null,
-		title: both("Standard project 4"),
+		title: both("Standard design 4"),
 	},
 	{
 		documentId: "proj-5",
-		slug: "standard-project-5",
+		slug: "standard-design-5",
 		tags: ["tag-2"],
 		details: true,
 		kind: "standard",
 		categories: ["cat-b1"],
 		sortIndex: 5,
-		title: both("Standard project 5"),
+		title: both("Standard design 5"),
 	},
 	{
 		documentId: "proj-6",
-		slug: "standard-project-6",
+		slug: "standard-design-6",
 		primary: null,
 		kind: "standard",
 		categories: ["cat-b"],
 		sortIndex: 10,
-		title: both("Standard project 6"),
+		title: both("Standard design 6"),
 	},
 	{
 		documentId: "proj-halo",
-		slug: "halo-project",
+		slug: "halo-design",
 		tags: ["tag-1", "tag-3"],
 		details: true,
 		kind: "halo",
 		categories: ["cat-a", "cat-b1"],
 		sortIndex: 0,
-		title: both("Halo project"),
+		title: both("Halo design"),
 	},
 	{
 		documentId: "proj-7",
-		slug: "standard-project-7",
+		slug: "standard-design-7",
 		details: true,
 		kind: "standard",
 		categories: ["cat-a1"],
 		sortIndex: null,
-		title: { en: "[en] Standard project 7 (not translated)" },
+		title: { en: "[en] Standard design 7 (not translated)" },
 	},
 	// Enough items in one category for several pages; numbered titles test numeric collation.
 	...Array.from(
 		{ length: 30 },
-		(_, index): ProjectFixture => ({
+		(_, index): DesignFixture => ({
 			documentId: `proj-d${index + 1}`,
 			slug: `item-${index + 1}`,
 			kind: "standard",
@@ -298,10 +298,10 @@ export const placeholderMarkdown = (locale: Locale) =>
 const t = (locale: Locale, text: string) => `[${locale}] ${text}`;
 
 /**
- * The halo project's body: every block type once, like the seed's halo project. Localized as a
+ * The halo design's body: every block type once, like the seed's halo design. Localized as a
  * whole, so each locale has its own copy.
  */
-export function haloBody(locale: Locale): NonNullable<Project["body"]> {
+export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 	const specs = [
 		{ id: 1, label: t(locale, "Material"), value: "PLA" },
 		{ id: 2, label: t(locale, "Print time"), value: "4 h" },
@@ -386,13 +386,13 @@ export function haloBody(locale: Locale): NonNullable<Project["body"]> {
 }
 
 /**
- * Published projects in a locale, with every relation, media and component populated like
+ * Published designs in a locale, with every relation, media and component populated like
  * `populate=*` (the mock ignores `fields` and `populate`).
  */
-export function projects(locale: Locale): Project[] {
+export function designs(locale: Locale): Design[] {
 	const all = categories(DEFAULT_LOCALE);
 	const allTags = tags(DEFAULT_LOCALE);
-	return projectFixtures.flatMap((fixture) => {
+	return designFixtures.flatMap((fixture) => {
 		const title = fixture.title[locale];
 		if (title === undefined) return [];
 		const primaryId =
@@ -468,7 +468,7 @@ function inOrder<T extends { documentId: string }>(items: T[], documentIds: stri
 
 /**
  * The Home single type. Featured categories are read from the default locale, so they include
- * one without a Czech translation (left out on the Czech page). Project lanes are localized with
+ * one without a Czech translation (left out on the Czech page). Design lanes are localized with
  * the blocks: each locale's lanes hold that locale's designs, as Strapi's admin picks them.
  */
 export function home(locale: Locale): Home {
@@ -485,11 +485,11 @@ export function home(locale: Locale): Home {
 		featuredCategories: inOrder(categories(DEFAULT_LOCALE), ["cat-d", "cat-b1", "cat-a", "cat-b"]),
 		blocks: [
 			{
-				__component: "blocks.project-lane",
+				__component: "blocks.design-lane",
 				id: 1,
 				heading: t(locale, "Featured designs"),
 				// More than fit a row, and more than the four a phone shows.
-				projects: inOrder(projects(locale), [
+				designs: inOrder(designs(locale), [
 					"proj-halo",
 					"proj-7",
 					"proj-2",
@@ -500,10 +500,10 @@ export function home(locale: Locale): Home {
 				]),
 			},
 			{
-				__component: "blocks.project-lane",
+				__component: "blocks.design-lane",
 				id: 2,
 				heading: t(locale, "New designs"),
-				projects: inOrder(projects(locale), ["proj-6", "proj-5"]),
+				designs: inOrder(designs(locale), ["proj-6", "proj-5"]),
 			},
 			{ __component: "blocks.rich-text", id: 3, body: placeholderMarkdown(locale) },
 		],

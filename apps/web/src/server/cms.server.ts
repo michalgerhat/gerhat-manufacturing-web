@@ -45,7 +45,7 @@ async function request<T>(path: string, query: StrapiQuery): Promise<T | null> {
 }
 
 /**
- * A single type (`/global`) or one document (`/projects/{documentId}`), or `null` when it has no
+ * A single type (`/global`) or one document (`/designs/{documentId}`), or `null` when it has no
  * published version in the requested locale.
  */
 export async function cmsGetSingle<T>(path: string, query: StrapiQuery = {}): Promise<T | null> {

@@ -67,18 +67,18 @@ export function childrenOf(categories: readonly CategoryNode[], id: string): Cat
 }
 
 /**
- * Projects in any of the given categories, each once: an item in both a parent and a child
+ * Designs in any of the given categories, each once: an item in both a parent and a child
  * category, or listed twice by the CMS, appears a single time.
  */
-export function projectsIn<T extends { documentId: string; categoryIds: readonly string[] }>(
-	projects: readonly T[],
+export function designsIn<T extends { documentId: string; categoryIds: readonly string[] }>(
+	designs: readonly T[],
 	categoryIds: ReadonlySet<string>,
 ): T[] {
 	const seen = new Set<string>();
-	return projects.filter((project) => {
-		if (seen.has(project.documentId)) return false;
-		if (!project.categoryIds.some((id) => categoryIds.has(id))) return false;
-		seen.add(project.documentId);
+	return designs.filter((design) => {
+		if (seen.has(design.documentId)) return false;
+		if (!design.categoryIds.some((id) => categoryIds.has(id))) return false;
+		seen.add(design.documentId);
 		return true;
 	});
 }
@@ -154,7 +154,7 @@ export function pageWindow(page: number, pageCount: number, radius = 1): (number
 	return result;
 }
 
-/** What related-item ranking needs from a project. */
+/** What related-item ranking needs from a design. */
 export interface Relatable {
 	documentId: string;
 	categoryIds: readonly string[];

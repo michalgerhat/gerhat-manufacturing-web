@@ -90,7 +90,7 @@ export function mediaItem(
 }
 
 /**
- * Gallery entries for the media of a project: images and videos in order, each file once (the
+ * Gallery entries for the media of a design: images and videos in order, each file once (the
  * cover is often also in the gallery). Other file types are skipped.
  */
 export function galleryItems(

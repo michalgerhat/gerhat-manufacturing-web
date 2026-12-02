@@ -1,6 +1,6 @@
 import { useRef } from "react";
-import { Lightbox, type LightboxHandle } from "#/components/project/lightbox";
-import { ProjectGallery } from "#/components/project/project-gallery";
+import { DesignGallery } from "#/components/design/design-gallery";
+import { Lightbox, type LightboxHandle } from "#/components/design/lightbox";
 import type { Block } from "#/lib/blocks";
 import type { Locale } from "#/lib/i18n";
 import { m } from "#/paraglide/messages";
@@ -35,7 +35,7 @@ export function GalleryBlock({ locale, block, title, priority = false }: Gallery
 		<BlockSection heading={block.heading}>
 			{block.layout === "carousel" ? (
 				<div className="mx-auto max-w-4xl">
-					<ProjectGallery locale={locale} title={name} items={block.items} aboveFold={priority} />
+					<DesignGallery locale={locale} title={name} items={block.items} aboveFold={priority} />
 				</div>
 			) : (
 				<>

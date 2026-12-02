@@ -30,17 +30,17 @@ const cardTitles = (page: Page, region: string) =>
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
 
 const enLane = [
-	"[en] Halo project",
-	"[en] Standard project 7 (not translated)",
-	"[en] Standard project 2",
-	"[en] Standard project 1",
-	"[en] Standard project 3",
-	"[en] Standard project 4",
-	"[en] Standard project 5",
+	"[en] Halo design",
+	"[en] Standard design 7 (not translated)",
+	"[en] Standard design 2",
+	"[en] Standard design 1",
+	"[en] Standard design 3",
+	"[en] Standard design 4",
+	"[en] Standard design 5",
 ];
 
 test.describe("home page", () => {
-	test("shows the hero, the project lanes and other blocks, then the categories", async ({
+	test("shows the hero, the design lanes and other blocks, then the categories", async ({
 		page,
 	}) => {
 		const errors = collectErrors(page);
@@ -52,8 +52,8 @@ test.describe("home page", () => {
 			isMobile(page) ? enLane.slice(0, 4) : enLane,
 		);
 		await expect(cardTitles(page, "[en] New designs")).toHaveText([
-			"[en] Standard project 6",
-			"[en] Standard project 5",
+			"[en] Standard design 6",
+			"[en] Standard design 5",
 		]);
 		await expect(page.getByRole("heading", { name: "[en] Heading" })).toBeVisible();
 		await expect(cardTitles(page, "Browse by category")).toHaveText([
@@ -69,7 +69,7 @@ test.describe("home page", () => {
 	test("each locale has its own lanes; untranslated categories are left out", async ({ page }) => {
 		await page.goto("/cs");
 		await expect(page.getByRole("heading", { name: "[cs] Featured designs" })).toBeVisible();
-		await expect(cardTitles(page, "[cs] Featured designs").first()).toHaveText("[cs] Halo project");
+		await expect(cardTitles(page, "[cs] Featured designs").first()).toHaveText("[cs] Halo design");
 		await expect(cardTitles(page, "Procházet podle kategorií")).toHaveText([
 			"[cs] Category D with a longer name",
 			"[cs] Category A",

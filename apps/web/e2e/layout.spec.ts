@@ -32,11 +32,11 @@ test.describe("paths without a locale", () => {
 	});
 
 	test("follow the lang cookie, then Accept-Language", async ({ request }) => {
-		const byCookie = await request.get("/design/standard-project-1", {
+		const byCookie = await request.get("/design/standard-design-1", {
 			maxRedirects: 0,
 			headers: { "Accept-Language": "en", Cookie: "lang=cs" },
 		});
-		expect(byCookie.headers().location).toBe("/cs/design/standard-project-1");
+		expect(byCookie.headers().location).toBe("/cs/design/standard-design-1");
 		const byHeader = await request.get("/privacy", {
 			maxRedirects: 0,
 			headers: { "Accept-Language": "cs-CZ,cs;q=0.9" },
@@ -297,7 +297,7 @@ test("the header highlights the top-level category for every page below it", asy
 		"/en/category/category-a",
 		"/en/category/category-a1",
 		"/en/category/category-a2a",
-		"/en/design/standard-project-1",
+		"/en/design/standard-design-1",
 	]) {
 		await page.goto(path);
 		await expect(topLevel()).toHaveCSS("text-decoration-line", "underline");

@@ -1,14 +1,14 @@
 /**
  * Integration check for src/locale-sync.ts against the local dev database (needs seeded data):
- * changes a project's relations in "en" only and asserts the "cs" draft follows. Restores the
+ * changes a design's relations in "en" only and asserts the "cs" draft follows. Restores the
  * original values afterwards. Exits non-zero on failure.
  *
  * Usage: pnpm --filter @gerhat/cms check:locale-sync
  */
 const { compileStrapi, createStrapi } = require("@strapi/strapi");
 
-const UID = "api::project.project";
-const SLUG = "standard-project-4";
+const UID = "api::design.design";
+const SLUG = "standard-design-4";
 
 const slugs = (value) =>
 	(Array.isArray(value) ? value : value ? [value] : []).map((e) => e.slug).sort();
@@ -25,13 +25,13 @@ async function main() {
 	};
 	let failed = false;
 	try {
-		const [project] = await docs.findMany({ locale: "en", filters: { slug: SLUG }, populate });
-		if (!project) throw new Error(`Seeded project "${SLUG}" not found; run the seed first`);
-		const { documentId } = project;
+		const [design] = await docs.findMany({ locale: "en", filters: { slug: SLUG }, populate });
+		if (!design) throw new Error(`Seeded design "${SLUG}" not found; run the seed first`);
+		const { documentId } = design;
 		const original = {
-			categories: { set: project.categories.map((c) => c.documentId) },
-			primaryCategory: { set: project.primaryCategory ? [project.primaryCategory.documentId] : [] },
-			tags: { set: project.tags.map((t) => t.documentId) },
+			categories: { set: design.categories.map((c) => c.documentId) },
+			primaryCategory: { set: design.primaryCategory ? [design.primaryCategory.documentId] : [] },
+			tags: { set: design.tags.map((t) => t.documentId) },
 		};
 
 		const categories = await app

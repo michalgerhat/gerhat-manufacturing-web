@@ -38,7 +38,7 @@
     "blocks": {
       "type": "dynamiczone",
       "components": [
-        "blocks.project-lane",
+        "blocks.design-lane",
         "blocks.hero",
         "blocks.rich-text",
         "blocks.media-text",
