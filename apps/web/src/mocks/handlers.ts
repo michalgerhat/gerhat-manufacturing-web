@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, type Locale } from "@gerhat/cms-types";
 import { HttpResponse, http } from "msw";
-import { about, categories, global, home, projects, tags } from "./fixtures.ts";
+import { about, categories, designs, global, home, tags } from "./fixtures.ts";
 
 /** Token the mock Strapi accepts; any other request gets 401 like the real Public role. */
 export const MOCK_TOKEN = "mock-read-only-token";
@@ -65,8 +65,8 @@ const single = (path: string, fixture: (locale: Locale) => unknown) =>
 export const handlers = [
 	collection("categories", categories),
 	document("categories", categories),
-	collection("projects", projects),
-	document("projects", projects),
+	collection("designs", designs),
+	document("designs", designs),
 	collection("tags", tags),
 	single("global", global),
 	single("home", home),

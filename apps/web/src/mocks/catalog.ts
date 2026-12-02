@@ -1,16 +1,16 @@
 import type { Locale } from "@gerhat/cms-types";
 import { imageData } from "#/lib/media";
-import type { ProjectCardData } from "#/server/catalog";
-import { projects } from "./fixtures";
+import type { DesignCardData } from "#/server/catalog";
+import { designs } from "./fixtures";
 
-/** Project cards built from the fixtures, for stories. */
-export function projectCardsFixture(locale: Locale, count?: number): ProjectCardData[] {
-	return projects(locale)
+/** Design cards built from the fixtures, for stories. */
+export function designCardsFixture(locale: Locale, count?: number): DesignCardData[] {
+	return designs(locale)
 		.slice(0, count)
-		.map((project) => ({
-			slug: project.slug,
-			title: project.title,
-			excerpt: project.excerpt,
-			image: project.cover ? imageData(project.cover, (url) => url) : null,
+		.map((design) => ({
+			slug: design.slug,
+			title: design.title,
+			excerpt: design.excerpt,
+			image: design.cover ? imageData(design.cover, (url) => url) : null,
 		}));
 }

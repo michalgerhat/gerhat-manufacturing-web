@@ -35,10 +35,10 @@
         }
       }
     },
-    "projects": {
+    "designs": {
       "type": "relation",
       "relation": "manyToMany",
-      "target": "api::project.project",
+      "target": "api::design.design",
       "mappedBy": "tags",
       "pluginOptions": {
         "i18n": {

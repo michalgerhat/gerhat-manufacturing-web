@@ -4,11 +4,11 @@ import {
 	type CategoryNode,
 	childrenOf,
 	descendantIds,
+	designsIn,
 	pageWindow,
 	paginate,
 	parsePage,
 	parseSort,
-	projectsIn,
 	relatedTo,
 	sortListing,
 } from "./catalog";
@@ -81,16 +81,16 @@ describe("category tree", () => {
 	});
 });
 
-describe("projectsIn", () => {
+describe("designsIn", () => {
 	it("lists an item in a parent and a child category once", () => {
-		const projects = [
+		const designs = [
 			{ documentId: "p1", categoryIds: ["a1"] },
 			{ documentId: "p2", categoryIds: ["a1", "a2a"] },
 			{ documentId: "p3", categoryIds: ["b1"] },
 			{ documentId: "p2", categoryIds: ["a1", "a2a"] },
 			{ documentId: "p4", categoryIds: [] },
 		];
-		expect(projectsIn(projects, descendantIds(tree, "a")).map((p) => p.documentId)).toEqual([
+		expect(designsIn(designs, descendantIds(tree, "a")).map((p) => p.documentId)).toEqual([
 			"p1",
 			"p2",
 		]);

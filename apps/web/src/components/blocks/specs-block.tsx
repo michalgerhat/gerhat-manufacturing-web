@@ -1,4 +1,4 @@
-import { SpecList } from "#/components/project/spec-list";
+import { SpecList } from "#/components/design/spec-list";
 import type { Block } from "#/lib/blocks";
 import { BlockSection } from "./block-section";
 

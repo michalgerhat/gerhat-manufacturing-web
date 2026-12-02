@@ -10,7 +10,7 @@ const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
-/** Below `sm` a project lane is a column instead of a scrolling row. */
+/** Below `sm` a design lane is a column instead of a scrolling row. */
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
 
 const featuredLane = (page: Page) =>
@@ -210,8 +210,8 @@ test.describe("home page", () => {
 			.getByRole("article")
 			.nth(2)
 			.click({ position: { x: 20, y: 20 } });
-		await expect(page).toHaveURL(/\/en\/design\/standard-project-2$/);
-		await expect(h1(page)).toHaveText("[en] Standard project 2");
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-2$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
 	test("a lane scrolls sideways with the mouse wheel to a card that was out of view", async ({
@@ -231,8 +231,8 @@ test.describe("home page", () => {
 			.getByRole("article")
 			.last()
 			.click({ position: { x: 20, y: 20 } });
-		await expect(page).toHaveURL(/\/en\/design\/standard-project-5$/);
-		await expect(h1(page)).toHaveText("[en] Standard project 5");
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-5$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 5");
 	});
 
 	test("a lane's next and previous buttons page through it and wrap around", async ({ page }) => {
@@ -262,7 +262,7 @@ test.describe("home page", () => {
 			.getByRole("article")
 			.last()
 			.click({ position: { x: 20, y: 20 } });
-		await expect(page).toHaveURL(/\/en\/design\/standard-project-5$/);
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-5$/);
 	});
 
 	test("a lane shows a fade at each edge it can scroll towards", async ({ page }) => {
@@ -322,11 +322,11 @@ test.describe("home page", () => {
 		test.skip(isMobile(page), "desktop keyboard");
 		await page.goto("/en");
 		const lane = featuredLane(page);
-		const link = lane.getByRole("link", { name: "[en] Standard project 5" });
+		const link = lane.getByRole("link", { name: "[en] Standard design 5" });
 		await link.focus();
 		await expect.poll(() => cardInView(lane, -1)).toBe(true);
 		await page.keyboard.press("Enter");
-		await expect(page).toHaveURL(/\/en\/design\/standard-project-5$/);
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-5$/);
 	});
 
 	test("clicking a category card opens the category", async ({ page }) => {
@@ -407,8 +407,8 @@ test.describe("category page", () => {
 		// A point on the cover image, not the title: the title link's overlay covers the whole card,
 		// so the image itself never receives the click.
 		await card.click({ position: { x: 20, y: 20 } });
-		await expect(page).toHaveURL(/\/en\/design\/standard-project-3$/);
-		await expect(h1(page)).toHaveText("[en] Standard project 3");
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-3$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 3");
 	});
 });
 
@@ -417,7 +417,7 @@ test.describe("design page", () => {
 	const thumbnails = (page: Page) => page.getByRole("navigation", { name: "Choose an item" });
 
 	test("a breadcrumb link navigates to the category", async ({ page }) => {
-		await page.goto("/en/design/standard-project-3");
+		await page.goto("/en/design/standard-design-3");
 		await page
 			.getByRole("navigation", { name: "Breadcrumbs" })
 			.getByRole("link", { name: "[en] Category A2", exact: true })
@@ -427,20 +427,20 @@ test.describe("design page", () => {
 	});
 
 	test("a related design card navigates", async ({ page }) => {
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await page
 			.getByRole("region", { name: "Related designs" })
-			.getByRole("link", { name: "[en] Standard project 2" })
+			.getByRole("link", { name: "[en] Standard design 2" })
 			.click();
-		await expect(page).toHaveURL(/\/en\/design\/standard-project-2$/);
-		await expect(h1(page)).toHaveText("[en] Standard project 2");
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-2$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
 	test("a store link opens the store", async ({ page }) => {
 		await page.route("https://example.com/**", (route) =>
 			route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
 		);
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await page.getByRole("main").getByRole("link", { name: "Printables" }).click();
 		await expect(page).toHaveURL("https://example.com/printables/item");
 		await expect(page).toHaveTitle("Store");
@@ -448,8 +448,8 @@ test.describe("design page", () => {
 
 	test("next and previous buttons move the gallery and wrap around", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens swipe instead");
-		await page.goto("/en/design/standard-project-1");
-		await page.getByRole("region", { name: /Standard project 1/ }).hover();
+		await page.goto("/en/design/standard-design-1");
+		await page.getByRole("region", { name: /Standard design 1/ }).hover();
 		await page.getByRole("button", { name: "Next item" }).click();
 		await expect(status(page)).toHaveText("Image 2 of 4");
 		await expect(page.getByRole("group", { name: "2 of 4" }).first()).toBeInViewport();
@@ -465,9 +465,9 @@ test.describe("design page", () => {
 
 	test("the arrows fade out while the mouse rests and return when it moves", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens have no arrows");
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		const next = page.getByRole("button", { name: "Next item" });
-		const gallery = page.getByRole("region", { name: /Standard project 1/ });
+		const gallery = page.getByRole("region", { name: /Standard design 1/ });
 		await gallery.hover();
 		await expect(next).toHaveCSS("opacity", "1");
 		await expect(next).toHaveCSS("opacity", "0", { timeout: 5000 });
@@ -479,19 +479,19 @@ test.describe("design page", () => {
 
 	test("touch screens get no arrows", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await expect(page.getByRole("button", { name: "Next item" })).toBeHidden();
 	});
 
 	test("a thumbnail shows its image", async ({ page }) => {
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await thumbnails(page).getByRole("button", { name: "Show image 3" }).click();
 		await expect(status(page)).toHaveText("Image 3 of 4");
 		await expect(page.getByRole("group", { name: "3 of 4" }).first()).toBeInViewport();
 	});
 
 	test("the gallery scrolls with the keyboard", async ({ page }) => {
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await page.getByRole("group", { name: "Gallery items", exact: true }).first().focus();
 		await page.keyboard.press("ArrowRight");
 		await expect(status(page)).toHaveText("Image 2 of 4");
@@ -499,7 +499,7 @@ test.describe("design page", () => {
 
 	test("the gallery swipes on touch screens", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await swipeLeft(page, page.getByRole("group", { name: "Gallery items", exact: true }).first());
 		await expect(status(page)).toHaveText("Image 2 of 4");
 	});
@@ -508,9 +508,9 @@ test.describe("design page", () => {
 		page,
 	}) => {
 		test.skip(isMobile(page), "touch screens swipe instead");
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await page.getByRole("button", { name: "Open image 1 full size" }).click();
-		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
+		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByText("1 / 4")).toBeVisible();
 		await dialog.getByRole("button", { name: "Next item" }).click();
@@ -532,9 +532,9 @@ test.describe("design page", () => {
 
 	test("the lightbox swipes and closes on touch screens", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await page.getByRole("button", { name: "Open image 1 full size" }).tap();
-		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
+		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
 		await expect(dialog.getByText("1 / 4")).toBeVisible();
 		await swipeLeft(page, dialog.getByRole("group", { name: "Gallery items", exact: true }));
 		await expect(dialog.getByText("2 / 4")).toBeVisible();
@@ -544,10 +544,10 @@ test.describe("design page", () => {
 	});
 
 	test("the lightbox opens, browses and closes with the keyboard", async ({ page }) => {
-		await page.goto("/en/design/standard-project-1");
+		await page.goto("/en/design/standard-design-1");
 		await page.getByRole("button", { name: "Open image 1 full size" }).focus();
 		await page.keyboard.press("Enter");
-		const dialog = page.getByRole("dialog", { name: "[en] Standard project 1" });
+		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
 		await page.keyboard.press("ArrowRight");
@@ -574,7 +574,7 @@ test.describe("halo design page", () => {
 
 	test("the hero's call to action opens its link", async ({ page }) => {
 		await fakeStore(page);
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		await page.getByRole("link", { name: "[en] Hero action" }).click();
 		await expect(page).toHaveURL("https://example.com/store/item");
 		await expect(page).toHaveTitle("Store");
@@ -582,7 +582,7 @@ test.describe("halo design page", () => {
 
 	test("a Store CTA button opens the store", async ({ page }) => {
 		await fakeStore(page);
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		await page
 			.getByRole("region", { name: "[en] Get it" })
 			.getByRole("link", { name: "Printables" })
@@ -593,7 +593,7 @@ test.describe("halo design page", () => {
 
 	test("clicking play loads the video player in place", async ({ page }) => {
 		await fakePlayer(page);
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		await page.getByRole("link", { name: "Play video: [en] Video" }).click();
 		const player = page.locator('iframe[title="[en] Video"]');
 		await expect(player).toHaveAttribute(
@@ -601,21 +601,21 @@ test.describe("halo design page", () => {
 			"https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0",
 		);
 		await expect(player).toBeFocused();
-		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
+		await expect(page).toHaveURL(/\/en\/design\/halo-design$/);
 		await expect(player.contentFrame().getByText("Player")).toBeVisible();
 	});
 
 	test("play works with the keyboard", async ({ page }) => {
 		await fakePlayer(page);
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		await page.getByRole("link", { name: "Play video: [en] Video" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.locator('iframe[title="[en] Video"]')).toBeFocused();
-		await expect(page).toHaveURL(/\/en\/design\/halo-project$/);
+		await expect(page).toHaveURL(/\/en\/design\/halo-design$/);
 	});
 
 	test("a media + text image opens alone in the lightbox", async ({ page }) => {
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		const block = page.getByRole("region", { name: "[en] Media + text" });
 		await block.getByRole("button", { name: "Open image full size" }).click();
 		const dialog = page.getByRole("dialog", { name: "[en] Media + text" });
@@ -630,7 +630,7 @@ test.describe("halo design page", () => {
 
 	test("a gallery tile opens the lightbox there, which browses the gallery", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens swipe instead");
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
 		await gallery.getByRole("button", { name: "Open image 2 full size" }).click();
 		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
@@ -645,7 +645,7 @@ test.describe("halo design page", () => {
 	});
 
 	test("a gallery tile opens and browses the lightbox with the keyboard", async ({ page }) => {
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
 		await gallery.getByRole("button", { name: "Open image 1 full size" }).focus();
 		await page.keyboard.press("Enter");
@@ -660,7 +660,7 @@ test.describe("halo design page", () => {
 
 	test("a gallery tile opens the lightbox with a tap", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
-		await page.goto("/en/design/halo-project");
+		await page.goto("/en/design/halo-design");
 		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
 		await gallery.getByRole("button", { name: "Open image 3 full size" }).tap();
 		const dialog = page.getByRole("dialog", { name: "[en] Gallery" });
@@ -676,7 +676,7 @@ test.describe("halo design page", () => {
 			await page.route("https://www.youtube.com/**", (route) =>
 				route.fulfill({ contentType: "text/html", body: "<title>YouTube</title>" }),
 			);
-			await page.goto("/en/design/halo-project");
+			await page.goto("/en/design/halo-design");
 			await page.getByRole("link", { name: "Play video: [en] Video" }).click();
 			await expect(page).toHaveURL("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
 			await expect(page).toHaveTitle("YouTube");

@@ -1,14 +1,23 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { ProjectDetail } from "#/components/project/project-detail";
+import { BlockRenderer } from "#/components/blocks/block-renderer";
+import { Breadcrumbs } from "#/components/catalog/breadcrumbs";
+import { DesignGrid } from "#/components/catalog/design-grid";
+import { DesignGallery } from "#/components/design/design-gallery";
+import { SpecList } from "#/components/design/spec-list";
+import { StoreLinks } from "#/components/design/store-links";
+import { TagList } from "#/components/design/tag-list";
+import { Markdown } from "#/components/ui/markdown";
 import type { Locale } from "#/lib/i18n";
-import { getProjectPage } from "#/server/project";
+import { paths } from "#/lib/paths";
+import { m } from "#/paraglide/messages";
+import { type DesignPageData, getDesignPage } from "#/server/design";
 
 /**
- * A design's page. Halo projects show their CMS blocks where standard ones have the description.
+ * A design's page. Halo designs show their CMS blocks where standard ones have the description.
  */
 export const Route = createFileRoute("/$locale/design/$slug")({
 	loader: async ({ params }) => {
-		const data = await getProjectPage({ data: { locale: params.locale, slug: params.slug } });
+		const data = await getDesignPage({ data: { locale: params.locale, slug: params.slug } });
 		if (!data) throw notFound();
 		return data;
 	},
@@ -25,10 +34,115 @@ export const Route = createFileRoute("/$locale/design/$slug")({
 			],
 		};
 	},
-	component: ProjectPage,
+	component: DesignPage,
 });
 
-function ProjectPage() {
+interface DesignProps {
+	locale: Locale;
+	design: DesignPageData;
+}
+
+/**
+ * Gallery beside the title, store links, specs and tags; then the content and related designs.
+ * The content is the Markdown description for a standard design, and the owner's CMS blocks for a
+ * halo design (`design.blocks`). On narrow screens everything stacks, with the title above the
+ * gallery.
+ */
+function DesignPage() {
 	const locale = Route.useParams().locale as Locale;
-	return <ProjectDetail locale={locale} project={Route.useLoaderData()} />;
+	const design = Route.useLoaderData();
+	return (
+		<div className="page-container py-8 sm:py-10">
+			<DesignBreadcrumbs locale={locale} design={design} />
+
+			<article className="mt-4">
+				<div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+					<header className="lg:col-start-2">
+						<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{design.title}</h1>
+						{design.excerpt && (
+							<p className="mt-4 text-lg text-pretty text-ink-muted">{design.excerpt}</p>
+						)}
+					</header>
+
+					<div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+						<DesignGallery locale={locale} title={design.title} items={design.gallery} />
+					</div>
+
+					<div className="flex flex-col gap-8 lg:col-start-2">
+						{design.storeLinks.length > 0 && (
+							<section aria-labelledby="design-get">
+								<h2 id="design-get" className="mb-3 text-sm font-semibold text-ink-muted">
+									{m.design_get({}, { locale })}
+								</h2>
+								<StoreLinks locale={locale} links={design.storeLinks} />
+							</section>
+						)}
+						{design.specs.length > 0 && (
+							<section aria-labelledby="design-specs">
+								<h2 id="design-specs" className="mb-3 text-sm font-semibold text-ink-muted">
+									{m.design_specs({}, { locale })}
+								</h2>
+								<SpecList specs={design.specs} />
+							</section>
+						)}
+						{design.tags.length > 0 && (
+							<section aria-labelledby="design-tags">
+								<h2 id="design-tags" className="mb-3 text-sm font-semibold text-ink-muted">
+									{m.design_tags({}, { locale })}
+								</h2>
+								<TagList tags={design.tags} />
+							</section>
+						)}
+					</div>
+				</div>
+
+				{design.blocks.length > 0 ? (
+					<div className="mt-14 sm:mt-16">
+						<BlockRenderer locale={locale} blocks={design.blocks} title={design.title} />
+					</div>
+				) : (
+					design.description && (
+						<section aria-labelledby="design-description" className="mt-14">
+							<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
+								{m.design_description({}, { locale })}
+							</h2>
+							<Markdown className="mt-4" headingLevel={2}>
+								{design.description}
+							</Markdown>
+						</section>
+					)
+				)}
+			</article>
+
+			<RelatedDesigns locale={locale} design={design} />
+		</div>
+	);
+}
+
+/** Home, the primary category and its ancestors, then the design itself. */
+function DesignBreadcrumbs({ locale, design }: DesignProps) {
+	const trail = [
+		{ name: m.breadcrumbs_home({}, { locale }), href: paths.home(locale) },
+		...design.categories.map((category) => ({
+			name: category.name,
+			href: paths.category(locale, category.slug),
+		})),
+		{ name: design.title, href: paths.design(locale, design.slug) },
+	];
+	return <Breadcrumbs locale={locale} items={trail} />;
+}
+
+/** Cards of related designs below the design, when there are any. */
+function RelatedDesigns({ locale, design }: DesignProps) {
+	if (design.related.length === 0) return null;
+	return (
+		<section aria-labelledby="design-related" className="mt-16 border-t border-line pt-10">
+			<h2 id="design-related" className="text-2xl font-semibold tracking-tight">
+				{m.design_related({}, { locale })}
+			</h2>
+			<div className="mt-6">
+				<DesignGrid locale={locale} designs={design.related} headingLevel={3} aboveFold={false} />
+			</div>
+		</section>
+	);
 }

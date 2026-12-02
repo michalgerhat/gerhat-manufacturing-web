@@ -45,11 +45,11 @@ async function main() {
 	const app = await createStrapi(await compileStrapi()).load();
 	app.log.level = "error";
 	try {
-		const existing = await app.documents("api::project.project").count({});
+		const existing = await app.documents("api::design.design").count({});
 		if (BULK) {
 			await seedBulk(app, await placeholderImageId(app, "cover", 1200, 900));
 		} else if (existing > 0 && !FORCE) {
-			console.log(`Catalog already has ${existing} project(s); skipping. Use --force to reseed.`);
+			console.log(`Catalog already has ${existing} design(s); skipping. Use --force to reseed.`);
 		} else {
 			if (FORCE) await wipe(app);
 			await seed(app);
@@ -62,7 +62,7 @@ async function main() {
 
 async function wipe(app) {
 	for (const uid of [
-		"api::project.project",
+		"api::design.design",
 		"api::category.category",
 		"api::tag.tag",
 		"api::home.home",
@@ -133,7 +133,7 @@ async function seedBulk(app, cover) {
 	for (let n = 1; n <= BULK_ITEMS; n++) {
 		await createLocalized(
 			app,
-			"api::project.project",
+			"api::design.design",
 			{
 				kind: "standard",
 				slug: `item-${n}`,
@@ -214,7 +214,7 @@ async function seed(app) {
 		{ label: t(locale, "Print time"), value: "4 h" },
 	];
 
-	// Standard projects: varied sortIndex (incl. empty), one item in two branches of the tree.
+	// Standard designs: varied sortIndex (incl. empty), one item in two branches of the tree.
 	const standard = [
 		{ n: 1, cats: [cat.A1], primary: cat.A1, sortIndex: 2, tags: [tag["1"]] },
 		{ n: 2, cats: [cat.A1, cat.B1], primary: cat.A1, sortIndex: 1, tags: [tag["1"], tag["2"]] },
@@ -223,15 +223,15 @@ async function seed(app) {
 		{ n: 5, cats: [cat.B1], primary: cat.B1, sortIndex: 5, tags: [tag["2"]] },
 		{ n: 6, cats: [cat.B], primary: cat.B, sortIndex: 10, tags: [] },
 	];
-	const projects = [];
+	const designs = [];
 	for (const p of standard) {
-		projects.push(
+		designs.push(
 			await createLocalized(
 				app,
-				"api::project.project",
+				"api::design.design",
 				{
 					kind: "standard",
-					slug: `standard-project-${p.n}`,
+					slug: `standard-design-${p.n}`,
 					cover: img.cover,
 					gallery: [img.wide, img.square, img.tall],
 					categories: p.cats,
@@ -241,7 +241,7 @@ async function seed(app) {
 					storeLinks,
 				},
 				(locale) => ({
-					title: t(locale, `Standard project ${p.n}`),
+					title: t(locale, `Standard design ${p.n}`),
 					excerpt: t(locale, "Placeholder excerpt."),
 					description: markdown(locale),
 					specs: specs(locale),
@@ -250,7 +250,7 @@ async function seed(app) {
 		);
 	}
 
-	// One halo project that uses every block type.
+	// One halo design that uses every block type.
 	const blocks = (locale) => [
 		{
 			__component: "blocks.hero",
@@ -305,13 +305,13 @@ async function seed(app) {
 		},
 		{ __component: "blocks.store-cta", heading: t(locale, "Get it"), text: t(locale, "CTA text.") },
 	];
-	projects.push(
+	designs.push(
 		await createLocalized(
 			app,
-			"api::project.project",
+			"api::design.design",
 			{
 				kind: "halo",
-				slug: "halo-project",
+				slug: "halo-design",
 				cover: img.wide,
 				gallery: [img.wide, img.square],
 				categories: [cat.A, cat.B1],
@@ -321,7 +321,7 @@ async function seed(app) {
 				storeLinks,
 			},
 			(locale) => ({
-				title: t(locale, "Halo project"),
+				title: t(locale, "Halo design"),
 				excerpt: t(locale, "Placeholder excerpt."),
 				description: markdown(locale),
 				specs: specs(locale),
@@ -350,17 +350,17 @@ async function seed(app) {
 				text: t(locale, "Home hero text."),
 				media: img.wide,
 			},
-			// Project lanes are localized with the blocks: each locale picks its own designs.
+			// Design lanes are localized with the blocks: each locale picks its own designs.
 			blocks: [
 				{
-					__component: "blocks.project-lane",
+					__component: "blocks.design-lane",
 					heading: t(locale, "Featured designs"),
-					projects: [projects.at(-1), ...projects.slice(0, 5)],
+					designs: [designs.at(-1), ...designs.slice(0, 5)],
 				},
 				{
-					__component: "blocks.project-lane",
+					__component: "blocks.design-lane",
 					heading: t(locale, "New designs"),
-					projects: projects.slice(3, 6),
+					designs: designs.slice(3, 6),
 				},
 				{ __component: "blocks.rich-text", body: markdown(locale) },
 			],
@@ -374,7 +374,7 @@ async function seed(app) {
 	await seedBulk(app, img.cover);
 
 	console.log(
-		`Seeded ${Object.keys(cat).length} categories, ${Object.keys(tag).length} tags, ${projects.length} projects, global, home and about in ${LOCALES.join(" + ")}.`,
+		`Seeded ${Object.keys(cat).length} categories, ${Object.keys(tag).length} tags, ${designs.length} designs, global, home and about in ${LOCALES.join(" + ")}.`,
 	);
 }
 

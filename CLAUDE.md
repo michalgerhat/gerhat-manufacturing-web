@@ -26,7 +26,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 ## CMS rules
 
 - Every content type is localized (en default, cs). `slug` and structural fields are non-localized and shared by all locales.
-- Strapi syncs non-localized scalars/components across locales itself, but **not relations**. `apps/cms/src/locale-sync.ts` copies shared relations to the other locales' drafts. **The web app must read relations (categories, tags, parent, featured categories) from the default-locale (en) published version** and only localized fields from the requested locale. Exception: relations inside localized dynamic-zone blocks (Home's project lanes) are localized with the block and read from the requested locale.
+- Strapi syncs non-localized scalars/components across locales itself, but **not relations**. `apps/cms/src/locale-sync.ts` copies shared relations to the other locales' drafts. **The web app must read relations (categories, tags, parent, featured categories) from the default-locale (en) published version** and only localized fields from the requested locale. Exception: relations inside localized dynamic-zone blocks (Home's design lanes) are localized with the block and read from the requested locale.
 - After changing a schema: restart Strapi, run `pnpm cms:types`, commit the schema, Strapi's `types/generated` and `packages/cms-types/src/cms.gen.ts` together.
 - Renaming or deleting a field drops its data on deploy. Call it out in the PR.
 - The web app reads Strapi with a read-only API token, server-side only. The Public role has no permissions.

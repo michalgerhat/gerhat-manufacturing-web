@@ -19,20 +19,20 @@ afterEach(() => {
 afterAll(() => server.close());
 
 const slugs = (data: Awaited<ReturnType<typeof loadCategoryPage>>) =>
-	data?.projects.map((project) => project.slug);
+	data?.designs.map((design) => design.slug);
 
 describe("loadCategoryPage", () => {
 	it("lists items from the category and all its descendants once, in default order", async () => {
 		const data = await loadCategoryPage({ locale: "en", slug: "category-a" });
 		expect(data?.category).toEqual({ slug: "category-a", name: "[en] Category A" });
-		// proj-2 is in A1 and B1, the halo project in A and B1: each appears once.
+		// proj-2 is in A1 and B1, the halo design in A and B1: each appears once.
 		expect(slugs(data)).toEqual([
-			"halo-project",
-			"standard-project-2",
-			"standard-project-1",
-			"standard-project-3",
-			"standard-project-4",
-			"standard-project-7",
+			"halo-design",
+			"standard-design-2",
+			"standard-design-1",
+			"standard-design-3",
+			"standard-design-4",
+			"standard-design-7",
 		]);
 		expect(data?.total).toBe(6);
 		expect(data?.subcategories).toEqual([
@@ -45,11 +45,11 @@ describe("loadCategoryPage", () => {
 
 	it("leaves out items without a translation in the locale", async () => {
 		const data = await loadCategoryPage({ locale: "cs", slug: "category-a1" });
-		expect(slugs(data)).toEqual(["standard-project-2", "standard-project-1"]);
-		expect(data?.projects[0]).toMatchObject({
-			title: "[cs] Standard project 2",
+		expect(slugs(data)).toEqual(["standard-design-2", "standard-design-1"]);
+		expect(data?.designs[0]).toMatchObject({
+			title: "[cs] Standard design 2",
 			excerpt: "[cs] Placeholder excerpt.",
-			image: { alt: "Placeholder standard-project-2", width: 1200, height: 900 },
+			image: { alt: "Placeholder standard-design-2", width: 1200, height: 900 },
 		});
 	});
 
@@ -69,7 +69,7 @@ describe("loadCategoryPage", () => {
 	it("paginates 24 per page", async () => {
 		const first = await loadCategoryPage({ locale: "en", slug: "category-d", sort: "name-asc" });
 		expect(first).toMatchObject({ page: 1, pageCount: 2, total: 30 });
-		expect(first?.projects).toHaveLength(24);
+		expect(first?.designs).toHaveLength(24);
 		expect(slugs(first)?.slice(0, 3)).toEqual(["item-1", "item-2", "item-3"]);
 		const second = await loadCategoryPage({
 			locale: "en",
@@ -90,7 +90,7 @@ describe("loadCategoryPage", () => {
 	it("clamps a page past the end to the last page", async () => {
 		const data = await loadCategoryPage({ locale: "en", slug: "category-d", page: 9 });
 		expect(data).toMatchObject({ page: 2, pageCount: 2 });
-		expect(data?.projects).toHaveLength(6);
+		expect(data?.designs).toHaveLength(6);
 	});
 
 	it("returns the category's localized description, or null without one", async () => {

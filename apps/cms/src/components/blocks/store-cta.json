@@ -3,7 +3,7 @@
   "info": {
     "displayName": "Store CTA",
     "icon": "shoppingCart",
-    "description": "Store buttons. Leave links empty on a project page to use the project's own store links."
+    "description": "Store buttons. Leave links empty on a design page to use the design's own store links."
   },
   "attributes": {
     "heading": {

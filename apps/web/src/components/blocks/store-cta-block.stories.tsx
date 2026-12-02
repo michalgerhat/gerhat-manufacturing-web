@@ -11,7 +11,7 @@ const meta = preview.meta({
 	args: { locale: "en", block },
 });
 
-/** Without links of its own, the block shows the project's store links. */
+/** Without links of its own, the block shows the design's store links. */
 export const Default = meta.story({
 	play: async ({ canvasElement }) => {
 		const region = within(canvasElement).getByRole("region", { name: "[en] Get it" });

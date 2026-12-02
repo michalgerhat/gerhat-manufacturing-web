@@ -8,7 +8,7 @@ const block = blockFixture("gallery");
 const meta = preview.meta({
 	title: "Blocks/Gallery",
 	component: GalleryBlock,
-	args: { locale: "en", block, title: "[en] Halo project" },
+	args: { locale: "en", block, title: "[en] Halo design" },
 });
 
 export const Grid = meta.story({

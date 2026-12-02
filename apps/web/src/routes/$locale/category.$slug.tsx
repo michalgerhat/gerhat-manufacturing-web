@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { Breadcrumbs } from "#/components/catalog/breadcrumbs";
+import { DesignGrid } from "#/components/catalog/design-grid";
 import { Pagination } from "#/components/catalog/pagination";
-import { ProjectGrid } from "#/components/catalog/project-grid";
 import { SortControl } from "#/components/catalog/sort-control";
 import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
 import { Markdown } from "#/components/ui/markdown";
@@ -94,9 +94,9 @@ function CategoryPage() {
 				)}
 			</div>
 
-			{data.projects.length > 0 ? (
+			{data.designs.length > 0 ? (
 				<div className="mt-6">
-					<ProjectGrid locale={locale} projects={data.projects} />
+					<DesignGrid locale={locale} designs={data.designs} />
 				</div>
 			) : (
 				<p className="mt-10 text-ink-muted">{m.category_empty({}, { locale })}</p>

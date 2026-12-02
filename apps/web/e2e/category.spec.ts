@@ -35,14 +35,14 @@ for (const locale of ["en", "cs"] as const) {
 			await expect(
 				page.getByRole("link", { name: `[${locale}] Category A2a`, exact: true }).last(),
 			).toHaveAttribute("href", `/${locale}/category/category-a2a`);
-			// A2 holds project 4 directly and project 3 through A2a; default order puts 3 first.
+			// A2 holds design 4 directly and design 3 through A2a; default order puts 3 first.
 			expect(await cardTitles(page)).toEqual([
-				`[${locale}] Standard project 3`,
-				`[${locale}] Standard project 4`,
+				`[${locale}] Standard design 3`,
+				`[${locale}] Standard design 4`,
 			]);
 			await expect(
-				page.getByRole("link", { name: `[${locale}] Standard project 3` }),
-			).toHaveAttribute("href", `/${locale}/design/standard-project-3`);
+				page.getByRole("link", { name: `[${locale}] Standard design 3` }),
+			).toHaveAttribute("href", `/${locale}/design/standard-design-3`);
 
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -65,12 +65,12 @@ test("a parent category lists its descendants' items once", async ({ page }) => 
 	await page.goto("/en/category/category-a");
 	await expect(page.getByText("6 designs")).toBeVisible();
 	expect(await cardTitles(page)).toEqual([
-		"[en] Halo project",
-		"[en] Standard project 2",
-		"[en] Standard project 1",
-		"[en] Standard project 3",
-		"[en] Standard project 4",
-		"[en] Standard project 7 (not translated)",
+		"[en] Halo design",
+		"[en] Standard design 2",
+		"[en] Standard design 1",
+		"[en] Standard design 3",
+		"[en] Standard design 4",
+		"[en] Standard design 7 (not translated)",
 	]);
 });
 

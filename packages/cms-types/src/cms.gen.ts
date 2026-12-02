@@ -3,6 +3,13 @@
 
 import type { DocumentMeta, DynamicZoneItem, Media } from "./base.ts";
 
+/** Design lane · A titled row of hand-picked designs. Add as many as you like. · Source: components/blocks/design-lane.json */
+export interface BlocksDesignLane {
+	id: number;
+	heading: string;
+	designs?: Design[];
+}
+
 /** Feature grid · Source: components/blocks/feature-grid.json */
 export interface BlocksFeatureGrid {
 	id: number;
@@ -53,13 +60,6 @@ export interface BlocksMediaText {
 	mediaPosition: "left" | "right" | null;
 }
 
-/** Project lane · A titled row of hand-picked designs. Add as many as you like. · Source: components/blocks/project-lane.json */
-export interface BlocksProjectLane {
-	id: number;
-	heading: string;
-	projects?: Project[];
-}
-
 /** Rich text · Markdown · Source: components/blocks/rich-text.json */
 export interface BlocksRichText {
 	id: number;
@@ -88,7 +88,7 @@ export interface BlocksSteps {
 	items?: BlocksStep[];
 }
 
-/** Store CTA · Store buttons. Leave links empty on a project page to use the project's own store links. · Source: components/blocks/store-cta.json */
+/** Store CTA · Store buttons. Leave links empty on a design page to use the design's own store links. · Source: components/blocks/store-cta.json */
 export interface BlocksStoreCta {
 	id: number;
 	heading: string | null;
@@ -164,30 +164,12 @@ export interface Category extends DocumentMeta {
 	children?: Category[];
 	order: number | null;
 	showInMenu: boolean | null;
-	projects?: Project[];
+	designs?: Design[];
 	seo?: SharedSeo | null;
 }
 
-/** Global · Site-wide settings: name, contact, socials, default SEO · Source: api/global/content-types/global/schema.json */
-export interface Global extends DocumentMeta {
-	siteName: string;
-	tagline: string | null;
-	logo?: Media | null;
-	contact?: SharedContact | null;
-	socials?: SharedSocialLink[];
-	defaultSeo?: SharedSeo | null;
-}
-
-/** Home · Source: api/home/content-types/home/schema.json */
-export interface Home extends DocumentMeta {
-	hero?: BlocksHero | null;
-	featuredCategories?: Category[];
-	blocks?: (DynamicZoneItem<"blocks.project-lane", BlocksProjectLane> | DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
-	seo?: SharedSeo | null;
-}
-
-/** Project · A design in the catalog. Halo projects render the body blocks; standard projects use the fixed template. · Source: api/project/content-types/project/schema.json */
-export interface Project extends DocumentMeta {
+/** Design · A design in the catalog. Halo designs render the body blocks; standard designs use the fixed template. · Source: api/design/content-types/design/schema.json */
+export interface Design extends DocumentMeta {
 	kind: "standard" | "halo";
 	title: string;
 	slug: string;
@@ -205,28 +187,46 @@ export interface Project extends DocumentMeta {
 	seo?: SharedSeo | null;
 }
 
+/** Global · Site-wide settings: name, contact, socials, default SEO · Source: api/global/content-types/global/schema.json */
+export interface Global extends DocumentMeta {
+	siteName: string;
+	tagline: string | null;
+	logo?: Media | null;
+	contact?: SharedContact | null;
+	socials?: SharedSocialLink[];
+	defaultSeo?: SharedSeo | null;
+}
+
+/** Home · Source: api/home/content-types/home/schema.json */
+export interface Home extends DocumentMeta {
+	hero?: BlocksHero | null;
+	featuredCategories?: Category[];
+	blocks?: (DynamicZoneItem<"blocks.design-lane", BlocksDesignLane> | DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	seo?: SharedSeo | null;
+}
+
 /** Tag · Flat attributes such as material or no supports · Source: api/tag/content-types/tag/schema.json */
 export interface Tag extends DocumentMeta {
 	name: string;
 	slug: string;
-	projects?: Project[];
+	designs?: Design[];
 }
 
-/** REST endpoint path for each content type, e.g. `/api/projects` or `/api/home`. */
+/** REST endpoint path for each content type, e.g. `/api/designs` or `/api/home`. */
 export const endpoints = {
 	"about": "singleType",
 	"categories": "collectionType",
+	"designs": "collectionType",
 	"global": "singleType",
 	"home": "singleType",
-	"projects": "collectionType",
 	"tags": "collectionType",
 } as const;
 
 export interface ContentTypes {
 	"api::about.about": About;
 	"api::category.category": Category;
+	"api::design.design": Design;
 	"api::global.global": Global;
 	"api::home.home": Home;
-	"api::project.project": Project;
 	"api::tag.tag": Tag;
 }

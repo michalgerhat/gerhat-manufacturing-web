@@ -3,13 +3,13 @@ import { haloBody, placeholderMedia } from "#/mocks/fixtures";
 import { embedFor, isSafeHref, toBlocks } from "./blocks";
 
 const resolve = (url: string) => (url.startsWith("/") ? `https://cms.test${url}` : url);
-const project = [
+const design = [
 	{ platform: "own-store" as const, url: "https://example.com/store/item", label: null },
 ];
 
 describe("toBlocks", () => {
 	it("maps every block type of the halo fixture, in order", () => {
-		const blocks = toBlocks(haloBody("en"), { resolve, fallbackStoreLinks: project });
+		const blocks = toBlocks(haloBody("en"), { resolve, fallbackStoreLinks: design });
 		expect(blocks.map((block) => block.type)).toEqual([
 			"hero",
 			"rich-text",
@@ -86,13 +86,13 @@ describe("toBlocks", () => {
 		expect(hero).toMatchObject({ type: "hero", heading: "Hero", cta: null });
 	});
 
-	it("gives a Store CTA without links the project's store links", () => {
+	it("gives a Store CTA without links the design's store links", () => {
 		const cta = (links: { id: number; platform: "etsy"; url: string; label: null }[]) =>
 			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links }], {
 				resolve,
-				fallbackStoreLinks: project,
+				fallbackStoreLinks: design,
 			})[0];
-		expect(cta([])).toMatchObject({ links: project });
+		expect(cta([])).toMatchObject({ links: design });
 		expect(
 			cta([{ id: 1, platform: "etsy", url: "https://example.com/etsy", label: null }]),
 		).toMatchObject({

@@ -5,13 +5,13 @@ import { type ImageData, imageData } from "#/lib/media";
 import { cached } from "./cache.server";
 import {
 	loadCategoryNames,
-	loadProjectIndex,
-	loadProjectTexts,
+	loadDesignIndex,
+	loadDesignTexts,
 	toCard,
 	withTexts,
 } from "./catalog.server";
 import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
-import { blocksPopulate } from "./project.server";
+import { blocksPopulate } from "./design.server";
 
 const TTL_MS = 60_000;
 
@@ -33,7 +33,7 @@ const toSeo = (seo: Seo | null | undefined): PageSeo => ({
 function mapBlocks(
 	raw: Parameters<typeof toBlocks>[0],
 	source: string,
-	options: Pick<BlockOptions, "resolveProjects"> = {},
+	options: Pick<BlockOptions, "resolveDesigns"> = {},
 ): Block[] {
 	return toBlocks(raw, {
 		...options,
@@ -43,13 +43,13 @@ function mapBlocks(
 }
 
 /**
- * Home's blocks: every project block, plus project lanes with their designs' documentIds. A lane
+ * Home's blocks: every design block, plus design lanes with their designs' documentIds. A lane
  * is localized with the rest of the blocks, so each locale picks its own designs.
  */
 const homeBlocksPopulate = {
 	on: {
 		...blocksPopulate.on,
-		"blocks.project-lane": { populate: { projects: { fields: ["slug"] } } },
+		"blocks.design-lane": { populate: { designs: { fields: ["slug"] } } },
 	},
 };
 
@@ -89,7 +89,7 @@ export interface HomePageData {
 }
 
 /**
- * The home page: the localized hero, blocks (with project lanes) and SEO, and the featured
+ * The home page: the localized hero, blocks (with design lanes) and SEO, and the featured
  * categories from the default locale's relations. Without a published Home it is an empty page that still
  * renders (the route shows the site name).
  */
@@ -105,19 +105,17 @@ export function loadHomePage(locale: Locale): Promise<HomePageData> {
 					seo: { fields: ["metaTitle", "metaDescription"] },
 				},
 			}),
-			loadProjectIndex(),
-			loadProjectTexts(locale),
+			loadDesignIndex(),
+			loadDesignTexts(locale),
 			loadCategoryNames(locale),
 		]);
 
 		// Lane designs: published, translated to the locale, in the lane's order.
-		const listing = new Map(
-			withTexts(index, texts).map((project) => [project.documentId, project]),
-		);
-		const resolveProjects = (documentIds: string[]) =>
+		const listing = new Map(withTexts(index, texts).map((design) => [design.documentId, design]));
+		const resolveDesigns = (documentIds: string[]) =>
 			documentIds.flatMap((documentId) => {
-				const project = listing.get(documentId);
-				return project ? [toCard(project)] : [];
+				const design = listing.get(documentId);
+				return design ? [toCard(design)] : [];
 			});
 		const featuredCategories = (shared?.featuredCategories ?? []).flatMap((category) => {
 			const name = categoryNames.get(category.documentId);
@@ -138,7 +136,7 @@ export function loadHomePage(locale: Locale): Promise<HomePageData> {
 		return {
 			hero: hero?.type === "hero" ? hero : null,
 			featuredCategories,
-			blocks: mapBlocks(localized?.blocks, source, { resolveProjects }),
+			blocks: mapBlocks(localized?.blocks, source, { resolveDesigns }),
 			seo: toSeo(localized?.seo),
 		};
 	});
