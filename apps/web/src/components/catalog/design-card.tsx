@@ -41,10 +41,13 @@ export function DesignCard({
 			) : (
 				<div aria-hidden="true" className="aspect-square w-full bg-surface-muted" />
 			)}
-			<Heading className="pt-3 text-base font-semibold leading-snug">
+			{/* A fixed two-line box with the title centred in it (longer titles end in an ellipsis), so
+			    the excerpts of cards side by side start at the same height. Screen readers still get
+			    the whole title. */}
+			<Heading className="mt-3 flex h-[2lh] items-center justify-center text-base font-semibold leading-snug">
 				<a
 					href={paths.design(locale, design.slug)}
-					className="outline-none after:absolute after:inset-0 group-hover:text-accent-strong group-hover:underline group-hover:underline-offset-4"
+					className="line-clamp-2 outline-none after:absolute after:inset-0 group-hover:text-accent-strong group-hover:underline group-hover:underline-offset-4"
 				>
 					{design.title}
 				</a>
