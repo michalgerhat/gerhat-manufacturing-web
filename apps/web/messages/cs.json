@@ -73,7 +73,6 @@
 	"block_video_title": "Video",
 	"block_steps_step": "Krok {index}",
 	"lightbox_open": "Otevřít obrázek v plné velikosti",
-	"home_featured_designs": "Vybrané modely",
 	"home_featured_categories": "Procházet podle kategorií",
 	"about_link": "O mně",
 	"privacy_link": "Soukromí",
@@ -86,5 +85,7 @@
 	"privacy_videos_heading": "Videa",
 	"privacy_videos_text": "Některé stránky obsahují videa z YouTube nebo Vimea. Dokud nespustíte přehrávání, nic se z těchto služeb nenačítá. Video se pak přehraje v režimu rozšířeného soukromí YouTube (youtube-nocookie.com) nebo z Vimea s vypnutým sledováním a platí jejich vlastní zásady ochrany soukromí.",
 	"privacy_contact_heading": "Dotazy",
-	"privacy_contact_text": "Máte-li dotaz k ochraně soukromí na tomto webu, napište na:"
+	"privacy_contact_text": "Máte-li dotaz k ochraně soukromí na tomto webu, napište na:",
+	"lane_previous": "Předchozí modely",
+	"lane_next": "Další modely"
 }

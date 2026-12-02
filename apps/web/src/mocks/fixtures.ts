@@ -434,7 +434,6 @@ export function projects(locale: Locale): Project[] {
 						]
 					: [],
 				sortIndex: fixture.sortIndex,
-				featured: false,
 				body: fixture.kind === "halo" ? haloBody(locale) : [],
 			},
 		];
@@ -468,8 +467,9 @@ function inOrder<T extends { documentId: string }>(items: T[], documentIds: stri
 }
 
 /**
- * The Home single type. Relations are read from the default locale, so they include a project
- * and a category that have no Czech translation (left out on the Czech page).
+ * The Home single type. Featured categories are read from the default locale, so they include
+ * one without a Czech translation (left out on the Czech page). Project lanes are localized with
+ * the blocks: each locale's lanes hold that locale's designs, as Strapi's admin picks them.
  */
 export function home(locale: Locale): Home {
 	return {
@@ -482,14 +482,31 @@ export function home(locale: Locale): Home {
 			ctaLabel: t(locale, "Hero action"),
 			ctaUrl: `/${locale}/category/category-a`,
 		},
-		featuredProjects: inOrder(projects(DEFAULT_LOCALE), [
-			"proj-halo",
-			"proj-7",
-			"proj-2",
-			"proj-1",
-		]),
 		featuredCategories: inOrder(categories(DEFAULT_LOCALE), ["cat-d", "cat-b1", "cat-a", "cat-b"]),
-		blocks: [{ __component: "blocks.rich-text", id: 1, body: placeholderMarkdown(locale) }],
+		blocks: [
+			{
+				__component: "blocks.project-lane",
+				id: 1,
+				heading: t(locale, "Featured designs"),
+				// More than fit a row, and more than the four a phone shows.
+				projects: inOrder(projects(locale), [
+					"proj-halo",
+					"proj-7",
+					"proj-2",
+					"proj-1",
+					"proj-3",
+					"proj-4",
+					"proj-5",
+				]),
+			},
+			{
+				__component: "blocks.project-lane",
+				id: 2,
+				heading: t(locale, "New designs"),
+				projects: inOrder(projects(locale), ["proj-6", "proj-5"]),
+			},
+			{ __component: "blocks.rich-text", id: 3, body: placeholderMarkdown(locale) },
+		],
 		seo: null,
 	};
 }

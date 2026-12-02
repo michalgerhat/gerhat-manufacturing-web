@@ -30,28 +30,24 @@ const unpublishedIn = (path: string, locale: string) =>
 		return undefined;
 	});
 
+/** The lanes of a home page: heading and design slugs. */
+const lanes = (home: Awaited<ReturnType<typeof loadHomePage>>) =>
+	home.blocks.flatMap((block) =>
+		block.type === "project-lane"
+			? [{ heading: block.heading, slugs: block.projects.map((project) => project.slug) }]
+			: [],
+	);
+
 describe("loadHomePage", () => {
-	it("keeps the CMS order of featured items and leaves out untranslated ones", async () => {
+	it("keeps the CMS order of featured categories and leaves out untranslated ones", async () => {
 		const en = await loadHomePage("en");
-		expect(en.featuredProjects.map((project) => project.slug)).toEqual([
-			"halo-project",
-			"standard-project-7",
-			"standard-project-2",
-			"standard-project-1",
-		]);
 		expect(en.featuredCategories.map((category) => category.slug)).toEqual([
 			"category-d",
 			"category-b1",
 			"category-a",
 			"category-b",
 		]);
-
 		const cs = await loadHomePage("cs");
-		expect(cs.featuredProjects.map((project) => project.title)).toEqual([
-			"[cs] Halo project",
-			"[cs] Standard project 2",
-			"[cs] Standard project 1",
-		]);
 		expect(cs.featuredCategories.map((category) => category.name)).toEqual([
 			"[cs] Category D with a longer name",
 			"[cs] Category A",
@@ -59,11 +55,11 @@ describe("loadHomePage", () => {
 		]);
 	});
 
-	it("reads featured items from the default locale only", async () => {
+	it("reads featured categories from the default locale only", async () => {
 		const locales: (string | null)[] = [];
 		server.events.on("request:start", ({ request }) => {
 			const url = new URL(request.url);
-			if (url.pathname.endsWith("/api/home") && url.search.includes("featuredProjects")) {
+			if (url.pathname.endsWith("/api/home") && url.search.includes("featuredCategories")) {
 				locales.push(url.searchParams.get("locale"));
 			}
 		});
@@ -72,14 +68,83 @@ describe("loadHomePage", () => {
 		expect(locales).toEqual(["en"]);
 	});
 
-	it("maps the localized hero and blocks, with category covers", async () => {
+	it("maps each locale's project lanes in order, with titles and cards", async () => {
+		expect(lanes(await loadHomePage("en"))).toEqual([
+			{
+				heading: "[en] Featured designs",
+				slugs: [
+					"halo-project",
+					"standard-project-7",
+					"standard-project-2",
+					"standard-project-1",
+					"standard-project-3",
+					"standard-project-4",
+					"standard-project-5",
+				],
+			},
+			{ heading: "[en] New designs", slugs: ["standard-project-6", "standard-project-5"] },
+		]);
+		const cs = await loadHomePage("cs");
+		expect(lanes(cs).map((lane) => lane.heading)).toEqual([
+			"[cs] Featured designs",
+			"[cs] New designs",
+		]);
+		const [lane] = cs.blocks;
+		expect(lane?.type === "project-lane" && lane.projects[0]).toMatchObject({
+			title: "[cs] Halo project",
+			excerpt: "[cs] Placeholder excerpt.",
+		});
+	});
+
+	it("leaves out lane designs that aren't published in the locale, and empty lanes", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		server.use(
+			http.get("*/api/home", () =>
+				HttpResponse.json({
+					data: {
+						documentId: "home",
+						blocks: [
+							{
+								__component: "blocks.project-lane",
+								id: 1,
+								heading: "Lane",
+								projects: [
+									{ documentId: "gone" },
+									{ documentId: "proj-2" },
+									{ documentId: "proj-7" },
+								],
+							},
+							{
+								__component: "blocks.project-lane",
+								id: 2,
+								heading: "Empty",
+								projects: [{ documentId: "gone" }],
+							},
+						],
+					},
+				}),
+			),
+		);
+		expect(lanes(await loadHomePage("cs"))).toEqual([
+			{ heading: "Lane", slugs: ["standard-project-2"] },
+		]);
+		expect(console.warn).toHaveBeenCalledWith(
+			"Home (cs): skipped blocks.project-lane: no published designs",
+		);
+	});
+
+	it("maps the localized hero, the other blocks and the category covers", async () => {
 		const cs = await loadHomePage("cs");
 		expect(cs.hero).toMatchObject({
 			type: "hero",
 			heading: "[cs] Home hero heading",
 			cta: { label: "[cs] Hero action", url: "/cs/category/category-a" },
 		});
-		expect(cs.blocks.map((block) => block.type)).toEqual(["rich-text"]);
+		expect(cs.blocks.map((block) => block.type)).toEqual([
+			"project-lane",
+			"project-lane",
+			"rich-text",
+		]);
 		expect(cs.featuredCategories.find((c) => c.slug === "category-a")?.image).not.toBeNull();
 		expect(cs.featuredCategories.find((c) => c.slug === "category-b")?.image).toBeNull();
 	});
@@ -88,7 +153,6 @@ describe("loadHomePage", () => {
 		server.use(http.get("*/api/home", notFound));
 		expect(await loadHomePage("en")).toEqual({
 			hero: null,
-			featuredProjects: [],
 			featuredCategories: [],
 			blocks: [],
 			seo: { metaTitle: null, metaDescription: null },

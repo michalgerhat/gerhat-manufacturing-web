@@ -14,7 +14,7 @@ import type { Core, UID } from "@strapi/strapi";
 export const SHARED_RELATIONS: Partial<Record<UID.ContentType, readonly string[]>> = {
 	"api::project.project": ["categories", "primaryCategory", "tags"],
 	"api::category.category": ["parent"],
-	"api::home.home": ["featuredProjects", "featuredCategories"],
+	"api::home.home": ["featuredCategories"],
 };
 
 type RelationValue = { documentId: string } | { documentId: string }[] | null | undefined;

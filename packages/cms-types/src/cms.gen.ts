@@ -53,6 +53,13 @@ export interface BlocksMediaText {
 	mediaPosition: "left" | "right" | null;
 }
 
+/** Project lane · A titled row of hand-picked designs. Add as many as you like. · Source: components/blocks/project-lane.json */
+export interface BlocksProjectLane {
+	id: number;
+	heading: string;
+	projects?: Project[];
+}
+
 /** Rich text · Markdown · Source: components/blocks/rich-text.json */
 export interface BlocksRichText {
 	id: number;
@@ -174,9 +181,8 @@ export interface Global extends DocumentMeta {
 /** Home · Source: api/home/content-types/home/schema.json */
 export interface Home extends DocumentMeta {
 	hero?: BlocksHero | null;
-	featuredProjects?: Project[];
 	featuredCategories?: Category[];
-	blocks?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	blocks?: (DynamicZoneItem<"blocks.project-lane", BlocksProjectLane> | DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
 	seo?: SharedSeo | null;
 }
 
@@ -195,7 +201,6 @@ export interface Project extends DocumentMeta {
 	tags?: Tag[];
 	storeLinks?: SharedStoreLink[];
 	specs?: SharedSpec[];
-	featured: boolean | null;
 	body?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
 	seo?: SharedSeo | null;
 }

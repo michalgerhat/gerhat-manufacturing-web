@@ -90,7 +90,8 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				languageHrefs={languageHrefs}
 				hasAbout={data.hasAbout}
 			/>
-			<main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+			{/* A size container: project lanes measure the page's width in `cqw` to reach its edges. */}
+			<main id="main" tabIndex={-1} className="@container flex-1 focus:outline-none">
 				{children}
 			</main>
 			<SiteFooter

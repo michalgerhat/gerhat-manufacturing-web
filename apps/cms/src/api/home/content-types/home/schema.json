@@ -25,16 +25,6 @@
         }
       }
     },
-    "featuredProjects": {
-      "type": "relation",
-      "relation": "oneToMany",
-      "target": "api::project.project",
-      "pluginOptions": {
-        "i18n": {
-          "localized": false
-        }
-      }
-    },
     "featuredCategories": {
       "type": "relation",
       "relation": "oneToMany",
@@ -48,6 +38,7 @@
     "blocks": {
       "type": "dynamiczone",
       "components": [
+        "blocks.project-lane",
         "blocks.hero",
         "blocks.rich-text",
         "blocks.media-text",

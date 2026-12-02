@@ -1,10 +1,14 @@
-import type { BlocksFeatureItem, Media, Project } from "@gerhat/cms-types";
+import type { BlocksFeatureItem, Home, Media } from "@gerhat/cms-types";
+import type { ProjectCardData } from "#/server/catalog";
 import { type GalleryItem, galleryItems, type ImageData, imageData, mediaItem } from "./media";
 import { isHttpUrl } from "./paths";
 import { type StoreLink, storeLinks } from "./store-links";
 
-/** A block of a dynamic zone as Strapi returns it (the same set on projects, Home and About). */
-export type CmsBlock = NonNullable<Project["body"]>[number];
+/**
+ * A block of a dynamic zone as Strapi returns it. Home's zone has every type (projects and About
+ * share all but the project lane).
+ */
+export type CmsBlock = NonNullable<Home["blocks"]>[number];
 
 export type FeatureIcon = NonNullable<BlocksFeatureItem["icon"]>;
 
@@ -65,6 +69,7 @@ export type Block = { key: string } & (
 	| { type: "store-cta"; heading: string | null; text: string | null; links: StoreLink[] }
 	| { type: "large-heading"; above: string | null; heading: string; below: string | null }
 	| { type: "steps"; heading: string | null; items: StepItem[] }
+	| { type: "project-lane"; heading: string; projects: ProjectCardData[] }
 );
 
 export interface BlockOptions {
@@ -72,6 +77,11 @@ export interface BlockOptions {
 	resolve: (url: string) => string;
 	/** Store buttons for a Store CTA block that has none of its own (the project's links). */
 	fallbackStoreLinks?: StoreLink[];
+	/**
+	 * Cards of the published designs with these documentIds that have a translation in the page's
+	 * locale, in the given order. Without it, project lanes are left out.
+	 */
+	resolveProjects?: (documentIds: string[]) => ProjectCardData[];
 	/** Called for every block left out, with the reason; the page renders without it. */
 	onSkip?: (component: string, reason: string) => void;
 }
@@ -150,7 +160,7 @@ export function embedFor(
  */
 export function toBlocks(
 	raw: readonly (CmsBlock | { __component: string; id?: number })[] | null | undefined,
-	{ resolve, fallbackStoreLinks = [], onSkip }: BlockOptions,
+	{ resolve, fallbackStoreLinks = [], resolveProjects, onSkip }: BlockOptions,
 ): Block[] {
 	const media = (file: Media | null | undefined) => (file ? mediaItem(file, resolve) : null);
 	const image = (file: Media | null | undefined) =>
@@ -282,6 +292,14 @@ export function toBlocks(
 				});
 				if (items.length === 0) return skip("no steps");
 				return [{ key, type: "steps", heading: text(block.heading), items }];
+			}
+			case "blocks.project-lane": {
+				const heading = text(block.heading);
+				if (!heading) return skip("no heading");
+				const projects =
+					resolveProjects?.((block.projects ?? []).map((project) => project.documentId)) ?? [];
+				if (projects.length === 0) return skip("no published designs");
+				return [{ key, type: "project-lane", heading, projects }];
 			}
 			default:
 				return skip("unknown block type");

@@ -18,7 +18,7 @@ export const Default = meta.story({
 		await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(
 			"[en] Home hero heading",
 		);
-		await expect(canvas.getByRole("heading", { name: "Featured designs" })).toBeVisible();
+		await expect(canvas.getByRole("heading", { name: "[en] Featured designs" })).toBeVisible();
 		await expect(canvas.getByRole("heading", { name: "Browse by category" })).toBeVisible();
 	},
 });

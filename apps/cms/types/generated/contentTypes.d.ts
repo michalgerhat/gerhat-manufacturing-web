@@ -721,6 +721,7 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
   attributes: {
     blocks: Schema.Attribute.DynamicZone<
       [
+        'blocks.project-lane',
         'blocks.hero',
         'blocks.rich-text',
         'blocks.media-text',
@@ -744,15 +745,6 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
     featuredCategories: Schema.Attribute.Relation<
       'oneToMany',
       'api::category.category'
-    > &
-      Schema.Attribute.SetPluginOptions<{
-        i18n: {
-          localized: false;
-        };
-      }>;
-    featuredProjects: Schema.Attribute.Relation<
-      'oneToMany',
-      'api::project.project'
     > &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
@@ -850,13 +842,6 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 300;
       }>;
-    featured: Schema.Attribute.Boolean &
-      Schema.Attribute.SetPluginOptions<{
-        i18n: {
-          localized: false;
-        };
-      }> &
-      Schema.Attribute.DefaultTo<false>;
     gallery: Schema.Attribute.Media<'images' | 'videos', true> &
       Schema.Attribute.SetPluginOptions<{
         i18n: {

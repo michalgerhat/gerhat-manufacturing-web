@@ -27,44 +27,75 @@ async function expectNoA11yViolations(page: Page) {
 const cardTitles = (page: Page, region: string) =>
 	page.getByRole("region", { name: region }).getByRole("heading", { level: 3 });
 
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
+
+const enLane = [
+	"[en] Halo project",
+	"[en] Standard project 7 (not translated)",
+	"[en] Standard project 2",
+	"[en] Standard project 1",
+	"[en] Standard project 3",
+	"[en] Standard project 4",
+	"[en] Standard project 5",
+];
+
 test.describe("home page", () => {
-	test("shows the hero, featured designs and categories in the CMS's order, then blocks", async ({
+	test("shows the hero, the project lanes and other blocks, then the categories", async ({
 		page,
 	}) => {
 		const errors = collectErrors(page);
 		await page.goto("/en");
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Home hero heading");
 		await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-		await expect(cardTitles(page, "Featured designs")).toHaveText([
-			"[en] Halo project",
-			"[en] Standard project 7 (not translated)",
-			"[en] Standard project 2",
-			"[en] Standard project 1",
+		// Phones show the first four designs of a lane.
+		await expect(cardTitles(page, "[en] Featured designs")).toHaveText(
+			isMobile(page) ? enLane.slice(0, 4) : enLane,
+		);
+		await expect(cardTitles(page, "[en] New designs")).toHaveText([
+			"[en] Standard project 6",
+			"[en] Standard project 5",
 		]);
+		await expect(page.getByRole("heading", { name: "[en] Heading" })).toBeVisible();
 		await expect(cardTitles(page, "Browse by category")).toHaveText([
 			"[en] Category D with a longer name",
 			"[en] Category B1 (not translated)",
 			"[en] Category A",
 			"[en] Category B",
 		]);
-		// The rich-text block after the featured sections.
-		await expect(page.getByRole("heading", { name: "[en] Heading" })).toBeVisible();
 		await expectNoHorizontalOverflow(page);
 		expect(errors).toEqual([]);
 	});
 
-	test("leaves out featured items without a Czech translation", async ({ page }) => {
+	test("each locale has its own lanes; untranslated categories are left out", async ({ page }) => {
 		await page.goto("/cs");
-		await expect(cardTitles(page, "Vybrané modely")).toHaveText([
-			"[cs] Halo project",
-			"[cs] Standard project 2",
-			"[cs] Standard project 1",
-		]);
+		await expect(page.getByRole("heading", { name: "[cs] Featured designs" })).toBeVisible();
+		await expect(cardTitles(page, "[cs] Featured designs").first()).toHaveText("[cs] Halo project");
 		await expect(cardTitles(page, "Procházet podle kategorií")).toHaveText([
 			"[cs] Category D with a longer name",
 			"[cs] Category A",
 			"[cs] Category B",
 		]);
+		await expectNoHorizontalOverflow(page);
+	});
+
+	test("a lane is one scrolling row from sm up, and a column of four on phones", async ({
+		page,
+	}) => {
+		await page.goto("/en");
+		const lane = page.getByRole("region", { name: "[en] Featured designs" }).getByRole("list");
+		const cards = lane.getByRole("article");
+		const tops = await cards.evaluateAll((elements) =>
+			elements.map((element) => Math.round(element.getBoundingClientRect().top)),
+		);
+		if (isMobile(page)) {
+			await expect(cards).toHaveCount(4);
+			expect(new Set(tops).size).toBe(4);
+		} else {
+			await expect(cards).toHaveCount(7);
+			expect(new Set(tops).size).toBe(1);
+			const scrolls = await lane.evaluate((list) => list.scrollWidth > list.clientWidth);
+			expect(scrolls).toBe(true);
+		}
 		await expectNoHorizontalOverflow(page);
 	});
 
