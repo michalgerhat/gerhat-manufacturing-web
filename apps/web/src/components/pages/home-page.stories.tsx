@@ -34,7 +34,6 @@ export const Empty = meta.story({
 	args: {
 		home: {
 			hero: null,
-			featuredProjects: [],
 			featuredCategories: [],
 			blocks: [],
 			seo: { metaTitle: null, metaDescription: null },
