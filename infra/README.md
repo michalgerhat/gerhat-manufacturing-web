@@ -77,8 +77,10 @@ testing, not for a growing library.)
 
 ### 4. Secrets
 
-On the VPS: copy [`.env.example`](.env.example) to `/opt/gerhat/.env`, fill in every value
-(`openssl rand -base64 32` per secret), `chmod 600`. Leave `STRAPI_API_TOKEN` empty for now.
+On the VPS, **logged in as `deploy`** (deploys and backups run as that user, so it must own the
+file): copy [`.env.example`](.env.example) to `/opt/gerhat/.env`, fill in every value
+(`openssl rand -base64 32` per secret), `chmod 600`. If you created it as root, run
+`chown deploy:deploy /opt/gerhat/.env`. Leave `STRAPI_API_TOKEN` empty for now.
 **Keep a copy of this file in a password manager**: losing `APP_KEYS`/`ENCRYPTION_KEY` makes
 admin sessions and encrypted values unreadable, and the backups don't include it.
 
