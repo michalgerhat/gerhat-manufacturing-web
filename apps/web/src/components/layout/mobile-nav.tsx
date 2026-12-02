@@ -69,7 +69,7 @@ export function MobileNav({
 						</Dialog.Title>
 						<Dialog.Close
 							aria-label={m.nav_close_menu({}, { locale })}
-							className="focus-ring nav-underline inline-flex size-11 items-center justify-center rounded-md text-ink"
+							className="focus-ring inline-flex size-11 items-center justify-center rounded-md text-ink transition-colors hover:text-accent-strong"
 						>
 							<CloseIcon size={22} />
 						</Dialog.Close>

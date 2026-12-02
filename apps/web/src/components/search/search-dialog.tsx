@@ -13,7 +13,7 @@ export interface SearchDialogProps {
 }
 
 const triggerClass =
-	"focus-ring nav-underline inline-flex size-11 items-center justify-center rounded-md text-ink";
+	"focus-ring inline-flex size-11 items-center justify-center rounded-md text-ink transition-colors hover:text-accent-strong";
 
 /** Whether a pointer event happened outside the dialog's box (on its backdrop). */
 const outside = (event: PointerEvent<HTMLDialogElement>) => {

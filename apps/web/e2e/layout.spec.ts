@@ -325,6 +325,12 @@ test("header items show a light line on hover; footer links turn accent", async 
 	// The accent at 35%: lighter than the current item's line.
 	await expect.poll(line).toMatch(/^oklch\(0\.424 0\.199 265\.638 \/ 0\.35\)$/);
 
+	// Icon-only buttons turn the icon accent instead of showing a line.
+	const search = page.getByRole("banner").getByRole("button", { name: "Search", exact: true });
+	await search.hover();
+	await expect(search).toHaveCSS("color", "oklch(0.379 0.146 265.522)");
+	expect(await search.evaluate((el) => getComputedStyle(el, "::after").content)).toBe("none");
+
 	const footerLink = page.getByRole("contentinfo").getByRole("link", { name: "[en] Category B" });
 	await footerLink.hover();
 	await expect(footerLink).toHaveCSS("color", "oklch(0.379 0.146 265.522)");
