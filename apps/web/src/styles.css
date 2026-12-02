@@ -51,20 +51,15 @@
 		0 12px 32px -8px oklch(0.21 0.006 285 / 0.18), 0 2px 6px oklch(0.21 0.006 285 / 0.06);
 }
 
-/* Centred page column with fluid side padding. */
 /*
- * The tallest a video gets. From the desktop layout up, about the height of the design page's
- * gallery carousel: 4:3 of its column, which is 3/5 of the page column (80rem at most, minus the
- * page padding and the 3rem gap). On narrower screens the carousel spans the column and is too
- * short for a vertical video, so the screen's height limits it instead.
+ * The tallest a video gets: 40rem, a little taller than the design gallery's carousel on a
+ * desktop, or less on a short screen, so the whole player (with its controls) stays in view.
  */
 :root {
-	--video-max-height: 70svh;
-
-	@media (width >= 64rem) {
-		--video-max-height: calc((min(100vw, 80rem) - 2 * clamp(1rem, 4vw, 2rem) - 3rem) * 0.6 * 0.75);
-	}
+	--video-max-height: min(40rem, 80svh);
 }
+
+/* Centred page column with fluid side padding. */
 
 @utility page-container {
 	inline-size: 100%;

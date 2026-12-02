@@ -222,6 +222,36 @@ test.describe("without JavaScript", () => {
 		expect(videoBox && descriptionBox && videoBox.y < descriptionBox.y).toBe(true);
 	});
 
+	test("a standard design's specs sit beside the description on a wide screen, else below it", async ({
+		page,
+	}) => {
+		await page.goto("/en/design/standard-design-1");
+		const description = page.getByRole("region", { name: "Description" });
+		const specs = page.getByRole("region", { name: "Specifications" });
+		await expect(specs.getByRole("definition")).toHaveText(["PLA", "4 h"]);
+		const [d, s] = await Promise.all([description.boundingBox(), specs.boundingBox()]);
+		if (!d || !s) throw new Error("missing description or specs");
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		if (width >= 1280) {
+			expect(Math.abs(s.y - d.y)).toBeLessThan(2);
+			expect(s.x).toBeGreaterThan(d.x + d.width);
+			// The pair is centred.
+			expect(Math.abs(d.x + (s.x + s.width - d.x) / 2 - width / 2)).toBeLessThan(2);
+		} else {
+			expect(s.y).toBeGreaterThan(d.y + d.height);
+			for (const box of [d, s]) {
+				expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
+			}
+			// Under it, the specs are as wide as the description.
+			expect(Math.abs(s.width - d.width)).toBeLessThan(2);
+		}
+	});
+
+	test("a halo design keeps its specs beside the gallery", async ({ page }) => {
+		await page.goto("/en/design/halo-design");
+		await expect(page.getByRole("heading", { level: 2, name: "Specifications" })).toBeVisible();
+	});
+
 	test("the video façade links to the video", async ({ page }) => {
 		await page.goto("/en/design/halo-design");
 		await expect(page.getByRole("link", { name: "Play video: [en] Video" })).toHaveAttribute(

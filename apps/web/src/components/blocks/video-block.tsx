@@ -23,8 +23,7 @@ const providerNames = { youtube: "YouTube", vimeo: "Vimeo" } as const;
  * the visitor presses it. The façade is a link to the video's page, so it works without
  * JavaScript too.
  *
- * A video is at most 56rem wide and `--video-max-height` tall (styles.css: about the design
- * gallery's height), keeping its shape: an uploaded file its own (measured once its metadata
+ * A video is at most 56rem wide and `--video-max-height` tall (styles.css), keeping its shape: an uploaded file its own (measured once its metadata
  * loads, as Strapi stores no video dimensions), an embed 16:9, or 9:16 when vertical (YouTube
  * doesn't tell the page a video's real shape).
  */
@@ -166,7 +165,7 @@ function EmbedFacade({
 				<CmsImage
 					image={video.poster}
 					alt=""
-					sizes={vertical ? "(min-width: 64rem) 19rem, 40svh" : "(min-width: 64rem) 56rem, 92vw"}
+					sizes={vertical ? "(min-width: 64rem) 23rem, 45svh" : "(min-width: 64rem) 56rem, 92vw"}
 					loading={priority ? "high" : "lazy"}
 					className="absolute inset-0 size-full object-cover"
 				/>

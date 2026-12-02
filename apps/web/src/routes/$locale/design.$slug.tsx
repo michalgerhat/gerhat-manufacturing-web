@@ -108,7 +108,8 @@ function DesignPage() {
 								<StoreLinks locale={locale} links={design.storeLinks} design={design.slug} />
 							</section>
 						)}
-						{design.specs.length > 0 && (
+						{/* A standard design shows its specs beside the description instead. */}
+						{design.blocks.length > 0 && design.specs.length > 0 && (
 							<section aria-labelledby="design-specs">
 								<h2 id="design-specs" className="mb-3 text-sm font-semibold text-ink-muted">
 									{m.design_specs({}, { locale })}
@@ -140,18 +141,39 @@ function DesignPage() {
 					<>
 						{design.video && (
 							<div className="mt-14">
-								<VideoBlock locale={locale} block={design.video} className="mx-0" />
+								<VideoBlock locale={locale} block={design.video} />
 							</div>
 						)}
-						{design.description && (
-							<section aria-labelledby="design-description" className="mt-14">
-								<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
-									{m.design_description({}, { locale })}
-								</h2>
-								<Markdown className="mt-4" headingLevel={2}>
-									{design.description}
-								</Markdown>
-							</section>
+						{/* Description and specs side by side on a wide screen, else one under the other;
+						    centred either way. */}
+						{(design.description || design.specs.length > 0) && (
+							<div className="mt-14 flex flex-col items-center gap-14 xl:flex-row xl:items-start xl:justify-center xl:gap-16">
+								{design.description && (
+									<section
+										aria-labelledby="design-description"
+										className="w-full max-w-[70ch] min-w-0"
+									>
+										<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
+											{m.design_description({}, { locale })}
+										</h2>
+										<Markdown className="mt-4" headingLevel={2}>
+											{design.description}
+										</Markdown>
+									</section>
+								)}
+								{design.specs.length > 0 && (
+									// As wide as the description when under it; only as wide as needed beside it.
+									<section
+										aria-labelledby="design-specs"
+										className="w-full max-w-[70ch] xl:w-auto xl:max-w-full"
+									>
+										<h2 id="design-specs" className="text-2xl font-semibold tracking-tight">
+											{m.design_specs({}, { locale })}
+										</h2>
+										<SpecList fit specs={design.specs} className="mt-4 w-full xl:w-fit" />
+									</section>
+								)}
+							</div>
 						)}
 					</>
 				)}
