@@ -13,9 +13,21 @@
 {$SITE_DOMAIN} {
 	import origin_tls
 	encode zstd gzip
-	# Only the CMS calls this, over the internal network; never from outside.
-	respond /api/revalidate* 404
-	reverse_proxy web:3000
+	# Only the CMS calls this, over the internal network; never from outside. (Inside `handle`:
+	# a bare `respond` would run after the `handle` blocks below.)
+	handle /api/revalidate* {
+		respond 404
+	}
+	# Umami's tracker and its endpoint, served first-party so fewer ad blockers drop them
+	# (apps/web/src/lib/analytics.ts). Only these two paths: the rest of Umami stays on stats.
+	@umami path /_s/script.js /_s/api/send
+	handle @umami {
+		uri strip_prefix /_s
+		reverse_proxy umami:3000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
 }
 
 www.{$SITE_DOMAIN} {

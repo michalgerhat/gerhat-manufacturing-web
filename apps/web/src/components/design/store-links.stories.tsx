@@ -1,4 +1,4 @@
-import { expect, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../.storybook/preview";
 import { StoreLinks } from "./store-links";
 
@@ -20,6 +20,30 @@ export const Default = meta.story({
 	play: async ({ canvasElement }) => {
 		const link = within(canvasElement).getByRole("link", { name: "Printables" });
 		await expect(link).toHaveAttribute("href", "https://example.com/printables/item");
+	},
+});
+
+/** A click is counted in Umami as `store_click`, with the design, the platform and the locale. */
+export const TracksClicks = meta.story({
+	args: { design: "wall-hook" },
+	play: async ({ canvasElement }) => {
+		const track = fn(() => Promise.resolve());
+		window.umami = { track };
+		// Stay on the story instead of following the link.
+		const stay = (event: Event) => event.preventDefault();
+		canvasElement.addEventListener("click", stay);
+		try {
+			await userEvent.click(within(canvasElement).getByRole("link", { name: "Printables" }));
+			await expect(track).toHaveBeenCalledOnce();
+			await expect(track).toHaveBeenCalledWith("store_click", {
+				design: "wall-hook",
+				platform: "printables",
+				locale: "en",
+			});
+		} finally {
+			canvasElement.removeEventListener("click", stay);
+			delete window.umami;
+		}
 	},
 });
 

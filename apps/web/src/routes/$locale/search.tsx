@@ -1,9 +1,11 @@
 import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { DesignGrid } from "#/components/catalog/design-grid";
 import { Pagination } from "#/components/catalog/pagination";
 import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
 import { SearchBox } from "#/components/search/search-box";
 import { suggestDesigns } from "#/components/search/suggest";
+import { trackEvent } from "#/lib/analytics";
 import { parsePage } from "#/lib/catalog";
 import { layoutData, siteSeo } from "#/lib/head";
 import type { Locale } from "#/lib/i18n";
@@ -60,6 +62,15 @@ export const Route = createFileRoute("/$locale/search")({
 	component: SearchPage,
 });
 
+/** The query last counted as a search (`SearchPage`). */
+let lastCountedQuery: string | null = null;
+
+/** Whether this page load opened these results again: Back, Forward or a reload. */
+function reopenedResults(): boolean {
+	const [load] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+	return (load?.type === "back_forward" || load?.type === "reload") && load.name === location.href;
+}
+
 function SearchPage() {
 	const locale = Route.useParams().locale as Locale;
 	const data = Route.useLoaderData();
@@ -67,6 +78,17 @@ function SearchPage() {
 	const { query } = data;
 	// What the visitor typed, even when too short to search, so the field doesn't look emptied.
 	const typed = Route.useSearch().q ?? "";
+
+	// Counted in Umami with the query's length and the number of results, never its text. The same
+	// query again right after isn't another search: coming back to the results (Back from a
+	// design, which the design cards' plain links may load anew), reloading them, switching their
+	// language, or their later pages.
+	useEffect(() => {
+		if (!query || data.page !== 1 || lastCountedQuery === query) return;
+		lastCountedQuery = query;
+		if (reopenedResults()) return;
+		trackEvent("search", { query_length: [...query].length, results: data.total, locale });
+	}, [locale, query, data.page, data.total]);
 
 	return (
 		<div className="page-container py-8 sm:py-10">

@@ -8,10 +8,12 @@ import { blockHeadingClass } from "./block-section";
 export interface StoreCtaBlockProps {
 	locale: Locale;
 	block: Extract<Block, { type: "store-cta" }>;
+	/** The design whose page this is (its slug), for the analytics event. */
+	design?: string;
 }
 
 /** A call to get the design: a heading, a sentence and the store buttons, centred on a panel. */
-export function StoreCtaBlock({ locale, block }: StoreCtaBlockProps) {
+export function StoreCtaBlock({ locale, block, design }: StoreCtaBlockProps) {
 	const id = useId();
 	return (
 		<section
@@ -26,7 +28,12 @@ export function StoreCtaBlock({ locale, block }: StoreCtaBlockProps) {
 					{block.text}
 				</p>
 			)}
-			<StoreLinks locale={locale} links={block.links} className="mt-8 justify-center" />
+			<StoreLinks
+				locale={locale}
+				links={block.links}
+				design={design}
+				className="mt-8 justify-center"
+			/>
 		</section>
 	);
 }

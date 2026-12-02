@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_REVALIDATE_SECRET } from "./e2e/env.ts";
+import { E2E_ANALYTICS_PORT, E2E_REVALIDATE_SECRET, E2E_UMAMI_WEBSITE_ID } from "./e2e/env.ts";
 import { MOCK_TOKEN } from "./src/mocks/handlers.ts";
 
 const port = 3100;
@@ -36,6 +36,21 @@ export default defineConfig({
 				STRAPI_URL: `http://localhost:${strapiPort}`,
 				STRAPI_API_TOKEN: MOCK_TOKEN,
 				REVALIDATE_SECRET: E2E_REVALIDATE_SECRET,
+			},
+			reuseExistingServer: !process.env.CI,
+		},
+		// The same build with analytics on, for `e2e/analytics.spec.ts` only, so the other specs
+		// load no tracker.
+		{
+			command: "node .output/server/index.mjs",
+			url: `http://localhost:${E2E_ANALYTICS_PORT}/en`,
+			env: {
+				PORT: String(E2E_ANALYTICS_PORT),
+				STRAPI_URL: `http://localhost:${strapiPort}`,
+				STRAPI_API_TOKEN: MOCK_TOKEN,
+				REVALIDATE_SECRET: E2E_REVALIDATE_SECRET,
+				UMAMI_WEBSITE_ID: E2E_UMAMI_WEBSITE_ID,
+				SITE_URL: `http://localhost:${E2E_ANALYTICS_PORT}`,
 			},
 			reuseExistingServer: !process.env.CI,
 		},
