@@ -3,7 +3,7 @@ import { createMiddleware, createStart } from "@tanstack/react-start";
 /**
  * How long shared caches (Cloudflare) keep a page: 5 minutes fresh, then served stale for up
  * to a day while it refreshes in the background. Browsers always revalidate (`max-age=0`), and
- * the CMS publish webhook purges the cache (increment 10), so edits show without waiting.
+ * the CMS webhook purges the cache (`server/revalidate.server.ts`), so edits show without waiting.
  */
 export const PAGE_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400";
 

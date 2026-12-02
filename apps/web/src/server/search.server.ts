@@ -26,9 +26,9 @@ import {
 import { cmsGetAll } from "./cms.server";
 
 /**
- * Rebuilt every minute from the cached catalog data, which is itself up to a minute old, so a
- * newly published design is searchable within about two minutes. Increment 10 adds a rebuild on
- * the Strapi publish webhook.
+ * Rebuilt every minute from the cached catalog data, which is itself up to a minute old. The CMS
+ * webhook (`revalidate.server.ts`) clears every cache, so after a publish the next search
+ * rebuilds the index from fresh data; the minute is the fallback if a webhook call is lost.
  */
 const TTL_MS = 60_000;
 

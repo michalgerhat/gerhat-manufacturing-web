@@ -104,6 +104,13 @@ pnpm test:e2e        # Playwright against the production build, desktop + mobile
 | `/en/search?q=…` | Search results                                                      |
 | `/sitemap.xml`   | Every indexable page with its language versions (from increment 09) |
 | `/robots.txt`    | Crawler rules and the sitemap's address (from increment 09)         |
+| `/healthz`       | Health check for Docker and deploys (answers `ok`)                  |
+
+## Production
+
+The site runs on a VPS behind Cloudflare and deploys from `main` through GitHub Actions. Setup, secrets, deploys, rollbacks and restoring backups: [infra/README.md](infra/README.md).
+
+To see content changes appear locally without waiting for the one-minute cache, set the same `REVALIDATE_SECRET` in `apps/web/.env` and `apps/cms/.env`, plus `WEB_REVALIDATE_URL=http://localhost:3000/api/revalidate` in `apps/cms/.env`.
 
 ## Troubleshooting
 

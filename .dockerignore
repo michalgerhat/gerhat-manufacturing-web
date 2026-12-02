@@ -1,0 +1,25 @@
+# Images are built from the repo root (see apps/*/Dockerfile). Keep the context small and secret-free.
+.git
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/.turbo
+**/.output
+**/.nitro
+**/.tanstack
+**/dist
+**/build
+**/coverage
+**/storybook-static
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+apps/cms/.tmp
+apps/cms/.strapi
+apps/cms/public/uploads/*
+!apps/cms/public/uploads/.gitkeep
+apps/web/src/paraglide
+infra/secrets
+.claude
+.agents

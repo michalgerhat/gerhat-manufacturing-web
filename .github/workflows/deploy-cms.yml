@@ -1,0 +1,33 @@
+name: Deploy CMS
+
+# main is protected (PRs must pass CI), so a push there is already tested.
+# Schema changes ship with the image; Strapi migrates the database when it starts. Content stays.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/cms/**
+      - infra/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .dockerignore
+      - .github/workflows/deploy.yml
+      - .github/workflows/deploy-cms.yml
+  workflow_dispatch:
+
+# A newer push waits for a running deploy (never cancels it). deploy.sh also serialises web and CMS.
+concurrency:
+  group: deploy-cms
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy.yml
+    with:
+      service: cms
+    secrets: inherit

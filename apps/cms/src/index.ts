@@ -1,5 +1,6 @@
 import type { Core } from "@strapi/strapi";
 import { registerLocaleSync } from "./locale-sync";
+import { registerRevalidate } from "./revalidate";
 
 /** Locales the site is published in. The first one is the default. */
 const LOCALES = [
@@ -17,6 +18,7 @@ type LocaleService = {
 export default {
 	register({ strapi }: { strapi: Core.Strapi }) {
 		registerLocaleSync(strapi);
+		registerRevalidate(strapi);
 	},
 
 	/** Makes sure both site locales exist and English is the default. Safe to run on every start. */

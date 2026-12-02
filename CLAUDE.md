@@ -8,6 +8,8 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 - `apps/cms`: Strapi 5 + Postgres 18. Content model in `src/api/*/content-types/*/schema.json` and `src/components/**.json`.
 - `packages/cms-types`: TypeScript types for Strapi REST responses, generated from the CMS schemas (`src/cms.gen.ts`, committed).
 - `infra/docker-compose.dev.yml`: local Postgres on port **5433**.
+- `infra/`: production stack (`docker-compose.prod.yml`: Caddy, web, cms, Postgres, Umami), VPS scripts and the runbook (`infra/README.md`). Images: `apps/*/Dockerfile`, built from the repo root. Deploys: `.github/workflows/deploy-*.yml` on push to `main`.
+- Content changes reach the site through `apps/cms/src/revalidate.ts` → web `POST /api/revalidate` (clears caches, purges Cloudflare). New CMS data the web caches needs nothing extra; a new cache outside `cached()` must be cleared there too.
 - pnpm workspaces + Turborepo. Node 24 (`.nvmrc`).
 
 ## Commands (repo root)

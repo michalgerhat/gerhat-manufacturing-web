@@ -1,0 +1,126 @@
+# Production stack on the VPS (/opt/gerhat). Deployed by .github/workflows/deploy-*.yml via infra/deploy.sh.
+# Secrets live in /opt/gerhat/.env (template: infra/.env.example); image tags in /opt/gerhat/versions.env.
+#   docker compose -f docker-compose.prod.yml --env-file .env --env-file versions.env up -d
+# Only Caddy publishes ports. Postgres sits on an internal network with no route to the internet.
+name: gerhat
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - ./certs:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [edge]
+    logging: *logging
+
+  web:
+    image: ghcr.io/michalgerhat/gerhat-web:${WEB_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      STRAPI_URL: http://cms:1337
+      STRAPI_PUBLIC_URL: https://cms.${SITE_DOMAIN}
+      STRAPI_API_TOKEN: ${STRAPI_API_TOKEN:-}
+      SITE_URL: https://${SITE_DOMAIN}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+    networks: [edge]
+    logging: *logging
+
+  cms:
+    image: ghcr.io/michalgerhat/gerhat-cms:${CMS_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PUBLIC_URL: https://cms.${SITE_DOMAIN}
+      IS_PROXIED: "true"
+      APP_KEYS: ${APP_KEYS:?}
+      API_TOKEN_SALT: ${API_TOKEN_SALT:?}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?}
+      TRANSFER_TOKEN_SALT: ${TRANSFER_TOKEN_SALT:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+      DATABASE_CLIENT: postgres
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: gerhat_cms
+      DATABASE_USERNAME: gerhat
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?}
+      CLIENT_URL: https://${SITE_DOMAIN}
+      WEB_REVALIDATE_URL: http://web:3000/api/revalidate
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+    volumes:
+      # Only used while R2 isn't configured.
+      - cms-uploads:/app/public/uploads
+    networks: [edge, db]
+    logging: *logging
+
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: gerhat_cms
+      POSTGRES_USER: gerhat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      UMAMI_DB_PASSWORD: ${UMAMI_DB_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Runs once, on an empty data volume: creates Umami's database and user.
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: during first-boot init Postgres runs a socket-only server that must not count.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U gerhat -d gerhat_cms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [db]
+    logging: *logging
+
+  # Cookieless analytics at stats.<domain>; the site starts sending page views in increment 11.
+  umami:
+    image: ghcr.io/umami-software/umami:3.5.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD:?}@postgres:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET:?}
+      # Cloudflare passes the visitor's address in this header; Umami derives the country from it.
+      CLIENT_IP_HEADER: cf-connecting-ip
+      DISABLE_TELEMETRY: "1"
+    networks: [edge, db]
+    logging: *logging
+
+networks:
+  edge:
+  db:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:
+  cms-uploads:
+  postgres-data:

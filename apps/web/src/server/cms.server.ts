@@ -25,9 +25,14 @@ function cmsConfig() {
 	return { url: url.replace(/\/+$/, ""), token };
 }
 
-/** Base URL of the CMS, for turning relative media URLs (local upload provider) into absolute ones. */
+/**
+ * Turns a relative media URL (local upload provider) into an absolute one that visitors can load:
+ * against `STRAPI_PUBLIC_URL` when the server reaches the CMS on an internal address (production),
+ * else against `STRAPI_URL`. Uploads on R2 already have absolute URLs and are kept as they are.
+ */
 export function cmsMediaUrl(url: string): string {
-	return new URL(url, `${cmsConfig().url}/`).href;
+	const base = process.env.STRAPI_PUBLIC_URL?.trim().replace(/\/+$/, "") || cmsConfig().url;
+	return new URL(url, `${base}/`).href;
 }
 
 async function request<T>(path: string, query: StrapiQuery): Promise<T | null> {
