@@ -1,10 +1,10 @@
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { navItemClass } from "#/components/layout/desktop-nav";
 import { ChevronDownIcon, TickIcon } from "#/icons";
 import type { Sort } from "#/lib/catalog";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
-import { placeWithoutAnchorPositioning } from "#/lib/popover";
+import { placeWithoutAnchorPositioning, supportsPopover } from "#/lib/popover";
 import { m } from "#/paraglide/messages";
 
 export interface SortControlProps {
@@ -28,7 +28,14 @@ export function SortControl({ locale, action, sort }: SortControlProps) {
 	const anchorName = `--sort-${id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
 	const [open, setOpen] = useState(false);
 	const [hydrated, setHydrated] = useState(false);
-	useEffect(() => setHydrated(true), []);
+	const listRef = useRef<HTMLUListElement>(null);
+	useEffect(() => {
+		// A click before hydration opens the list natively, without a toggle event React saw: start
+		// from the list's real state.
+		const list = listRef.current;
+		if (list && supportsPopover()) setOpen(list.matches(":popover-open"));
+		setHydrated(true);
+	}, []);
 
 	const options: { value: Sort | undefined; label: string }[] = [
 		{ value: undefined, label: m.sort_default({}, { locale }) },
@@ -67,6 +74,7 @@ export function SortControl({ locale, action, sort }: SortControlProps) {
 					/>
 				</button>
 				<ul
+					ref={listRef}
 					id={listId}
 					popover="auto"
 					aria-label={m.sort_label({}, { locale })}

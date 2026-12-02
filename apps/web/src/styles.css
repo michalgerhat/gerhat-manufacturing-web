@@ -201,6 +201,17 @@
 	}
 }
 
+/*
+ * Without the Popover API the `popover` attribute hides nothing, so a dropdown would sit open on
+ * the page. Keep it hidden there: the header's category links still lead to their pages, and the
+ * listing stays in its default order (the sort options can't be opened).
+ */
+@supports not selector(:popover-open) {
+	.nav-dropdown {
+		display: none;
+	}
+}
+
 /* Modal dialogs: scrolling inside or over the backdrop never scrolls the page behind. */
 dialog:modal {
 	overscroll-behavior: contain;
