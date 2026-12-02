@@ -639,7 +639,7 @@ test.describe("standard design video", () => {
 		await expect(page.locator('iframe[title="[en] Design video caption"]')).toBeFocused();
 	});
 
-	test("a vertical video plays in a narrow 9:16 player that fits the screen", async ({ page }) => {
+	test("a vertical video plays in a 9:16 player as tall as the gallery", async ({ page }) => {
 		await page.route("https://www.youtube-nocookie.com/**", (route) =>
 			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
 		);
@@ -655,7 +655,11 @@ test.describe("standard design video", () => {
 		await expect(player.contentFrame().getByText("Player")).toBeVisible();
 		const box = await player.boundingBox();
 		expect(box && Math.round((box.width / box.height) * 16)).toBe(9);
-		expect(box?.width).toBeLessThanOrEqual(384);
+		// As tall as the gallery carousel beside the details; on narrower screens, 70% of the screen.
+		const limit = isMobile(page)
+			? (page.viewportSize()?.height ?? 0) * 0.7
+			: ((await page.locator("[data-slide]").first().boundingBox())?.height ?? 0);
+		expect(Math.abs((box?.height ?? 0) - limit)).toBeLessThan(2);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
 			page.viewportSize()?.width,
 		);

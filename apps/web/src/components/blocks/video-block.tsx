@@ -23,7 +23,8 @@ const providerNames = { youtube: "YouTube", vimeo: "Vimeo" } as const;
  * the visitor presses it. The façade is a link to the video's page, so it works without
  * JavaScript too.
  *
- * A horizontal video takes up to 56rem; a vertical one is narrower, so it fits a desktop screen.
+ * A video is at most 56rem wide and `--video-max-height` tall (styles.css: about the design
+ * gallery's height), its width following from its shape: 16:9, or 9:16 for a vertical one.
  */
 export function VideoBlock({ locale, block, priority = false, className }: VideoBlockProps) {
 	const { video } = block;
@@ -35,7 +36,15 @@ export function VideoBlock({ locale, block, priority = false, className }: Video
 			: null;
 	return (
 		<BlockSection heading={block.heading}>
-			<figure className={cn("mx-auto", vertical ? "max-w-sm" : "max-w-4xl", className)}>
+			<figure
+				className={cn(
+					"mx-auto",
+					vertical
+						? "max-w-[calc(var(--video-max-height)*9/16)]"
+						: "max-w-[min(56rem,calc(var(--video-max-height)*16/9))]",
+					className,
+				)}
+			>
 				{video.type === "file" ? (
 					// biome-ignore lint/a11y/useMediaCaption: owner uploads have no caption files yet
 					<video
@@ -47,7 +56,8 @@ export function VideoBlock({ locale, block, priority = false, className }: Video
 						width={video.width ?? (vertical ? 900 : 1600)}
 						height={video.height ?? (vertical ? 1600 : 900)}
 						aria-label={video.label || name || m.block_video_title({}, { locale })}
-						className="h-auto w-full bg-neutral-950"
+						// An upload of another shape than its orientation is letterboxed within the limit.
+						className="h-auto max-h-(--video-max-height) w-full bg-neutral-950"
 					>
 						<source src={video.src} type={video.mime} />
 					</video>
@@ -136,7 +146,7 @@ function EmbedFacade({
 				<CmsImage
 					image={video.poster}
 					alt=""
-					sizes={vertical ? "(min-width: 26rem) 24rem, 92vw" : "(min-width: 64rem) 56rem, 92vw"}
+					sizes={vertical ? "(min-width: 64rem) 19rem, 40svh" : "(min-width: 64rem) 56rem, 92vw"}
 					loading={priority ? "high" : "lazy"}
 					className="absolute inset-0 size-full object-cover"
 				/>
