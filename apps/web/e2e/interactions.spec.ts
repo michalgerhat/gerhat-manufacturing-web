@@ -827,7 +827,7 @@ test.describe("search", () => {
 	test("the results page's form searches again", async ({ page }) => {
 		await page.goto("/en/search?q=item");
 		const main = page.getByRole("main");
-		await main.getByRole("searchbox", { name: "Search designs" }).fill("halo");
+		await main.getByRole("combobox", { name: "Search designs" }).fill("halo");
 		await main.getByRole("button", { name: "Search" }).click();
 		await expect(page).toHaveURL(/\/en\/search\?q=halo$/);
 		await expect(page.getByText("1 design matches “halo”")).toBeVisible();
@@ -848,5 +848,59 @@ test.describe("search", () => {
 			.click();
 		await expect(page).toHaveURL(/\/en\/search\?q=item&page=2$/);
 		await expect(page.getByRole("main").getByRole("article")).toHaveCount(6);
+	});
+});
+
+test.describe("search input rules", () => {
+	const field = (page: Page) => page.getByRole("combobox", { name: "Search designs" });
+
+	test("an empty search doesn't submit, by Enter or by the button", async ({ page }) => {
+		await page.goto("/en");
+		await page.getByRole("banner").getByRole("button", { name: "Search", exact: true }).click();
+		const dialog = page.getByRole("dialog", { name: "Search designs" });
+		await page.keyboard.type("   ");
+		await page.keyboard.press("Enter");
+		await dialog.getByRole("button", { name: "Search", exact: true }).click();
+		await expect(page).toHaveURL(/\/en$/);
+		await expect(dialog).toBeVisible();
+
+		await page.goto("/en/search?q=item");
+		const main = page.getByRole("main");
+		await main.getByRole("combobox").fill("");
+		await main.getByRole("button", { name: "Search", exact: true }).click();
+		await main.getByRole("combobox").press("Enter");
+		await expect(page).toHaveURL(/\/en\/search\?q=item$/);
+	});
+
+	test("suggestions start at three characters", async ({ page }) => {
+		await page.goto("/en");
+		await page.getByRole("banner").getByRole("button", { name: "Search", exact: true }).click();
+		await page.keyboard.type("ha");
+		// Past the debounce and a round trip: still nothing.
+		await page.waitForTimeout(500);
+		await expect(page.getByRole("option")).toHaveCount(0);
+		await expect(field(page)).toHaveAttribute("aria-expanded", "false");
+		await page.keyboard.type("l");
+		await expect(page.getByRole("option", { name: "[en] Halo design" })).toBeVisible();
+	});
+
+	test("the results page suggests too: click and keyboard open a design", async ({ page }) => {
+		await page.goto("/en/search?q=item");
+		const main = page.getByRole("main");
+		const input = main.getByRole("combobox", { name: "Search designs" });
+		// The prefilled query isn't suggested again until the visitor edits it.
+		await input.focus();
+		await expect(input).toHaveAttribute("aria-expanded", "false");
+		await input.fill("standard design 4");
+		await main.getByRole("option", { name: "[en] Standard design 4" }).click();
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-4$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 4");
+
+		await page.goto("/en/search?q=item");
+		await input.fill("halo");
+		await expect(main.getByRole("option").first()).toBeVisible();
+		await input.press("ArrowDown");
+		await input.press("Enter");
+		await expect(page).toHaveURL(/\/en\/design\/halo-design$/);
 	});
 });

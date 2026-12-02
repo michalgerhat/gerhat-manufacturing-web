@@ -3,6 +3,7 @@ import { DesignGrid } from "#/components/catalog/design-grid";
 import { Pagination } from "#/components/catalog/pagination";
 import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
 import { SearchBox } from "#/components/search/search-box";
+import { suggestDesigns } from "#/components/search/suggest";
 import { parsePage } from "#/lib/catalog";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
@@ -69,8 +70,15 @@ function SearchPage() {
 			<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
 				{m.search_title({}, { locale })}
 			</h1>
-			{/* A plain form: the results are this page. Keyed so a new query resets the field. */}
-			<SearchBox key={typed} locale={locale} defaultQuery={typed} className="mt-6 max-w-xl" />
+			{/* Suggestions float over the results. Keyed so a new query resets the field. */}
+			<SearchBox
+				key={typed}
+				locale={locale}
+				suggest={suggestDesigns}
+				suggestions="overlay"
+				defaultQuery={typed}
+				className="mt-6 max-w-xl"
+			/>
 
 			{!query ? (
 				<p className="mt-6 text-ink-muted">{m.search_empty({}, { locale })}</p>

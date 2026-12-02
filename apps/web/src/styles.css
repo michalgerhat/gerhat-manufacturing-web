@@ -90,10 +90,29 @@
 	border-radius: 0;
 	background: transparent;
 
-	&:focus-visible {
+	/* Focused, or (a picker button) while its popover list right after it is open. */
+	&:focus-visible,
+	&:has(+ :popover-open) {
 		outline: 2px solid transparent;
 		border-block-end-color: var(--color-accent);
 		box-shadow: inset 0 -1px 0 var(--color-accent);
+	}
+}
+
+/*
+ * The current page's (or branch's) header item: a 2px accent line along the bottom of its box,
+ * like a focused `field-underline`. A border, so forced-colors mode keeps it.
+ */
+@utility nav-line {
+	position: relative;
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset-inline: 0;
+		inset-block-end: 0;
+		border-block-end: 2px solid var(--color-accent);
+		pointer-events: none;
 	}
 }
 

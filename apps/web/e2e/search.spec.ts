@@ -28,7 +28,7 @@ for (const locale of ["en", "cs"] as const) {
 				`${locale === "en" ? "Search" : "Hledání"}: standard design 2 | Gerhat Manufacturing`,
 			);
 			await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
-			await expect(page.getByRole("main").getByRole("searchbox")).toHaveValue("standard design 2");
+			await expect(page.getByRole("main").getByRole("combobox")).toHaveValue("standard design 2");
 			expect((await cardTitles(page))[0]).toBe(`[${locale}] Standard design 2`);
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -93,7 +93,7 @@ test.describe("without JavaScript", () => {
 		await page.goto("/en/category/category-a");
 		await page.getByRole("banner").getByRole("link", { name: "Search" }).click();
 		await expect(page).toHaveURL(/\/en\/search$/);
-		const field = page.getByRole("main").getByRole("searchbox", { name: "Search designs" });
+		const field = page.getByRole("main").getByRole("combobox", { name: "Search designs" });
 		await field.fill("šroubky");
 		await page.getByRole("main").getByRole("button", { name: "Search" }).click();
 		await expect(page).toHaveURL(/\/en\/search\?q=%C5%A1roubky$/);
@@ -103,7 +103,7 @@ test.describe("without JavaScript", () => {
 
 	test("Enter in the field submits the search", async ({ page }) => {
 		await page.goto("/cs/search");
-		await page.getByRole("main").getByRole("searchbox").fill("sroubky");
+		await page.getByRole("main").getByRole("combobox").fill("sroubky");
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/cs\/search\?q=sroubky$/);
 		expect(await cardTitles(page)).toHaveLength(2);
@@ -112,6 +112,6 @@ test.describe("without JavaScript", () => {
 
 test("a query too short to search stays in the field", async ({ page }) => {
 	await page.goto("/en/search?q=s");
-	await expect(page.getByRole("main").getByRole("searchbox")).toHaveValue("s");
+	await expect(page.getByRole("main").getByRole("combobox")).toHaveValue("s");
 	await expect(page.getByText("Type a design's name, a material or a category.")).toBeVisible();
 });

@@ -7,6 +7,8 @@ import MiniSearch, { type SearchOptions } from "minisearch";
 
 /** Queries shorter than this (after trimming) don't search: too many meaningless matches. */
 export const MIN_QUERY_LENGTH = 2;
+/** The header and results page suggest designs from this many characters on. */
+export const SUGGEST_MIN_LENGTH = 3;
 /** Longer queries are cut, so a pasted essay can't make the server work hard. */
 export const MAX_QUERY_LENGTH = 100;
 /** How many designs the header dropdown suggests. */

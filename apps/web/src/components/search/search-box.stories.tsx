@@ -61,8 +61,41 @@ export const NewWord = meta.story({
 		await userEvent.type(field, "halo");
 		await canvas.findByRole("option", { name: "[en] Halo design" });
 		await userEvent.clear(field);
-		await userEvent.type(field, "it");
+		await userEvent.type(field, "ite");
 		await expect(canvas.queryByRole("option", { name: "[en] Halo design" })).toBeNull();
+		await expect(await canvas.findByRole("option", { name: "[en] Item 1" })).toBeVisible();
+	},
+});
+
+/** Two characters don't suggest anything yet; the third does. */
+export const ThreeCharacters = meta.story({
+	args: { suggest: suggestFixture },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole("combobox");
+		await userEvent.type(field, "ha");
+		// Longer than the debounce: nothing was asked for.
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		await expect(canvas.queryAllByRole("option")).toHaveLength(0);
+		await expect(field).toHaveAttribute("aria-expanded", "false");
+		await userEvent.type(field, "l");
+		await expect(await canvas.findByRole("option", { name: "[en] Halo design" })).toBeVisible();
+	},
+});
+
+/** The results page: suggestions float over what follows instead of pushing it down. */
+export const Overlay = meta.story({
+	args: { suggest: suggestFixture, suggestions: "overlay", defaultQuery: "item" },
+	render: (args) => (
+		<div>
+			<SearchBox {...args} />
+			<p className="mt-6 text-ink-muted">Content below the field stays in place.</p>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const field = canvas.getByRole("combobox");
+		await userEvent.type(field, " 1");
 		await expect(await canvas.findByRole("option", { name: "[en] Item 1" })).toBeVisible();
 	},
 });

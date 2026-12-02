@@ -13,7 +13,7 @@ import { SearchIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
-import { isSearchable, MAX_QUERY_LENGTH, normalizeQuery } from "#/lib/search";
+import { MAX_QUERY_LENGTH, normalizeQuery, SUGGEST_MIN_LENGTH } from "#/lib/search";
 import { m } from "#/paraglide/messages";
 import type { SearchSuggestions } from "#/server/search";
 
@@ -26,6 +26,11 @@ export interface SearchBoxProps {
 	suggest?: SuggestionSource;
 	/** The query already searched for (the results page). */
 	defaultQuery?: string;
+	/**
+	 * `inline`: suggestions push what follows down (the header's search panel). `overlay`: they
+	 * float over the page below the field (the results page).
+	 */
+	suggestions?: "inline" | "overlay";
 	className?: string;
 }
 
@@ -39,11 +44,18 @@ interface Option {
 
 /**
  * A search field. Always a plain GET form to the results page, so it works without JavaScript.
- * With `suggest`, it is also a combobox (ARIA 1.2, list autocomplete): from two characters it
+ * With `suggest`, it is also a combobox (ARIA 1.2, list autocomplete): from three characters it
  * suggests designs as the visitor types, browsed with the arrow keys or the mouse. Enter on a
  * suggestion opens it; Enter otherwise shows all results. Escape closes the list, then clears.
+ * An empty field doesn't submit (with JavaScript).
  */
-export function SearchBox({ locale, suggest, defaultQuery = "", className }: SearchBoxProps) {
+export function SearchBox({
+	locale,
+	suggest,
+	defaultQuery = "",
+	suggestions = "inline",
+	className,
+}: SearchBoxProps) {
 	const id = useId();
 	const inputId = `${id}-input`;
 	const listId = `${id}-list`;
@@ -51,13 +63,15 @@ export function SearchBox({ locale, suggest, defaultQuery = "", className }: Sea
 	const [results, setResults] = useState<SearchSuggestions | null>(null);
 	const [open, setOpen] = useState(false);
 	const [active, setActive] = useState(-1);
+	// A prefilled query (the results page) is already answered; suggest once the visitor edits it.
+	const [edited, setEdited] = useState(false);
 	const request = useRef(0);
 
 	const query = normalizeQuery(value);
-	const searchable = isSearchable(query);
+	const suggestable = [...query].length >= SUGGEST_MIN_LENGTH;
 	// While typing on, the previous suggestions stay up until the new ones arrive, so the list
 	// doesn't blink.
-	const shown = searchable ? results : null;
+	const shown = suggestable ? results : null;
 	const options: Option[] = shown
 		? [
 				...shown.designs.map((design) => ({
@@ -68,9 +82,10 @@ export function SearchBox({ locale, suggest, defaultQuery = "", className }: Sea
 			]
 		: [];
 	const expanded = open && shown !== null;
+	const noneFound = expanded && shown?.total === 0;
 
 	useEffect(() => {
-		if (!suggest || !searchable) {
+		if (!suggest || !suggestable || !edited) {
 			request.current++;
 			// Suggestions for an earlier word must not come back while the next one loads.
 			setResults(null);
@@ -91,12 +106,13 @@ export function SearchBox({ locale, suggest, defaultQuery = "", className }: Sea
 			);
 		}, DEBOUNCE_MS);
 		return () => clearTimeout(timer);
-	}, [suggest, searchable, locale, query]);
+	}, [suggest, suggestable, edited, locale, query]);
 
 	const go = (href: string) => window.location.assign(href);
 
 	const onChange = (event: ChangeEvent<HTMLInputElement>) => {
 		setValue(event.currentTarget.value);
+		setEdited(true);
 		setOpen(true);
 		setActive(-1);
 	};
@@ -162,7 +178,15 @@ export function SearchBox({ locale, suggest, defaultQuery = "", className }: Sea
 
 	return (
 		<search className={cn("relative", className)} onBlur={onBlur}>
-			<form method="get" action={paths.search(locale)} className="relative">
+			<form
+				method="get"
+				action={paths.search(locale)}
+				onSubmit={(event) => {
+					// Nothing typed (or only spaces): nothing to search for.
+					if (query === "") event.preventDefault();
+				}}
+				className="relative"
+			>
 				<label htmlFor={inputId} className="sr-only">
 					{m.search_label({}, { locale })}
 				</label>
@@ -202,54 +226,67 @@ export function SearchBox({ locale, suggest, defaultQuery = "", className }: Sea
 			{suggest && (
 				<>
 					<div
-						id={listId}
-						role="listbox"
-						aria-label={m.search_suggestions({}, { locale })}
-						hidden={!expanded || options.length === 0}
-						className="mt-2 grid gap-0.5"
-					>
-						{shown?.designs.map((design, index) => (
-							<SuggestionOption
-								key={design.slug}
-								id={options[index]?.id}
-								selected={active === index}
-								onPoint={() => setActive(index)}
-								onPick={() => go(paths.design(locale, design.slug))}
-								className="gap-3 py-1.5 aria-selected:text-accent-strong"
-							>
-								{design.image ? (
-									<CmsImage
-										image={design.image}
-										alt=""
-										sizes="3rem"
-										loading="lazy"
-										className="aspect-4/3 w-12 shrink-0 bg-surface-muted object-cover"
-									/>
-								) : (
-									<span aria-hidden="true" className="aspect-4/3 w-12 shrink-0 bg-surface-muted" />
-								)}
-								<span className="min-w-0 flex-1 truncate font-medium">{design.title}</span>
-							</SuggestionOption>
-						))}
-						{shown && shown.total > 0 && (
-							<SuggestionOption
-								id={`${id}-all`}
-								selected={active === options.length - 1}
-								onPoint={() => setActive(options.length - 1)}
-								onPick={() => go(paths.search(locale, { q: query }))}
-								className="border-t border-line font-medium text-accent-strong aria-selected:underline"
-							>
-								{m.search_show_all({ count: shown.total }, { locale })}
-							</SuggestionOption>
-						)}
-					</div>
-					{/* Announces the count to screen readers; "No designs found" is shown to everyone. */}
-					<p
-						role="status"
+						hidden={!expanded || (options.length === 0 && !noneFound)}
 						className={
-							expanded && shown?.total === 0 ? "mt-2 px-2 py-3 text-sm text-ink-muted" : "sr-only"
+							suggestions === "overlay"
+								? "absolute inset-x-0 top-full z-20 mt-1 border border-line bg-surface p-1 shadow-popover"
+								: "mt-2"
 						}
 					>
+						<div
+							id={listId}
+							role="listbox"
+							aria-label={m.search_suggestions({}, { locale })}
+							hidden={options.length === 0}
+							className="grid gap-0.5"
+						>
+							{shown?.designs.map((design, index) => (
+								<SuggestionOption
+									key={design.slug}
+									id={options[index]?.id}
+									selected={active === index}
+									onPoint={() => setActive(index)}
+									onPick={() => go(paths.design(locale, design.slug))}
+									className="gap-3 py-1.5 aria-selected:text-accent-strong"
+								>
+									{design.image ? (
+										<CmsImage
+											image={design.image}
+											alt=""
+											sizes="3rem"
+											loading="lazy"
+											className="aspect-4/3 w-12 shrink-0 bg-surface-muted object-cover"
+										/>
+									) : (
+										<span
+											aria-hidden="true"
+											className="aspect-4/3 w-12 shrink-0 bg-surface-muted"
+										/>
+									)}
+									<span className="min-w-0 flex-1 truncate font-medium">{design.title}</span>
+								</SuggestionOption>
+							))}
+							{shown && shown.total > 0 && (
+								<SuggestionOption
+									id={`${id}-all`}
+									selected={active === options.length - 1}
+									onPoint={() => setActive(options.length - 1)}
+									onPick={() => go(paths.search(locale, { q: query }))}
+									className="border-t border-line font-medium text-accent-strong aria-selected:underline"
+								>
+									{m.search_show_all({ count: shown.total }, { locale })}
+								</SuggestionOption>
+							)}
+						</div>
+						{/* The status below announces it; this is what everyone sees. */}
+						{noneFound && (
+							<p aria-hidden="true" className="px-2 py-3 text-sm text-ink-muted">
+								{m.search_status_none({}, { locale })}
+							</p>
+						)}
+					</div>
+					{/* Announces the number of designs found to screen readers. */}
+					<p role="status" className="sr-only">
 						{expanded ? status : ""}
 					</p>
 				</>

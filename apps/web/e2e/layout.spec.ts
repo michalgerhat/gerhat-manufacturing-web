@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
@@ -288,6 +288,9 @@ test("skip link moves focus to the main content", async ({ page }) => {
 
 test("the header highlights the top-level category for every page below it", async ({ page }) => {
 	test.skip(isMobile(page), "desktop navigation");
+	// The highlight: a 2px accent line along the bottom of the item (a border on `::after`).
+	const bottomLine = (link: Locator) =>
+		link.evaluate((el) => getComputedStyle(el, "::after").borderBottomWidth);
 	const topLevel = () =>
 		page
 			.getByRole("navigation", { name: "Main navigation" })
@@ -300,8 +303,8 @@ test("the header highlights the top-level category for every page below it", asy
 		"/en/design/standard-design-1",
 	]) {
 		await page.goto(path);
-		await expect(topLevel()).toHaveCSS("text-decoration-line", "underline");
+		expect(await bottomLine(topLevel())).toBe("2px");
 	}
 	await page.goto("/en/category/category-b");
-	await expect(topLevel()).toHaveCSS("text-decoration-line", "none");
+	expect(await bottomLine(topLevel())).toBe("0px");
 });
