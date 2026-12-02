@@ -1,8 +1,9 @@
-import type { Design, Media, SharedSeo, SharedSpec, SharedStoreLink, Tag } from "@gerhat/cms-types";
+import type { Design, Media, SharedSpec, SharedStoreLink, Tag } from "@gerhat/cms-types";
 import { type Block, toBlocks } from "#/lib/blocks";
 import { ancestorsOf, relatedTo, sortListing } from "#/lib/catalog";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type GalleryItem, galleryItems } from "#/lib/media";
+import { type PageSeo, type RawSeo, type ShareImage, shareImage } from "#/lib/seo";
 import { type StoreLink, storeLinks } from "#/lib/store-links";
 import { cached } from "./cache.server";
 import {
@@ -17,6 +18,8 @@ import {
 	withTexts,
 } from "./catalog.server";
 import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { indexableLocales } from "./indexable.server";
+import { markdownSummary, seoPopulate, toSeo } from "./seo.server";
 
 const TTL_MS = 60_000;
 const RELATED_LIMIT = 4;
@@ -54,7 +57,7 @@ function loadSharedDesign(documentId: string): Promise<SharedDesign | null> {
 
 type LocalizedDesign = Pick<Design, "title" | "excerpt" | "description" | "body"> & {
 	specs?: Pick<SharedSpec, "label" | "value">[];
-	seo?: Pick<SharedSeo, "metaTitle" | "metaDescription"> | null;
+	seo?: RawSeo;
 };
 
 const media = { fields: mediaFields };
@@ -89,7 +92,7 @@ function loadLocalizedDesign(documentId: string, locale: Locale) {
 			fields: ["title", "excerpt", "description"],
 			populate: {
 				specs: true,
-				seo: { fields: ["metaTitle", "metaDescription"] },
+				seo: seoPopulate,
 				body: blocksPopulate,
 			},
 		}),
@@ -119,9 +122,15 @@ export interface DesignPageData {
 	 * without a block that can render, which then uses the standard template.
 	 */
 	blocks: Block[];
-	seo: { metaTitle: string | null; metaDescription: string | null };
+	/** The description as a short plain-text meta description, for designs without an excerpt. */
+	summary: string | null;
+	seo: PageSeo;
+	/** The cover (else the first gallery image) as a link-preview fallback. */
+	shareImage: ShareImage | null;
 	/** Locales the design is published in, for the language switcher. */
 	availableLocales: Locale[];
+	/** Of those, the ones search engines may index, for `hreflang` alternates. */
+	alternateLocales: Locale[];
 	/** The breadcrumb category's slug trail from the top level, for the header highlight. */
 	activeCategories: string[];
 }
@@ -163,6 +172,9 @@ export async function loadDesignPage({
 
 	const listing = sortListing(withTexts(index, texts), undefined, locale);
 	const links = storeLinks(shared.storeLinks);
+	const availableLocales = textsByLocale
+		.filter(([, localeTexts]) => localeTexts.has(entry.documentId))
+		.map(([l]) => l);
 
 	return {
 		slug: entry.slug,
@@ -197,13 +209,14 @@ export async function loadDesignPage({
 						}),
 					)
 				: [],
-		seo: {
-			metaTitle: localized.seo?.metaTitle?.trim() || null,
-			metaDescription: localized.seo?.metaDescription?.trim() || null,
-		},
-		availableLocales: textsByLocale
-			.filter(([, localeTexts]) => localeTexts.has(entry.documentId))
-			.map(([l]) => l),
+		summary: markdownSummary(localized.description),
+		seo: toSeo(localized.seo),
+		shareImage:
+			[shared.cover, ...(shared.gallery ?? [])]
+				.map((file) => shareImage(file, cmsMediaUrl))
+				.find((image) => image !== null) ?? null,
+		availableLocales,
+		alternateLocales: await indexableLocales("designs", entry.documentId, availableLocales),
 		activeCategories: trail.map((category) => category.slug),
 	};
 }

@@ -5,9 +5,11 @@ import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
 import { SearchBox } from "#/components/search/search-box";
 import { suggestDesigns } from "#/components/search/suggest";
 import { parsePage } from "#/lib/catalog";
+import { layoutData, siteSeo } from "#/lib/head";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
 import { normalizeQuery } from "#/lib/search";
+import { pageHead, pageTitle } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { getSearchPage } from "#/server/search";
 
@@ -41,18 +43,19 @@ export const Route = createFileRoute("/$locale/search")({
 		return data;
 	},
 	head: ({ loaderData, match, matches }) => {
+		const layout = layoutData(matches);
+		if (!layout) return { meta: [{ name: "robots", content: "noindex" }] };
 		const locale = match.params.locale as Locale;
-		const layoutMatch = matches.find((candidate) => (candidate.routeId as string) === "/$locale");
-		const siteName = (layoutMatch?.loaderData as { siteName?: string } | undefined)?.siteName;
 		const title = loaderData?.query
 			? m.search_page_title({ query: loaderData.query }, { locale })
 			: m.search_title({}, { locale });
-		return {
-			meta: [
-				{ title: siteName ? `${title} | ${siteName}` : title },
-				{ name: "robots", content: "noindex" },
-			],
-		};
+		return pageHead({
+			site: siteSeo(layout),
+			locale,
+			path: paths.search(locale, { q: loaderData?.query, page: loaderData?.page }),
+			title: pageTitle(title, layout.siteName),
+			noindex: true,
+		});
 	},
 	component: SearchPage,
 });

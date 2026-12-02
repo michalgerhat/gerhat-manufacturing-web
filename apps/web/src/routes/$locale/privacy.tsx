@@ -1,6 +1,9 @@
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { MailIcon } from "#/icons";
-import type { Locale } from "#/lib/i18n";
+import { layoutData, siteSeo } from "#/lib/head";
+import { LOCALES, type Locale } from "#/lib/i18n";
+import { paths } from "#/lib/paths";
+import { pageHead, pageTitle } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 
 const layout = getRouteApi("/$locale");
@@ -8,11 +11,17 @@ const layout = getRouteApi("/$locale");
 /** The privacy note: what the site stores and loads. Its text is in the UI messages. */
 export const Route = createFileRoute("/$locale/privacy")({
 	head: ({ match, matches }) => {
+		const layout = layoutData(matches);
+		if (!layout) return {};
 		const locale = match.params.locale as Locale;
-		const layoutMatch = matches.find((candidate) => (candidate.routeId as string) === "/$locale");
-		const siteName = (layoutMatch?.loaderData as { siteName?: string } | undefined)?.siteName;
-		const title = m.privacy_title({}, { locale });
-		return { meta: [{ title: siteName ? `${title} | ${siteName}` : title }] };
+		return pageHead({
+			site: siteSeo(layout),
+			locale,
+			path: paths.privacy(locale),
+			title: pageTitle(m.privacy_title({}, { locale }), layout.siteName),
+			description: m.privacy_intro({}, { locale }),
+			alternates: LOCALES,
+		});
 	},
 	component: Privacy,
 });

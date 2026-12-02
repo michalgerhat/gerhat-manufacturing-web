@@ -155,7 +155,9 @@ describe("loadHomePage", () => {
 			hero: null,
 			featuredCategories: [],
 			blocks: [],
-			seo: { metaTitle: null, metaDescription: null },
+			seo: { metaTitle: null, metaDescription: null, image: null, noindex: false },
+			shareImage: null,
+			alternateLocales: ["en", "cs"],
 		});
 	});
 });

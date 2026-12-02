@@ -100,6 +100,28 @@ describe("loadCategoryPage", () => {
 		expect((await loadCategoryPage({ locale: "en", slug: "category-b" }))?.description).toBeNull();
 	});
 
+	it("summarizes the description as plain text for the meta description", async () => {
+		const data = await loadCategoryPage({ locale: "cs", slug: "category-a" });
+		expect(data?.summary).toBe("[cs] Placeholder category description.");
+	});
+
+	it("returns the category's SEO overrides with an absolute share image", async () => {
+		const data = await loadCategoryPage({ locale: "cs", slug: "category-a2a" });
+		expect(data?.seo).toEqual({
+			metaTitle: "[cs] SEO title",
+			metaDescription: "[cs] SEO description.",
+			image: {
+				url: "http://cms.test/uploads/large_share-cat-a2a.jpg",
+				width: 1000,
+				height: 525,
+				alt: "Placeholder share-cat-a2a",
+			},
+			noindex: false,
+		});
+		// The fixture covers are SVGs, which link previews can't show.
+		expect(data?.shareImage).toBeNull();
+	});
+
 	it("returns null for unknown and untranslated categories", async () => {
 		expect(await loadCategoryPage({ locale: "en", slug: "nope" })).toBeNull();
 		expect(await loadCategoryPage({ locale: "cs", slug: "category-b1" })).toBeNull();

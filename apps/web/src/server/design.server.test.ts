@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { designs, placeholderMedia, placeholderPhoto } from "#/mocks/fixtures";
 import { handlers, MOCK_TOKEN } from "#/mocks/handlers";
 import { clearCache } from "./cache.server";
 import { loadDesignPage } from "./design.server";
@@ -97,6 +98,49 @@ describe("loadDesignPage", () => {
 	it("reports only the locales a design is published in", async () => {
 		const data = await loadDesignPage({ locale: "en", slug: "standard-design-7" });
 		expect(data?.availableLocales).toEqual(["en"]);
+	});
+
+	it("returns the design's SEO overrides with an absolute share image", async () => {
+		const data = await loadDesignPage({ locale: "en", slug: "standard-design-2" });
+		expect(data?.seo).toMatchObject({
+			metaTitle: "[en] SEO title",
+			metaDescription: "[en] SEO description.",
+			image: { url: "http://cms.test/uploads/large_share-proj-2.jpg" },
+			noindex: false,
+		});
+		const hidden = await loadDesignPage({ locale: "en", slug: "standard-design-6" });
+		expect(hidden?.seo.noindex).toBe(true);
+	});
+
+	it("offers hreflang alternates only for language versions that may be indexed", async () => {
+		expect(
+			(await loadDesignPage({ locale: "en", slug: "standard-design-1" }))?.alternateLocales,
+		).toEqual(["en", "cs"]);
+		// Marked noindex in both locales: still switchable, never an alternate.
+		const hidden = await loadDesignPage({ locale: "en", slug: "standard-design-6" });
+		expect(hidden?.availableLocales).toEqual(["en", "cs"]);
+		expect(hidden?.alternateLocales).toEqual([]);
+	});
+
+	it("falls back to a raster cover or gallery image for link previews", async () => {
+		// An SVG cover (skipped), then a photo in the gallery.
+		const design = designs("en").find((candidate) => candidate.documentId === "proj-1");
+		server.use(
+			http.get("*/api/designs/proj-1", () =>
+				HttpResponse.json({
+					data: { ...design, cover: placeholderMedia("svg"), gallery: [placeholderPhoto("photo")] },
+					meta: {},
+				}),
+			),
+		);
+		const data = await loadDesignPage({ locale: "en", slug: "standard-design-1" });
+		expect(data?.shareImage?.url).toBe("http://cms.test/uploads/large_photo.jpg");
+	});
+
+	it("summarizes the description as plain text", async () => {
+		const data = await loadDesignPage({ locale: "cs", slug: "standard-design-1" });
+		expect(data?.summary).toMatch(/^\[cs\] Heading/);
+		expect(data?.summary?.length).toBeLessThanOrEqual(160);
 	});
 
 	it("gives standard designs no blocks", async () => {

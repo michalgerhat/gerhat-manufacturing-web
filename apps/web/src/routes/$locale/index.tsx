@@ -3,7 +3,10 @@ import { BlockRenderer } from "#/components/blocks/block-renderer";
 import { blockHeadingClass } from "#/components/blocks/block-section";
 import { HeroBlock } from "#/components/blocks/hero-block";
 import { CategoryGrid } from "#/components/catalog/category-grid";
-import type { Locale } from "#/lib/i18n";
+import { layoutData, siteOrganizationLd, siteSeo } from "#/lib/head";
+import { LOCALES, type Locale } from "#/lib/i18n";
+import { paths } from "#/lib/paths";
+import { pageHead, websiteLd } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { getHomePage } from "#/server/pages";
 
@@ -12,19 +15,25 @@ const layout = getRouteApi("/$locale");
 /** The home page, from the Home single type. */
 export const Route = createFileRoute("/$locale/")({
 	loader: ({ params }) => getHomePage({ data: params.locale }),
-	head: ({ loaderData, matches }) => {
-		const layoutMatch = matches.find((candidate) => (candidate.routeId as string) === "/$locale");
-		const site = layoutMatch?.loaderData as
-			| { siteName?: string; tagline?: string | null }
-			| undefined;
-		const title = loaderData?.seo.metaTitle ?? site?.siteName;
-		const description = loaderData?.seo.metaDescription ?? site?.tagline;
-		return {
-			meta: [
-				...(title ? [{ title }] : []),
-				...(description ? [{ name: "description", content: description }] : []),
+	head: ({ loaderData, match, matches }) => {
+		const layout = layoutData(matches);
+		if (!layout) return {};
+		const locale = match.params.locale as Locale;
+		const seo = loaderData?.seo;
+		return pageHead({
+			site: siteSeo(layout),
+			locale,
+			path: paths.home(locale),
+			title: seo?.metaTitle ?? layout.siteName,
+			description: seo?.metaDescription,
+			image: seo?.image ?? loaderData?.shareImage,
+			alternates: loaderData?.alternateLocales ?? LOCALES,
+			noindex: seo?.noindex,
+			jsonLd: [
+				websiteLd({ origin: layout.origin, name: layout.siteName, locale }),
+				siteOrganizationLd(layout),
 			],
-		};
+		});
 	},
 	component: Home,
 });
