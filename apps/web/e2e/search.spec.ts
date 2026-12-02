@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { openLanguageSwitch } from "./language-switch";
 
 function collectErrors(page: Page) {
 	const errors: string[] = [];
@@ -79,9 +80,8 @@ test("a page past the end redirects to the last page", async ({ page }) => {
 
 test("the language switch keeps the query", async ({ page }) => {
 	await page.goto("/en/search?q=item");
-	const isMobile = (page.viewportSize()?.width ?? 0) < 1024;
-	if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-	await page.getByRole("link", { name: "Čeština" }).click();
+	await openLanguageSwitch(page);
+	await page.getByRole("link", { name: "Čeština" }).filter({ visible: true }).click();
 	await expect(page).toHaveURL(/\/cs\/search\?q=item$/);
 	await expect(page.getByText("Hledání „item“: 30 modelů")).toBeVisible();
 });

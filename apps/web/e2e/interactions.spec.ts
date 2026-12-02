@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openLanguageSwitch } from "./language-switch";
 
 /**
  * Every interactive element is activated the way visitors do it (mouse click, keyboard) and the
@@ -160,6 +161,57 @@ test.describe("header", () => {
 			.click();
 		await expect(page).toHaveURL(/\/en\/about$/);
 		await expect(h1(page)).toHaveText("[en] Hero heading");
+	});
+
+	test("the language dropdown shows the current language and switches on click", async ({
+		page,
+	}) => {
+		await page.goto("/cs/category/category-a");
+		await openLanguageSwitch(page);
+		const current = page.getByRole("link", { name: "Čeština" }).filter({ visible: true });
+		await expect(current).toHaveAttribute("aria-current", "true");
+		await page.getByRole("link", { name: "English" }).filter({ visible: true }).click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a$/);
+		await expect(h1(page)).toHaveText("[en] Category A");
+		await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	});
+
+	test("the language dropdown works with the keyboard", async ({ page }) => {
+		test.skip(isMobile(page), "desktop header");
+		await page.goto("/en/category/category-a");
+		const button = page.getByRole("banner").getByRole("button", { name: "Language: English" });
+		await button.focus();
+		await page.keyboard.press("Enter");
+		const czech = page.getByRole("banner").getByRole("link", { name: "Čeština" });
+		await expect(czech).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(czech).toBeHidden();
+		await expect(button).toBeFocused();
+		await page.keyboard.press("Enter");
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Tab");
+		await expect(czech).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/cs\/category\/category-a$/);
+		await expect(h1(page)).toHaveText("[cs] Category A");
+	});
+
+	test("Escape in the drawer closes the language list, then the drawer", async ({ page }) => {
+		test.skip(!isMobile(page), "mobile navigation");
+		await page.goto("/en");
+		await openLanguageSwitch(page);
+		const drawer = page.getByRole("dialog", { name: "Menu" });
+		const czech = drawer.getByRole("link", { name: "Čeština" });
+		await expect(czech).toBeVisible();
+		// The list lines up with the button's start, not with the drawer's far edge.
+		const button = await drawer.getByRole("button", { name: "Language: English" }).boundingBox();
+		const list = await drawer.getByRole("list", { name: "Language" }).boundingBox();
+		expect(Math.abs((list?.x ?? 0) - (button?.x ?? 0))).toBeLessThan(2);
+		await page.keyboard.press("Escape");
+		await expect(czech).toBeHidden();
+		await expect(drawer).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(drawer).toBeHidden();
 	});
 });
 

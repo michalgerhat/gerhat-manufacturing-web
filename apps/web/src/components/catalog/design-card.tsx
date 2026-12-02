@@ -15,7 +15,7 @@ export interface DesignCardProps {
 }
 
 /**
- * A design in a listing: a borderless, square-cornered cover with the title and excerpt centred below. The title link
+ * A design in a listing: a borderless, square cover with the title and excerpt centred below. The title link
  * stretches over the whole card, so the card is one click target while screen readers hear
  * only the title as the link name.
  */
@@ -36,10 +36,10 @@ export function DesignCard({
 					alt=""
 					sizes={imageSizes}
 					loading={imageLoading}
-					className="aspect-4/3 w-full bg-surface-muted object-cover transition-opacity group-hover:opacity-90"
+					className="aspect-square w-full bg-surface-muted object-cover transition-opacity group-hover:opacity-90"
 				/>
 			) : (
-				<div aria-hidden="true" className="aspect-4/3 w-full bg-surface-muted" />
+				<div aria-hidden="true" className="aspect-square w-full bg-surface-muted" />
 			)}
 			<Heading className="pt-3 text-base font-semibold leading-snug">
 				<a

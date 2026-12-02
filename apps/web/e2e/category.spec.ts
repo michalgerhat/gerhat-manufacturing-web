@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-
-const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
+import { openLanguageSwitch } from "./language-switch";
 
 function collectErrors(page: Page) {
 	const errors: string[] = [];
@@ -194,7 +193,7 @@ test("unknown and untranslated categories are 404", async ({ page }) => {
 
 test("the language switch skips a locale the category isn't translated to", async ({ page }) => {
 	await page.goto("/en/category/category-b1");
-	if (isMobile(page)) await page.getByRole("button", { name: "Menu" }).click();
+	await openLanguageSwitch(page);
 	await expect(
 		page.getByRole("link", { name: "Čeština" }).filter({ visible: true }),
 	).toHaveAttribute("href", "/cs");

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openLanguageSwitch } from "./language-switch";
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
@@ -224,7 +225,7 @@ test("mobile drawer opens, lists the menu and closes", async ({ page }) => {
 	await button.click();
 	const drawer = page.getByRole("dialog", { name: "Menu" });
 	await expect(drawer.getByRole("link", { name: "[en] Category A2" })).toBeVisible();
-	await expect(drawer.getByRole("link", { name: "Čeština" })).toBeVisible();
+	await expect(drawer.getByRole("button", { name: "Language: English" })).toBeVisible();
 	// Fully on screen once the slide-in animation has finished.
 	await expect
 		.poll(async () => {
@@ -239,7 +240,7 @@ test("mobile drawer opens, lists the menu and closes", async ({ page }) => {
 
 test("language switch keeps the path and remembers the choice", async ({ page, context }) => {
 	await page.goto("/en/some/page?sort=name-asc");
-	if (isMobile(page)) await page.getByRole("button", { name: "Menu" }).click();
+	await openLanguageSwitch(page);
 	const link = page.getByRole("link", { name: "Čeština" }).filter({ visible: true });
 	await expect(link).toHaveAttribute("href", "/cs/some/page?sort=name-asc");
 	await expect(link).toHaveAttribute("hreflang", "cs");

@@ -27,6 +27,17 @@ export interface DesktopNavProps {
 export const navItemClass =
 	"focus-ring inline-flex min-h-11 items-center rounded-md px-3 text-sm lg:max-xl:px-2 font-medium text-ink transition-colors nav-underline aria-[current=page]:text-accent-strong data-active:text-accent-strong";
 
+/** A dropdown list (native popover) under a header item or picker: square, like the cards. */
+export const dropdownListClass =
+	"nav-dropdown min-w-48 gap-0.5 border border-line bg-surface p-2 text-ink shadow-popover";
+
+/**
+ * A link in a dropdown list: the whole row is the click target, while the hover line (light) and
+ * the current item's line (accent) run under the text only. `aria-current` marks the current one.
+ */
+export const dropdownItemClass =
+	"focus-ring flex min-h-11 w-full items-center gap-4 px-3 text-sm text-ink underline decoration-transparent decoration-2 underline-offset-[6px] transition-colors [&:not([aria-current])]:hover:decoration-accent/35 [&[aria-current]]:text-accent-strong [&[aria-current]]:decoration-accent";
+
 /**
  * Category navigation for wide screens. Every category is one link to its page. A category with
  * sub-categories shows them in a native popover while the pointer is over it, or while the link
@@ -154,14 +165,14 @@ function Dropdown({
 					const owner = event.currentTarget.parentElement;
 					if (opened && owner) placeWithoutAnchorPositioning(event.currentTarget, owner);
 				}}
-				className="nav-dropdown min-w-56 gap-0.5 rounded-card border border-line bg-surface p-2 text-ink shadow-popover"
+				className={cn(dropdownListClass, "min-w-56")}
 			>
 				{/* The category page again, so the list works whether or not the visitor saw the link. */}
 				<li>
 					<a
 						href={href}
 						aria-current={current(href)}
-						className={cn(navItemClass, "flex w-full font-semibold")}
+						className={cn(dropdownItemClass, "font-semibold")}
 					>
 						{m.nav_all_in_category({ name: item.name }, { locale })}
 					</a>
@@ -170,11 +181,7 @@ function Dropdown({
 					const childHref = paths.category(locale, child.slug);
 					return (
 						<li key={child.slug}>
-							<a
-								href={childHref}
-								aria-current={current(childHref)}
-								className={cn(navItemClass, "flex w-full font-normal")}
-							>
+							<a href={childHref} aria-current={current(childHref)} className={dropdownItemClass}>
 								{child.name}
 							</a>
 						</li>

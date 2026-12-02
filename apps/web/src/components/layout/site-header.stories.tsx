@@ -45,7 +45,7 @@ export const MobileDrawerOpen = meta.story({
 		await userEvent.click(button);
 		const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Menu" });
 		await expect(within(dialog).getByRole("link", { name: "[en] Category A2" })).toBeVisible();
-		await expect(within(dialog).getByRole("link", { name: "Čeština" })).toBeVisible();
+		await expect(within(dialog).getByRole("button", { name: "Language: English" })).toBeVisible();
 	},
 });
 

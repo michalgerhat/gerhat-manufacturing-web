@@ -300,6 +300,7 @@ export interface SharedStoreLink extends Struct.ComponentSchema {
         'makerworld',
         'thangs',
         'cults3d',
+        'thingiverse',
         'etsy',
         'other',
       ]
