@@ -42,6 +42,17 @@ export function loadCategoryNames(locale: Locale): Promise<Map<string, string>> 
 	});
 }
 
+/** Tag names in a locale by documentId. Missing = no published translation. */
+export function loadTagNames(locale: Locale): Promise<Map<string, string>> {
+	return cached(`tags:names:${locale}`, TTL_MS, async () => {
+		const tags = await cmsGetAll<Pick<Tag, "documentId" | "name">>("/tags", {
+			locale,
+			fields: ["name"],
+		});
+		return new Map(tags.map((tag) => [tag.documentId, tag.name]));
+	});
+}
+
 export interface IndexedDesign {
 	documentId: string;
 	slug: string;

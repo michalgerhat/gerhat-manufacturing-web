@@ -12,10 +12,11 @@ import {
 	loadCategoryStructure,
 	loadDesignIndex,
 	loadDesignTexts,
+	loadTagNames,
 	toCard,
 	withTexts,
 } from "./catalog.server";
-import { cmsGetAll, cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
 
 const TTL_MS = 60_000;
 const RELATED_LIMIT = 4;
@@ -93,17 +94,6 @@ function loadLocalizedDesign(documentId: string, locale: Locale) {
 			},
 		}),
 	);
-}
-
-/** Tag names in a locale by documentId. Missing = no published translation. */
-function loadTagNames(locale: Locale): Promise<Map<string, string>> {
-	return cached(`tags:names:${locale}`, TTL_MS, async () => {
-		const tags = await cmsGetAll<Pick<Tag, "documentId" | "name">>("/tags", {
-			locale,
-			fields: ["name"],
-		});
-		return new Map(tags.map((tag) => [tag.documentId, tag.name]));
-	});
 }
 
 export type { StoreLink };

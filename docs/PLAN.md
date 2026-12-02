@@ -11,7 +11,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 05 Standard design page: PR #5
 - [x] 06 Halo design page + blocks: PR #7
 - [x] 07 Home, About, 404, privacy: PR #8
-- [ ] 08 Search
+- [x] 08 Search: PR #10
 - [ ] 09 SEO layer
 - [ ] 10 Production infra + deploy
 - [ ] 11 Analytics

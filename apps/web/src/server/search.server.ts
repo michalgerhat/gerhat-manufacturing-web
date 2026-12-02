@@ -1,4 +1,4 @@
-import type { Design, Tag } from "@gerhat/cms-types";
+import type { Design } from "@gerhat/cms-types";
 import { ancestorsOf, PAGE_SIZE, paginate } from "#/lib/catalog";
 import type { Locale } from "#/lib/i18n";
 import {
@@ -19,6 +19,7 @@ import {
 	loadCategoryStructure,
 	loadDesignIndex,
 	loadDesignTexts,
+	loadTagNames,
 	toCard,
 	withTexts,
 } from "./catalog.server";
@@ -30,17 +31,6 @@ import { cmsGetAll } from "./cms.server";
  * the Strapi publish webhook.
  */
 const TTL_MS = 60_000;
-
-/** Tag names in a locale by documentId. Missing = no published translation. */
-function loadTagNames(locale: Locale): Promise<Map<string, string>> {
-	return cached(`tags:names:${locale}`, TTL_MS, async () => {
-		const tags = await cmsGetAll<Pick<Tag, "documentId" | "name">>("/tags", {
-			locale,
-			fields: ["name"],
-		});
-		return new Map(tags.map((tag) => [tag.documentId, tag.name]));
-	});
-}
 
 /** Design descriptions (Markdown) in a locale by documentId. */
 function loadDesignDescriptions(locale: Locale): Promise<Map<string, string>> {
