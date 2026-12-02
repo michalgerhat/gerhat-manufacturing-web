@@ -91,7 +91,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
   - A manual run of the nightly backup.
 - **10:** the owner chose to make the site public right away, instead of hiding it behind Cloudflare Access until launch.
 - **10:** secrets are generated with `openssl rand -hex 32`, not base64 (PR #14): base64 can contain `/`, `+` or `=`, which break the Umami database URL.
-- **10:** DNSSEC is off for now: no DS record at CZ.NIC, and Cloudflare doesn't sign the zone. That is consistent and safe. Turning it on (Cloudflare → DNS → Settings → DNSSEC, then the DS record at Forpsi as a KEYSET) is optional hardening, left to the owner.
+- **10:** DNSSEC: enabled in Cloudflare on 2 Dec 2026, which signs the zone and publishes CDS/CDNSKEY. Nothing was set at Forpsi: the .cz registry's automatic KEYSET management should add the DS record after it has seen those records unchanged for about a week. Until then resolvers treat the domain as unsigned, as before. If no DS record shows up within about two weeks, the fallback is a KEYSET at Forpsi with Cloudflare's DNSKEY (flags 257, algorithm 13). Never turn it off in Cloudflare while a DS record exists at .cz.
 - **10:** still to check in production: the first media upload landing in R2 and showing from `media.gerhat.cz`, the backup's copy in the R2 bucket, and Google's Rich Results Test. All three need real content; they move to 12.
 
 ---
