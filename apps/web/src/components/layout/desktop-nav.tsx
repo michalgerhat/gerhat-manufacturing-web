@@ -36,7 +36,7 @@ export const dropdownListClass =
  * the current item's line (accent) run under the text only. `aria-current` marks the current one.
  */
 export const dropdownItemClass =
-	"focus-ring flex min-h-11 w-full items-center gap-4 px-3 text-sm text-ink underline decoration-transparent decoration-2 underline-offset-[6px] transition-colors [&:not([aria-current])]:hover:decoration-accent/35 [&[aria-current]]:text-accent-strong [&[aria-current]]:decoration-accent";
+	"focus-ring flex min-h-11 w-full items-center gap-4 px-3 text-sm text-ink underline decoration-transparent decoration-2 underline-offset-8 transition-colors [&:not([aria-current])]:hover:decoration-accent/35 [&[aria-current]]:text-accent-strong [&[aria-current]]:decoration-accent";
 
 /**
  * Category navigation for wide screens. Every category is one link to its page. A category with

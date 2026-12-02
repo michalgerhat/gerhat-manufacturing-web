@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
-import { ChevronDownIcon, LanguageIcon, TickIcon } from "#/icons";
+import { ChevronDownIcon, LanguageIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import { LOCALES, type Locale, localeCookie } from "#/lib/i18n";
 import { placeWithoutAnchorPositioning, supportsPopover } from "#/lib/popover";
@@ -88,10 +88,9 @@ export function LanguageSwitch({ locale, hrefs, align = "end", className }: Lang
 								// biome-ignore lint/suspicious/noDocumentCookie: one preference cookie; the Cookie Store API is not Baseline yet.
 								document.cookie = localeCookie(target, location.protocol === "https:");
 							}}
-							className={cn(dropdownItemClass, "justify-between")}
+							className={dropdownItemClass}
 						>
 							{m.language_name({}, { locale: target })}
-							{target === locale && <TickIcon size={16} />}
 						</a>
 					</li>
 				))}

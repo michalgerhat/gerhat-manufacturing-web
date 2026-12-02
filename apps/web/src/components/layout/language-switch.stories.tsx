@@ -13,7 +13,7 @@ export const FromEnglish = meta.story({});
 
 export const FromCzech = meta.story({ args: { locale: "cs" } });
 
-/** The button shows the page's language; the list marks it and links the other one. */
+/** The button shows the page's language; the list underlines it (`aria-current`) and links the other one. */
 export const Open = meta.story({
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
