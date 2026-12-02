@@ -1,7 +1,11 @@
 /**
  * Integration check for src/locale-sync.ts against the local dev database (needs seeded data):
- * changes a design's relations in "en" only and asserts the "cs" draft follows. Restores the
- * original values afterwards. Exits non-zero on failure.
+ * - changes a design's relations in "en" only and asserts the "cs" draft follows, then restores
+ *   the original values;
+ * - creates a throwaway design in "en" and walks it through the locale lifecycle: the cs copy,
+ *   cs following en while untranslated, publishing together, cs independent once translated,
+ *   and the slug staying shared. Deletes it afterwards.
+ * Exits non-zero on failure.
  *
  * Usage: pnpm --filter @gerhat/cms check:locale-sync
  */
@@ -83,10 +87,86 @@ async function main() {
 		}
 
 		await docs.update({ documentId, locale: "en", data: original });
+
+		if (!(await checkLifecycle(app, categories))) failed = true;
 	} finally {
 		await app.destroy();
 	}
 	if (failed) process.exit(1);
+}
+
+function check(ok, message) {
+	console.log(`${ok ? "ok  " : "FAIL"} ${message}`);
+	return ok;
+}
+
+/** A new design through its locale lifecycle. Returns whether every step passed. */
+async function checkLifecycle(app, categories) {
+	const docs = app.documents(UID);
+	const [cover] = await app.db.query("plugin::upload.file").findMany({ limit: 1 });
+	if (!cover) throw new Error("No uploaded file to use as a cover; run the seed first");
+	const category = categories.find((e) => e.slug === "category-a1").documentId;
+	const read = (locale, status = "draft") =>
+		docs.findOne({
+			documentId,
+			locale,
+			status,
+			populate: { categories: { fields: ["slug"] }, specs: true },
+		});
+	let ok = true;
+
+	const created = await docs.create({
+		locale: "en",
+		data: {
+			title: "Locale check EN 1",
+			slug: "locale-sync-check",
+			cover: cover.id,
+			categories: [category],
+			specs: [{ label: "Size", value: "1 cm" }],
+		},
+	});
+	const { documentId } = created;
+	try {
+		let cs = await read("cs");
+		ok &= check(cs?.title === "Locale check EN 1", "en create: cs draft created with en text");
+		ok &= check(cs?.slug === "locale-sync-check", "en create: cs slug copied");
+		ok &= check(slugs(cs?.categories).join() === "category-a1", "en create: cs categories copied");
+		ok &= check(cs?.specs?.[0]?.value === "1 cm", "en create: cs components copied");
+
+		await docs.update({ documentId, locale: "en", data: { title: "Locale check EN 2" } });
+		cs = await read("cs");
+		ok &= check(cs.title === "Locale check EN 2", "en update: untranslated cs follows en");
+
+		await docs.publish({ documentId, locale: "en" });
+		cs = await read("cs", "published");
+		ok &= check(cs?.title === "Locale check EN 2", "en publish: cs published with it");
+
+		await docs.update({ documentId, locale: "cs", data: { title: "Locale check CS" } });
+		await docs.update({ documentId, locale: "en", data: { title: "Locale check EN 3" } });
+		cs = await read("cs");
+		ok &= check(cs.title === "Locale check CS", "en update: translated cs keeps its text");
+
+		await docs.publish({ documentId, locale: "en" });
+		cs = await read("cs", "published");
+		ok &= check(cs.title === "Locale check EN 2", "en publish: translated cs is not republished");
+
+		await docs.update({ documentId, locale: "en", data: { slug: "locale-sync-check-2" } });
+		cs = await read("cs");
+		ok &= check(cs.slug === "locale-sync-check-2", "en slug change: cs slug follows");
+
+		await docs.update({ documentId, locale: "cs", data: { slug: "cs-only-slug", categories: [] } });
+		cs = await read("cs");
+		const en = await read("en");
+		ok &= check(en.slug === "locale-sync-check-2", "cs save: en slug untouched");
+		ok &= check(cs.slug === "locale-sync-check-2", "cs save: cs keeps the shared slug");
+		ok &= check(
+			slugs(cs.categories).join() === "category-a1",
+			"cs save: cs keeps shared categories",
+		);
+	} finally {
+		await docs.delete({ documentId, locale: "*" });
+	}
+	return Boolean(ok);
 }
 
 main().catch((error) => {

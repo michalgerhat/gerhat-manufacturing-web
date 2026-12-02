@@ -16,21 +16,38 @@ export interface HeroBlockProps {
 	priority?: boolean;
 }
 
+const SIDE_SIZES = "(min-width: 80rem) 44rem, (min-width: 64rem) 55vw, 92vw";
+const FULL_SIZES = "(min-width: 80rem) 76rem, 92vw";
+
 /**
- * A large heading with a short text and an optional call to action, beside an image or video on
- * wide screens and above it on narrow ones.
+ * A large heading with a short text and an optional call to action, with an image or video
+ * where the owner placed it (`mediaPosition`). Beside the text (left or right) on wide screens,
+ * below it on narrow ones; above or below the text at every width.
  */
 export function HeroBlock({ locale, block, headingLevel = 2, priority = false }: HeroBlockProps) {
 	const Heading = headingLevel === 1 ? "h1" : "h2";
 	const external = block.cta !== null && isHttpUrl(block.cta.url);
+	const { media, mediaPosition } = block;
+	const beside = media !== null && (mediaPosition === "left" || mediaPosition === "right");
+	const mediaElement = media && (
+		<BlockMedia
+			locale={locale}
+			media={media}
+			sizes={beside ? SIDE_SIZES : FULL_SIZES}
+			priority={priority}
+			className={cn("bg-surface-muted", mediaPosition === "left" && "lg:order-first")}
+		/>
+	);
 	return (
 		<div
 			className={cn(
 				"grid items-center gap-x-12 gap-y-8",
-				block.media && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
+				beside && mediaPosition === "right" && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
+				beside && mediaPosition === "left" && "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
 			)}
 		>
-			<div className={cn(!block.media && "max-w-3xl")}>
+			{mediaPosition === "above" && mediaElement}
+			<div className={cn(!beside && "max-w-3xl")}>
 				<Heading className="text-4xl font-semibold tracking-tight sm:text-5xl">
 					{block.heading}
 				</Heading>
@@ -48,15 +65,7 @@ export function HeroBlock({ locale, block, headingLevel = 2, priority = false }:
 					</Button>
 				)}
 			</div>
-			{block.media && (
-				<BlockMedia
-					locale={locale}
-					media={block.media}
-					sizes="(min-width: 80rem) 44rem, (min-width: 64rem) 55vw, 92vw"
-					priority={priority}
-					className="bg-surface-muted"
-				/>
-			)}
+			{mediaPosition !== "above" && mediaElement}
 		</div>
 	);
 }

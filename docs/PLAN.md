@@ -16,6 +16,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 10 Production infra + deploy: PR #13
 - [x] 11 Analytics: PR #16
 - [ ] 12 QA + launch
+- [x] 13 CMS editing: shared slug/relations, locale copies, design video, hero media position, media hints
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
@@ -98,6 +99,9 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **11:** no search text reaches Umami: a `beforeSend` hook removes `q` from page and referrer URLs and drops the title of a results page (it quotes the query) and of the page right after it (Umami can read the title before the next page has replaced it). Other parameters stay, so UTM sources and `?sort=`/`?page=` are kept. The `search` event is `{ query_length, results, locale }`, sent from the results page: once per query in a row, so Back to the results, a reload, a language switch or a later page isn't another search. Picking a suggestion goes straight to the design and isn't a search event. `store_click` is `{ design, platform, locale }` (`design` left out if a Store CTA block ever sits outside a design page), sent by the site's own click handler with a `keepalive` request: Umami's `data-umami-event` links hold the navigation until Umami answers.
 - **11:** the privacy note has a "Visit statistics" section, and its intro now says the site "doesn't follow you around the web" instead of "doesn't track you".
 - **11:** checked against a real Umami 3.5.0 behind the production Caddyfile's rules: page views (client-side navigation too) with referrer, UTM source and country, both events with their data, and no query text stored anywhere. Umami ignores headless browsers as bots, so automated visits never count. e2e uses a stand-in tracker on a second test server with analytics on.
+- **13:** Strapi 5 treats every `uid` and relation field as per-locale and ignores `localized: false` on them. `locale-sync.ts` now keeps the slug in sync too, and the admin (`src/admin/app.ts`) makes slug and shared relations read-only outside English.
+- **13:** missing locales: saving the English version creates every missing locale as a full copy. A copy whose text still equals the English text follows English (draft and publish) until someone edits it. Publishing English also publishes a locale that has no published version. Existing content is backfilled on startup. The owner chose this over a web-side fallback to English.
+- **13:** uploads are limited to the formats every browser shows (JPG, PNG, WebP, AVIF, GIF, MP4, WebM) plus PDF. HEIC and QuickTime used to upload and then didn't display. Media fields say which formats they take, and how to reorder several files (drag in the picker's "Selected assets" tab, built into Strapi 5.64).
 - **11:** **live on 2 Dec 2026**: the owner added the site in Umami and put its ID in the VPS `.env` (`UMAMI_WEBSITE_ID`, runbook step 5.4) before approving the deploys. Checked in production: every page loads the tracker from `/_s/script.js` with `data-domains="gerhat.cz"`, `/_s/api/send` reaches Umami, other `/_s/` paths go to the website, and `/api/revalidate` is still 404 from outside. The owner's visit showed in Umami's Realtime view.
 
 ---
@@ -294,6 +298,7 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 | 10 | Production infra: Dockerfiles (amd64), prod compose (web, cms, postgres, umami, caddy), `infra/bootstrap.sh`, deploy workflows, backups, webhook → cache purge + search reindex | Deploys to the VPS from `main` |
 | 11 | Analytics: Umami, first-party proxy route, `store_click` + `search` events | Events visible in Umami |
 | 12 | QA pass + launch checklist; content entry by you | Lighthouse ≥ 95 all pages |
+| 13 | CMS editing: shared slug/relations locked outside English, locale copies published with English, optional design video, hero media position, media format hints | Owner can edit in English only and translate later |
 
 Increment 10 needs from you: VPS SSH access for a deploy user, Cloudflare account/DNS for gerhat.cz, R2 bucket, and GitHub secrets.
 

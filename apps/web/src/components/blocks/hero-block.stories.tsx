@@ -28,6 +28,20 @@ export const TextOnly = meta.story({
 
 export const WithoutAction = meta.story({ args: { block: { ...block, cta: null, text: null } } });
 
+export const MediaLeft = meta.story({ args: { block: { ...block, mediaPosition: "left" } } });
+
+export const MediaAbove = meta.story({
+	args: { block: { ...block, mediaPosition: "above" } },
+	play: async ({ canvasElement }) => {
+		// The media comes first in the layout, before the heading.
+		const media = canvasElement.querySelector("img");
+		const heading = within(canvasElement).getByRole("heading", { level: 1 });
+		await expect(media?.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+	},
+});
+
+export const MediaBelow = meta.story({ args: { block: { ...block, mediaPosition: "below" } } });
+
 export const Czech = meta.story({ args: { locale: "cs", block: blockFixture("hero", "cs") } });
 
 export const Mobile = meta.story({

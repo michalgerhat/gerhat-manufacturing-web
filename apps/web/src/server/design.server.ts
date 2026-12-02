@@ -55,7 +55,7 @@ function loadSharedDesign(documentId: string): Promise<SharedDesign | null> {
 	);
 }
 
-type LocalizedDesign = Pick<Design, "title" | "excerpt" | "description" | "body"> & {
+type LocalizedDesign = Pick<Design, "title" | "excerpt" | "description" | "body" | "video"> & {
 	specs?: Pick<SharedSpec, "label" | "value">[];
 	seo?: RawSeo;
 };
@@ -93,6 +93,7 @@ function loadLocalizedDesign(documentId: string, locale: Locale) {
 			populate: {
 				specs: true,
 				seo: seoPopulate,
+				video: { populate: { file: media, poster: media } },
 				body: blocksPopulate,
 			},
 		}),
@@ -122,6 +123,11 @@ export interface DesignPageData {
 	 * without a block that can render, which then uses the standard template.
 	 */
 	blocks: Block[];
+	/**
+	 * The optional video above the description (uploaded file or YouTube/Vimeo), in the locale.
+	 * Shown with the standard template only; halo designs place videos as blocks.
+	 */
+	video: Extract<Block, { type: "video" }> | null;
 	/** The description as a short plain-text meta description, for designs without an excerpt. */
 	summary: string | null;
 	seo: PageSeo;
@@ -172,6 +178,26 @@ export async function loadDesignPage({
 
 	const listing = sortListing(withTexts(index, texts), undefined, locale);
 	const links = storeLinks(shared.storeLinks);
+	// Mapped once per cache period, so a broken block is logged then rather than on every view.
+	const onSkip = (component: string, reason: string) =>
+		console.warn(`Design ${entry.slug} (${locale}): skipped ${component}: ${reason}`);
+	const [blocks, video] = await cached(
+		`design:blocks:${entry.documentId}:${locale}`,
+		TTL_MS,
+		async () => {
+			const body =
+				shared.kind === "halo"
+					? toBlocks(localized.body, { resolve: cmsMediaUrl, fallbackStoreLinks: links, onSkip })
+					: [];
+			const [mapped] = localized.video
+				? toBlocks([{ __component: "blocks.video", ...localized.video }], {
+						resolve: cmsMediaUrl,
+						onSkip,
+					})
+				: [];
+			return [body, mapped?.type === "video" ? mapped : null] as const;
+		},
+	);
 	const availableLocales = textsByLocale
 		.filter(([, localeTexts]) => localeTexts.has(entry.documentId))
 		.map(([l]) => l);
@@ -197,18 +223,8 @@ export async function loadDesignPage({
 			return name === undefined ? [] : [{ slug: category.slug, name }];
 		}),
 		related: relatedTo(listing, entry, RELATED_LIMIT).map(toCard),
-		// Mapped once per cache period, so a broken block is logged then rather than on every view.
-		blocks:
-			shared.kind === "halo"
-				? await cached(`design:blocks:${entry.documentId}:${locale}`, TTL_MS, async () =>
-						toBlocks(localized.body, {
-							resolve: cmsMediaUrl,
-							fallbackStoreLinks: links,
-							onSkip: (component, reason) =>
-								console.warn(`Design ${entry.slug} (${locale}): skipped ${component}: ${reason}`),
-						}),
-					)
-				: [],
+		blocks,
+		video: blocks.length === 0 ? video : null,
 		summary: markdownSummary(localized.description),
 		seo: toSeo(localized.seo),
 		shareImage:

@@ -83,6 +83,10 @@ export interface BlocksHero extends Struct.ComponentSchema {
     ctaUrl: Schema.Attribute.String;
     heading: Schema.Attribute.String & Schema.Attribute.Required;
     media: Schema.Attribute.Media<'images' | 'videos'>;
+    mediaPosition: Schema.Attribute.Enumeration<
+      ['right', 'left', 'above', 'below']
+    > &
+      Schema.Attribute.DefaultTo<'right'>;
     text: Schema.Attribute.Text;
   };
 }

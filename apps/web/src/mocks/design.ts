@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type Locale } from "@gerhat/cms-types";
+import { DEFAULT_LOCALE, type Design, type Locale } from "@gerhat/cms-types";
 import { toBlocks } from "#/lib/blocks";
 import { galleryItems } from "#/lib/media";
 import type { DesignPageData } from "#/server/design";
@@ -39,6 +39,7 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 			design.kind === "halo"
 				? toBlocks(design.body, { resolve: (url) => url, fallbackStoreLinks: storeLinks })
 				: [],
+		video: videoFixture(design.video),
 		summary: null,
 		seo: { metaTitle: null, metaDescription: null, image: null, noindex: false },
 		shareImage: null,
@@ -46,4 +47,11 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 		alternateLocales: ["en", "cs"],
 		activeCategories: primary ? [primary.slug] : [],
 	};
+}
+
+function videoFixture(video: Design["video"]): DesignPageData["video"] {
+	const [block] = video
+		? toBlocks([{ __component: "blocks.video", ...video }], { resolve: (url) => url })
+		: [];
+	return block?.type === "video" ? block : null;
 }

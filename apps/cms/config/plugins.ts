@@ -2,8 +2,22 @@ import type { Core } from "@strapi/strapi";
 import { requireEnv } from "../src/utils/require-env";
 import { MAX_UPLOAD_BYTES } from "../src/utils/upload-limit";
 
-// Uploads: images, video and PDF (e.g. print instructions). SVG is denied because it can carry scripts.
-const allowedTypes = ["image/*", "video/*", "application/pdf"];
+/**
+ * Uploads: the formats every browser shows (src/admin/media-hints.ts tells editors), plus PDF
+ * (e.g. print instructions). HEIC or QuickTime would upload fine and then not play on the site.
+ * SVG is left out because it can carry scripts.
+ */
+export const UPLOAD_MIME_TYPES = [
+	"image/jpeg",
+	"image/png",
+	"image/webp",
+	"image/avif",
+	"image/gif",
+	"video/mp4",
+	"video/webm",
+	"application/pdf",
+];
+const allowedTypes = UPLOAD_MIME_TYPES;
 const deniedTypes = ["image/svg+xml"];
 
 /**

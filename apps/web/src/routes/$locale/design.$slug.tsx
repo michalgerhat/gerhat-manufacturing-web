@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { BlockRenderer } from "#/components/blocks/block-renderer";
+import { VideoBlock } from "#/components/blocks/video-block";
 import { Breadcrumbs } from "#/components/catalog/breadcrumbs";
 import { DesignGrid } from "#/components/catalog/design-grid";
 import { DesignGallery } from "#/components/design/design-gallery";
@@ -74,8 +75,8 @@ interface DesignProps {
 
 /**
  * Gallery beside the title, store links, specs and tags; then the content and related designs.
- * The content is the Markdown description for a standard design, and the owner's CMS blocks for a
- * halo design (`design.blocks`). On narrow screens everything stacks, with the title above the
+ * The content is the optional video and the Markdown description for a standard design, and the
+ * owner's CMS blocks for a halo design (`design.blocks`). On narrow screens everything stacks, with the title above the
  * gallery.
  */
 function DesignPage() {
@@ -136,16 +137,23 @@ function DesignPage() {
 						/>
 					</div>
 				) : (
-					design.description && (
-						<section aria-labelledby="design-description" className="mt-14">
-							<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
-								{m.design_description({}, { locale })}
-							</h2>
-							<Markdown className="mt-4" headingLevel={2}>
-								{design.description}
-							</Markdown>
-						</section>
-					)
+					<>
+						{design.video && (
+							<div className="mt-14">
+								<VideoBlock locale={locale} block={design.video} className="mx-0" />
+							</div>
+						)}
+						{design.description && (
+							<section aria-labelledby="design-description" className="mt-14">
+								<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
+									{m.design_description({}, { locale })}
+								</h2>
+								<Markdown className="mt-4" headingLevel={2}>
+									{design.description}
+								</Markdown>
+							</section>
+						)}
+					</>
 				)}
 			</article>
 

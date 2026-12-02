@@ -561,6 +561,30 @@ test.describe("design page", () => {
 	});
 });
 
+test.describe("standard design video", () => {
+	test("clicking play loads the player above the description", async ({ page }) => {
+		await page.route("https://www.youtube-nocookie.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
+		);
+		await page.goto("/en/design/standard-design-1");
+		await page.getByRole("link", { name: "Play video: [en] Design video caption" }).click();
+		const player = page.locator('iframe[title="[en] Design video caption"]');
+		await expect(player).toBeFocused();
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-1$/);
+		await expect(player.contentFrame().getByText("Player")).toBeVisible();
+	});
+
+	test("play works with the keyboard", async ({ page }) => {
+		await page.route("https://www.youtube-nocookie.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
+		);
+		await page.goto("/en/design/standard-design-1");
+		await page.getByRole("link", { name: "Play video: [en] Design video caption" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.locator('iframe[title="[en] Design video caption"]')).toBeFocused();
+	});
+});
+
 test.describe("halo design page", () => {
 	const fakeStore = (page: Page) =>
 		page.route("https://example.com/**", (route) =>

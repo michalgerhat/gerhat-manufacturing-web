@@ -39,6 +39,7 @@ export interface BlocksHero {
 	heading: string;
 	text: string | null;
 	media?: Media | null;
+	mediaPosition: "right" | "left" | "above" | "below" | null;
 	ctaLabel: string | null;
 	ctaUrl: string | null;
 }
@@ -176,6 +177,7 @@ export interface Design extends DocumentMeta {
 	excerpt: string | null;
 	cover?: Media | null;
 	gallery?: Media[];
+	video?: BlocksVideo | null;
 	description: string | null;
 	categories?: Category[];
 	primaryCategory?: Category | null;
