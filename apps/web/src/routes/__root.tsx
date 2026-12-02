@@ -1,5 +1,5 @@
 import { createRootRoute, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import faviconUrl from "#/assets/brand/favicon.svg?url";
 import { StatusPage } from "#/components/layout/status-page";
 import { type AnalyticsConfig, trackerAttributes, UMAMI_CONFIG_SCRIPT } from "#/lib/analytics";
@@ -38,6 +38,11 @@ export const Route = createRootRoute({
 function RootDocument({ children }: { children: ReactNode }) {
 	const locale = useLocale();
 	const analytics = useAnalyticsConfig();
+	// Marks the page as hydrated (effects run once the whole tree is), for e2e tests that must
+	// not act before React's event handlers are attached.
+	useEffect(() => {
+		document.documentElement.dataset.hydrated = "";
+	}, []);
 	return (
 		<html lang={locale}>
 			<head>

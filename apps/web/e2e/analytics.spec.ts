@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { E2E_ANALYTICS_PORT, E2E_UMAMI_WEBSITE_ID } from "./env.ts";
 
 /**
@@ -65,17 +65,11 @@ const eventData = (sent: Sent[], name: string) =>
 	sent.filter((payload) => payload.name === name).map((payload) => payload.data);
 
 /**
- * Waits until React has hydrated `link`: the store click is counted by its `onClick`, so a
- * click on the server-rendered link before that would open the store uncounted.
+ * Waits until React has hydrated the page (the root route marks `<html data-hydrated>`): the
+ * store click is counted by the link's `onClick`, so a click on the server-rendered link before
+ * that would open the store uncounted.
  */
-const hydrated = (link: Locator) =>
-	expect
-		.poll(() =>
-			link.evaluate((element) =>
-				Object.keys(element).some((key) => key.startsWith("__reactProps")),
-			),
-		)
-		.toBe(true);
+const hydrated = (page: Page) => expect(page.locator("html")).toHaveAttribute("data-hydrated");
 
 const origin = `http://localhost:${E2E_ANALYTICS_PORT}`;
 
@@ -120,7 +114,7 @@ test("a click on a store button is counted, and the store still opens", async ({
 	await page.goto("/en/design/standard-design-1");
 	await expect.poll(() => pageViews(sent).length).toBe(1);
 	const link = page.getByRole("main").getByRole("link", { name: "Printables" });
-	await hydrated(link);
+	await hydrated(page);
 	await link.click();
 	await expect(page).toHaveURL("https://example.com/printables/item");
 	await expect(page).toHaveTitle("Store");
@@ -137,7 +131,7 @@ test("a middle click on a store button opens a tab and is counted", async ({ pag
 	await page.goto("/en/design/standard-design-1");
 	await expect.poll(() => pageViews(sent).length).toBe(1);
 	const link = page.getByRole("main").getByRole("link", { name: "Printables" });
-	await hydrated(link);
+	await hydrated(page);
 	const tab = page.context().waitForEvent("page");
 	await link.click({ button: "middle" });
 	await expect(await tab).toHaveURL("https://example.com/printables/item");
@@ -155,7 +149,7 @@ test("Enter on a halo design's store button is counted too", async ({ page }) =>
 	const link = page
 		.getByRole("region", { name: "[cs] Get it" })
 		.getByRole("link", { name: "Printables" });
-	await hydrated(link);
+	await hydrated(page);
 	await link.press("Enter");
 	await expect(page).toHaveURL("https://example.com/printables/item");
 	// The keepalive request may reach the route after the store has opened.

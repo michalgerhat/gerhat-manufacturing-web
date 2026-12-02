@@ -1,3 +1,5 @@
+import { MAX_UPLOAD_BYTES } from "../utils/upload-limit";
+
 /**
  * Hints under media fields: which formats the field takes (the upload allow-list in
  * config/plugins.ts, narrowed to the field's `allowedTypes`), and how to reorder several files.
@@ -16,8 +18,8 @@ const LABELS: Record<string, string> = {
 	audios: "Audio",
 };
 
-/** Must match MAX_UPLOAD_BYTES in src/utils/upload-limit.ts. */
-const MAX_SIZE = "95 MB";
+/** The upload limit in the units the media library shows sizes in (1 MB = 1024 KB there). */
+const MAX_SIZE = `${Math.floor(MAX_UPLOAD_BYTES / 1024 / 1024)} MB`;
 
 export function mediaHint(attribute: {
 	allowedTypes?: string[] | null;

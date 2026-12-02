@@ -245,23 +245,31 @@ async function followDefault(
 	const exists = (code: string) => rows.some((row) => row.locale === code);
 
 	const touched = h.shared.filter((field) => params.data && field in params.data);
-	if (touched.length > 0) {
-		const data = await h.data(documentId, DEFAULT_LOCALE, touched);
-		for (const other of others.filter(exists)) await h.writeDraft(documentId, other, data);
-	}
-
+	const sharedData = touched.length > 0 ? await h.data(documentId, DEFAULT_LOCALE, touched) : null;
 	const textNow = await h.text(documentId, DEFAULT_LOCALE);
+
+	// Each locale on its own: one that fails (e.g. a related entry missing there) is logged and
+	// the others still follow.
 	for (const other of others) {
-		if (!exists(other)) {
-			await createCopy(strapi, h, uid, documentId, other);
-		} else if (textBefore !== null && textNow !== textBefore) {
-			if ((await h.text(documentId, other)) === textBefore) {
+		try {
+			if (!exists(other)) {
+				await createCopy(strapi, h, uid, documentId, other);
+				continue;
+			}
+			if (sharedData) await h.writeDraft(documentId, other, sharedData);
+			if (
+				textBefore !== null &&
+				textNow !== textBefore &&
+				(await h.text(documentId, other)) === textBefore
+			) {
 				await h.writeDraft(
 					documentId,
 					other,
 					await h.data(documentId, DEFAULT_LOCALE, h.localized),
 				);
 			}
+		} catch (error) {
+			strapi.log.warn(`[locale-sync] ${uid} ${documentId}: ${other} not synced: ${String(error)}`);
 		}
 	}
 }
