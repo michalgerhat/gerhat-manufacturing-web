@@ -1,3 +1,4 @@
+import { Brand, type BrandVariant } from "#/components/brand/brand";
 import type { SuggestionSource } from "#/components/search/search-box";
 import { SearchDialog } from "#/components/search/search-dialog";
 import { cn } from "#/lib/cn";
@@ -20,6 +21,8 @@ export interface SiteHeaderProps {
 	languageHrefs: Record<Locale, string>;
 	/** Whether the About page exists in this locale (linked beside the language switch). */
 	hasAbout?: boolean;
+	/** How the brand shows when the CMS has no logo: the logo + site name, or the logotype. */
+	brand?: BrandVariant;
 	/** Where the search field gets its suggestions; without one it is a plain search form. */
 	suggest?: SuggestionSource;
 }
@@ -38,14 +41,15 @@ export function SiteHeader({
 	languageHrefs,
 	hasAbout = false,
 	suggest,
+	brand = "mark",
 }: SiteHeaderProps) {
 	return (
 		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
-			<div className="page-container flex min-h-16 items-center gap-x-6 gap-y-1 py-2 lg:max-xl:gap-x-4">
+			<div className="page-container flex min-h-16 items-center gap-x-3 gap-y-1 py-2 sm:gap-x-6 lg:max-xl:gap-x-4">
 				<a
 					href={paths.home(locale)}
 					aria-label={m.nav_home({ siteName }, { locale })}
-					className="focus-ring -mx-1 inline-flex min-h-11 shrink-0 items-center rounded-md px-1 text-lg font-semibold tracking-tight"
+					className="focus-ring -mx-1 inline-flex min-h-11 min-w-0 items-center rounded-md px-1 text-lg font-semibold tracking-tight"
 				>
 					{logo ? (
 						<img
@@ -56,7 +60,7 @@ export function SiteHeader({
 							className="h-8 w-auto"
 						/>
 					) : (
-						siteName
+						<Brand variant={brand} siteName={siteName} />
 					)}
 				</a>
 				<DesktopNav

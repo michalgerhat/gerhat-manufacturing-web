@@ -55,7 +55,8 @@ export function MobileNav({
 				)}
 			>
 				<MenuIcon size={22} />
-				{m.nav_open_menu({}, { locale })}
+				{/* Icon only on the narrowest phones; the label is still read out. */}
+				<span className="max-[25rem]:sr-only">{m.nav_open_menu({}, { locale })}</span>
 			</Dialog.Trigger>
 			<Dialog.Portal>
 				<Dialog.Overlay className="fixed inset-0 z-50 bg-ink/40 motion-safe:data-[state=closed]:animate-[fade-out_150ms_ease-in] motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out]" />

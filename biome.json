@@ -13,6 +13,7 @@
 			"!**/*.gen.ts",
 			"!docs",
 			"!.agents",
+			"!apps/web/src/assets/brand",
 			"!apps/cms/src/**/*.json",
 			"!apps/cms/types/generated",
 			"!apps/cms/dist",
