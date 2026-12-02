@@ -1,3 +1,4 @@
+import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
 import { Button } from "#/components/ui/button";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
@@ -6,10 +7,12 @@ import { m } from "#/paraglide/messages";
 export interface StatusPageProps {
 	locale: Locale;
 	kind: "not-found" | "error";
+	/** Top-level categories offered on a 404 inside the site's layout. */
+	categories?: { slug: string; name: string }[];
 }
 
-/** Body of the 404 and error pages. */
-export function StatusPage({ locale, kind }: StatusPageProps) {
+/** Body of the 404 and error pages. A 404 can also offer the top-level categories. */
+export function StatusPage({ locale, kind, categories = [] }: StatusPageProps) {
 	const notFound = kind === "not-found";
 	return (
 		<div className="page-container py-24">
@@ -25,6 +28,18 @@ export function StatusPage({ locale, kind }: StatusPageProps) {
 					<a href={paths.home(locale)}>{m.not_found_home({}, { locale })}</a>
 				</Button>
 			</div>
+			{notFound && categories.length > 0 && (
+				<div className="mt-12">
+					<h2 className="mb-4 text-sm font-semibold text-ink-muted">
+						{m.not_found_browse({}, { locale })}
+					</h2>
+					<SubcategoryNav
+						locale={locale}
+						subcategories={categories}
+						label={m.not_found_browse({}, { locale })}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

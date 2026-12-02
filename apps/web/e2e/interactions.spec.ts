@@ -43,7 +43,7 @@ test.describe("header", () => {
 		await page.goto("/en/category/category-a");
 		await page.getByRole("banner").getByRole("link", { name: "Gerhat Manufacturing home" }).click();
 		await expect(page).toHaveURL(/\/en$/);
-		await expect(h1(page)).toHaveText("Gerhat Manufacturing");
+		await expect(h1(page)).toHaveText("[en] Home hero heading");
 	});
 
 	test("a top-level link without a dropdown navigates", async ({ page }) => {
@@ -108,6 +108,91 @@ test("a footer category link navigates", async ({ page }) => {
 	await page.getByRole("contentinfo").getByRole("link", { name: "[cs] Category B" }).click();
 	await expect(page).toHaveURL(/\/cs\/category\/category-b$/);
 	await expect(h1(page)).toHaveText("[cs] Category B");
+});
+
+test.describe("footer", () => {
+	test("the About link opens the About page", async ({ page }) => {
+		await page.goto("/en/category/category-a");
+		await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(h1(page)).toHaveText("[en] About");
+	});
+
+	test("the Privacy link opens the privacy note", async ({ page }) => {
+		await page.goto("/cs");
+		await page.getByRole("contentinfo").getByRole("link", { name: "Soukromí" }).click();
+		await expect(page).toHaveURL(/\/cs\/privacy$/);
+		await expect(h1(page)).toHaveText("Ochrana soukromí");
+	});
+
+	test("the footer links work with the keyboard", async ({ page }) => {
+		await page.goto("/en");
+		await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/privacy$/);
+		await expect(h1(page)).toHaveText("Privacy");
+	});
+});
+
+test.describe("home page", () => {
+	test("the hero's call to action navigates", async ({ page }) => {
+		await page.goto("/en");
+		await page.getByRole("main").getByRole("link", { name: "[en] Hero action" }).click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a$/);
+		await expect(h1(page)).toHaveText("[en] Category A");
+	});
+
+	test("clicking a featured design card opens the design", async ({ page }) => {
+		await page.goto("/en");
+		const section = page.getByRole("region", { name: "Featured designs" });
+		// A point on the cover, not the title: the title link's overlay covers the whole card.
+		await section
+			.getByRole("article")
+			.nth(2)
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/en\/design\/standard-project-2$/);
+		await expect(h1(page)).toHaveText("[en] Standard project 2");
+	});
+
+	test("clicking a category card opens the category", async ({ page }) => {
+		await page.goto("/cs");
+		const section = page.getByRole("region", { name: "Procházet podle kategorií" });
+		await section
+			.getByRole("article")
+			.first()
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/cs\/category\/category-d$/);
+		await expect(h1(page)).toHaveText("[cs] Category D with a longer name");
+	});
+
+	test("a category card opens with the keyboard", async ({ page }) => {
+		await page.goto("/en");
+		await page
+			.getByRole("region", { name: "Browse by category" })
+			.getByRole("link", { name: "[en] Category B", exact: true })
+			.focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/category\/category-b$/);
+		await expect(h1(page)).toHaveText("[en] Category B");
+	});
+});
+
+test("a category link on the 404 page navigates", async ({ page }) => {
+	await page.goto("/en/does-not-exist");
+	await page
+		.getByRole("navigation", { name: "Browse the categories" })
+		.getByRole("link", { name: "[en] Category B" })
+		.click();
+	await expect(page).toHaveURL(/\/en\/category\/category-b$/);
+	await expect(h1(page)).toHaveText("[en] Category B");
+});
+
+test("the privacy note's e-mail link writes to the contact address", async ({ page }) => {
+	await page.goto("/en/privacy");
+	// A mailto: link hands over to the mail app, which a browser test can't follow.
+	await expect(
+		page.getByRole("main").getByRole("link", { name: "hello@example.com" }),
+	).toHaveAttribute("href", "mailto:hello@example.com");
 });
 
 test.describe("category page", () => {

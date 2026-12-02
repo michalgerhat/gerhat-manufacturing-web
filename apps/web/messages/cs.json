@@ -72,5 +72,19 @@
 	"block_video_source": "Přehrání načte video ze služby {provider}.",
 	"block_video_title": "Video",
 	"block_steps_step": "Krok {index}",
-	"lightbox_open": "Otevřít obrázek v plné velikosti"
+	"lightbox_open": "Otevřít obrázek v plné velikosti",
+	"home_featured_designs": "Vybrané modely",
+	"home_featured_categories": "Procházet podle kategorií",
+	"about_link": "O nás",
+	"privacy_link": "Soukromí",
+	"footer_site": "O tomto webu",
+	"not_found_browse": "Procházet kategorie",
+	"privacy_title": "Ochrana soukromí",
+	"privacy_intro": "Tento web nemá uživatelské účty ani formuláře a nesleduje vás.",
+	"privacy_cookies_heading": "Cookies",
+	"privacy_cookies_text": "Web ukládá jedinou cookie, a to jen tehdy, když v přepínači zvolíte jazyk. Cookie s názvem „lang“ si pamatuje vaši volbu (en nebo cs), aby se hlavní adresa webu příště otevřela v tomto jazyce. Neobsahuje žádný identifikátor, nikomu se nepředává a vyprší po roce.",
+	"privacy_videos_heading": "Videa",
+	"privacy_videos_text": "Některé stránky obsahují videa z YouTube nebo Vimea. Dokud nespustíte přehrávání, nic se z těchto služeb nenačítá. Video se pak přehraje v režimu rozšířeného soukromí YouTube (youtube-nocookie.com) nebo z Vimea s vypnutým sledováním a platí jejich vlastní zásady ochrany soukromí.",
+	"privacy_contact_heading": "Dotazy",
+	"privacy_contact_text": "Máte-li dotaz k ochraně soukromí na tomto webu, napište na:"
 }

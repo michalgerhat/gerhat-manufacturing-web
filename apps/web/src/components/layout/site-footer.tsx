@@ -12,6 +12,8 @@ export interface SiteFooterProps {
 	contactEmail: string | null;
 	socials: Pick<SharedSocialLink, "id" | "platform" | "url">[];
 	menu: MenuItem[];
+	/** Whether the About page exists in this locale. */
+	hasAbout: boolean;
 	year: number;
 }
 
@@ -41,6 +43,7 @@ export function SiteFooter({
 	contactEmail,
 	socials,
 	menu,
+	hasAbout,
 	year,
 }: SiteFooterProps) {
 	return (
@@ -92,9 +95,27 @@ export function SiteFooter({
 				)}
 			</div>
 			<div className="border-t border-line">
-				<p className="page-container py-6 text-sm text-ink-muted">
-					{m.footer_copyright({ year: String(year), siteName }, { locale })}
-				</p>
+				<div className="page-container flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-4">
+					<p className="text-sm text-ink-muted">
+						{m.footer_copyright({ year: String(year), siteName }, { locale })}
+					</p>
+					<nav aria-label={m.footer_site({}, { locale })}>
+						<ul className="flex flex-wrap gap-x-6">
+							{hasAbout && (
+								<li>
+									<a href={paths.about(locale)} className={linkClass}>
+										{m.about_link({}, { locale })}
+									</a>
+								</li>
+							)}
+							<li>
+								<a href={paths.privacy(locale)} className={linkClass}>
+									{m.privacy_link({}, { locale })}
+								</a>
+							</li>
+						</ul>
+					</nav>
+				</div>
 			</div>
 		</footer>
 	);

@@ -10,7 +10,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 04 Category page: PR #4
 - [x] 05 Standard project page: PR #5
 - [x] 06 Halo project page + blocks: PR #7
-- [ ] 07 Home, About, 404, privacy
+- [x] 07 Home, About, 404, privacy: PR #8
 - [ ] 08 Search
 - [ ] 09 SEO layer
 - [ ] 10 Production infra + deploy
@@ -54,6 +54,10 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **06:** the lightbox is now its own component (`components/project/lightbox.tsx`), shared by the design gallery and the blocks. A gallery block's grid shows uniform 4:3 tiles with each file whole (never cropped); an image tile opens the lightbox there and browses the whole gallery. The carousel layout reuses the design page's carousel. A media + text image opens alone in the lightbox. Gallery files appear once each, like the design gallery. Uploaded videos use `preload="metadata"`; `loading="lazy"` on video is skipped until it is Baseline.
 - **06:** the Quote block is replaced by a generic **Large heading** block (`blocks.large-heading`: `above`, `heading`, `below`; no media). For a quote the owner puts “ above, the quote as the heading and the author below; a line above made only of punctuation shows as a large accent mark. **Schema change: existing Quote blocks are dropped on deploy** (only seed data existed). Feature grids centre an incomplete last row. (Changes from the owner's review.)
 - **06:** ten hand-drawn feature icons (material, clock, layers, support, ruler, weight, printer, tool, check, star) match the CMS's icon list.
+- **07:** the home page opens with the Home hero (its heading is the page's `h1`), then featured designs, featured categories (cards styled like design cards, with the category cover) and the Home blocks. Featured items keep the order set in the CMS, come from the default locale's relations, and leave out anything without a translation in the page's locale. Without a published Home (or hero) the page shows the site name and tagline. The project `featured` flag is not used; the Home relation decides.
+- **07:** About is `/{locale}/about`: its title is the `h1`, the blocks follow (like a halo page). Without a translation it is a 404, the language switcher sends that locale to its home, and the footer leaves the link out. About and Privacy are linked in the footer's bottom bar, not the header.
+- **07:** the privacy note (`/{locale}/privacy`) is UI text in `messages/*.json`, not CMS content, because it describes what the code does (the `lang` cookie, the video façade) and must change with it. Umami gets its line in 11.
+- **07:** the 404 page inside a locale also lists the top-level menu categories.
 
 ---
 
@@ -221,7 +225,7 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 1. **One branch and one PR per increment** (`feat/01-scaffold`, `feat/02-cms-model`, …), branched from up-to-date `main`. Never commit to `main` directly.
 2. Implement, then **self-test on localhost**: typecheck, lint and tests pass; run the app (`pnpm dev`, plus Strapi/Postgres via `docker compose -f infra/docker-compose.dev.yml up`). Check the UI with Playwright/Chrome DevTools at 375/768/1024/1280 in both locales (screenshots, console errors, a11y). Then run `/code-review` on the diff myself and fix what it finds.
 3. Commit, push, and open a PR with `gh pr create`: a description of what changed, how it was tested, and screenshots for UI changes. **No reviewers yet:** I stop and you review first. I address your feedback.
-4. **Copilot loop, only after your go-ahead:** request Copilot (LITE effort), then poll the PR about every 2 minutes. For each Copilot comment, either fix it, or reply explaining why it's not applicable. Push and re-request Copilot review. Repeat until Copilot's latest review has no actionable comments.
+4. **Copilot loop, only after your go-ahead:** request Copilot (LITE effort), then poll the PR about every 2 minutes. Once the review is in, handle every Copilot comment: fix it, or reply explaining why it's not applicable. Push all the fixes together, then re-request Copilot review once per round, never after each push (each review costs 13 premium requests). Repeat until Copilot's latest review has no actionable comments, **capped at 2 Copilot reviews per PR**: after the second review, handle its comments and push, but don't request a third. Report anything left open to the owner.
 4b. **No Claude/AI attribution** anywhere: no `Co-Authored-By` trailer in commits, and no "Generated with Claude Code" line in PR descriptions or comments. This rule goes into the repo's `CLAUDE.md` and my memory so it holds in later sessions.
 5. Then I stop and report to you. **You approve and merge.** I never merge or approve. The next increment starts from the updated `main` after your merge.
 6. **`docs/PLAN.md` in the repo** holds this plan and a phase checklist. Each PR ticks its phase (`- [x] 03 Web foundation: PR #12`) and adds a short note about anything that deviated from the plan. A ticked phase means "PR has passed your review and Copilot's, and is waiting for your merge" until you merge it.

@@ -72,7 +72,9 @@ for (const locale of ["en", "cs"] as const) {
 			expect(response?.status()).toBe(200);
 			await expect(page.locator("html")).toHaveAttribute("lang", locale);
 			await expect(page).toHaveTitle("Gerhat Manufacturing");
-			await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gerhat Manufacturing");
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				`[${locale}] Home hero heading`,
+			);
 			const footer = page.getByRole("contentinfo");
 			await expect(footer.getByRole("link", { name: `[${locale}] Category A` })).toHaveAttribute(
 				"href",
@@ -217,6 +219,19 @@ test("unknown pages are 404 in the visitor's language", async ({ page }) => {
 	expect(response?.status()).toBe(404);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stránka nenalezena");
 	await expect(page.getByRole("banner")).toBeVisible();
+	await expect(
+		page
+			.getByRole("navigation", { name: "Procházet kategorie" })
+			.getByRole("link", { name: "[cs] Category A" }),
+	).toHaveAttribute("href", "/cs/category/category-a");
+});
+
+test("the 404 page has no accessibility violations", async ({ page }) => {
+	await page.goto("/en/does-not-exist");
+	const results = await new AxeBuilder({ page })
+		.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+		.analyze();
+	expect(results.violations).toEqual([]);
 });
 
 test("an unsupported locale is a 404", async ({ page }) => {

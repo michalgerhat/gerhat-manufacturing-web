@@ -15,7 +15,7 @@ import { isLocale, type Locale } from "#/lib/i18n";
 import { useActiveCategories } from "#/lib/use-active-categories";
 import { useLanguageHrefs } from "#/lib/use-language-hrefs";
 import { m } from "#/paraglide/messages";
-import { getLayoutData } from "#/server/layout";
+import { getLayoutData, type LayoutData } from "#/server/layout";
 
 /** Every page lives under a locale prefix: `/en/…`, `/cs/…`. */
 export const Route = createFileRoute("/$locale")({
@@ -44,7 +44,12 @@ export const Route = createFileRoute("/$locale")({
 	),
 	// Unknown paths inside a locale: the layout above stays and this fills its outlet.
 	notFoundComponent: () => (
-		<StatusPage locale={Route.useParams().locale as Locale} kind="not-found" />
+		<StatusPage
+			locale={Route.useParams().locale as Locale}
+			kind="not-found"
+			// Undefined while the layout's own data failed to load.
+			categories={(Route.useLoaderData() as LayoutData | undefined)?.menu ?? []}
+		/>
 	),
 });
 
@@ -82,6 +87,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				contactEmail={data.contactEmail}
 				socials={data.socials}
 				menu={data.menu}
+				hasAbout={data.hasAbout}
 				year={new Date().getFullYear()}
 			/>
 		</>

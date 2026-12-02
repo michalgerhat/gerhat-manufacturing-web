@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, type Locale } from "@gerhat/cms-types";
 import { HttpResponse, http } from "msw";
-import { categories, global, projects, tags } from "./fixtures.ts";
+import { about, categories, global, home, projects, tags } from "./fixtures.ts";
 
 /** Token the mock Strapi accepts; any other request gets 401 like the real Public role. */
 export const MOCK_TOKEN = "mock-read-only-token";
@@ -54,6 +54,13 @@ const document = (path: string, fixtures: (locale: Locale) => { documentId: stri
 		return HttpResponse.json({ data: found, meta: {} });
 	});
 
+/** A single type in the request's locale (always published in the fixtures). */
+const single = (path: string, fixture: (locale: Locale) => unknown) =>
+	http.get(`*/api/${path}`, ({ request }) => {
+		if (!authorized(request)) return unauthorized();
+		return HttpResponse.json({ data: fixture(localeOf(new URL(request.url))), meta: {} });
+	});
+
 /** MSW handlers that answer like Strapi's REST API from the fixtures, for any Strapi origin. */
 export const handlers = [
 	collection("categories", categories),
@@ -61,8 +68,7 @@ export const handlers = [
 	collection("projects", projects),
 	document("projects", projects),
 	collection("tags", tags),
-	http.get("*/api/global", ({ request }) => {
-		if (!authorized(request)) return unauthorized();
-		return HttpResponse.json({ data: global(localeOf(new URL(request.url))), meta: {} });
-	}),
+	single("global", global),
+	single("home", home),
+	single("about", about),
 ];
