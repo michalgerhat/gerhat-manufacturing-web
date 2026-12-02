@@ -108,7 +108,7 @@ test.describe("header", () => {
 		const header = page.getByRole("banner");
 		await header.getByRole("link", { name: "O mně" }).click();
 		await expect(page).toHaveURL(/\/cs\/about$/);
-		await expect(h1(page)).toHaveText("[cs] About");
+		await expect(h1(page)).toHaveText("[cs] Hero heading");
 		await expect(header.getByRole("link", { name: "O mně" })).toHaveAttribute(
 			"aria-current",
 			"page",
@@ -121,7 +121,7 @@ test.describe("header", () => {
 		await page.getByRole("banner").getByRole("link", { name: "About me" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/en\/about$/);
-		await expect(h1(page)).toHaveText("[en] About");
+		await expect(h1(page)).toHaveText("[en] Hero heading");
 	});
 
 	test("the drawer's About link opens the About page", async ({ page }) => {
@@ -133,7 +133,7 @@ test.describe("header", () => {
 			.getByRole("link", { name: "About me" })
 			.click();
 		await expect(page).toHaveURL(/\/en\/about$/);
-		await expect(h1(page)).toHaveText("[en] About");
+		await expect(h1(page)).toHaveText("[en] Hero heading");
 	});
 });
 
@@ -149,7 +149,7 @@ test.describe("footer", () => {
 		await page.goto("/en/category/category-a");
 		await page.getByRole("contentinfo").getByRole("link", { name: "About me" }).click();
 		await expect(page).toHaveURL(/\/en\/about$/);
-		await expect(h1(page)).toHaveText("[en] About");
+		await expect(h1(page)).toHaveText("[en] Hero heading");
 	});
 
 	test("the Privacy link opens the privacy note", async ({ page }) => {

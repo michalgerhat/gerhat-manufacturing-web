@@ -78,14 +78,19 @@ test.describe("home page", () => {
 
 test.describe("about page", () => {
 	for (const locale of ["en", "cs"] as const) {
-		test(`renders its title and blocks in ${locale}`, async ({ page }) => {
+		test(`is built from its blocks, the leading Hero as the heading, in ${locale}`, async ({
+			page,
+		}) => {
 			const errors = collectErrors(page);
 			const response = await page.goto(`/${locale}/about`);
 			expect(response?.status()).toBe(200);
+			// The CMS title names the document but isn't shown on the page.
 			await expect(page).toHaveTitle(`[${locale}] About | Gerhat Manufacturing`);
-			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] About`);
+			await expect(page.getByRole("main").getByText(`[${locale}] About`)).toHaveCount(0);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Hero heading`);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 			await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText(
-				`[${locale}] Hero heading`,
+				`[${locale}] Heading`,
 			);
 			await expectNoHorizontalOverflow(page);
 			await expectNoA11yViolations(page);
@@ -100,7 +105,7 @@ test.describe("about page", () => {
 		}
 		await page.getByRole("link", { name: "Čeština" }).filter({ visible: true }).click();
 		await expect(page).toHaveURL(/\/cs\/about$/);
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[cs] About");
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[cs] Hero heading");
 	});
 });
 

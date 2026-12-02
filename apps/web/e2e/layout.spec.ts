@@ -47,7 +47,7 @@ test.describe("paths without a locale", () => {
 	test("open the page in the browser", async ({ page }) => {
 		await page.goto("/about");
 		await expect(page).toHaveURL(/\/en\/about$/);
-		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] About");
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Hero heading");
 	});
 
 	test("an unsupported language stays a 404", async ({ request }) => {
