@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { blockFixture } from "#/mocks/blocks";
 import preview from "../../../.storybook/preview";
 import { VideoBlock } from "./video-block";
@@ -104,6 +104,45 @@ export const VerticalUploadedFile = meta.story({
 		const box = video?.getBoundingClientRect();
 		await expect(box?.width).toBeLessThanOrEqual(384);
 		await expect(Math.round(((box?.width ?? 0) / (box?.height ?? 1)) * 16)).toBe(9);
+	},
+});
+
+/** An upload keeps its own shape (here 4:3) once its metadata loads, within the height cap. */
+export const UploadedFileOwnShape = meta.story({
+	args: {
+		block: {
+			...block,
+			video: {
+				type: "file",
+				src: "/placeholder.mp4",
+				mime: "video/mp4",
+				width: null,
+				height: null,
+				orientation: "horizontal",
+				poster: null,
+				label: "",
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const video = canvasElement.querySelector("video");
+		if (!video) throw new Error("no video");
+		// What the browser reports for a 4:3 file.
+		Object.defineProperty(video, "videoWidth", { value: 1440 });
+		Object.defineProperty(video, "videoHeight", { value: 1080 });
+		video.dispatchEvent(new Event("loadedmetadata"));
+		await waitFor(() => {
+			const box = video.getBoundingClientRect();
+			expect(Math.round((box.width / box.height) * 3)).toBe(4);
+		});
+		// The height cap, resolved by an element as tall as it.
+		const probe = document.createElement("div");
+		probe.style.height = "var(--video-max-height)";
+		document.body.append(probe);
+		const cap = probe.getBoundingClientRect().height;
+		probe.remove();
+		await expect(cap).toBeGreaterThan(0);
+		await expect(video.getBoundingClientRect().height).toBeLessThanOrEqual(cap + 1);
 	},
 });
 

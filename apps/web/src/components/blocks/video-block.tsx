@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, useEffect, useRef, useState } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import { PlayFilledIcon } from "#/icons";
 import type { Block, VideoSource } from "#/lib/blocks";
@@ -24,11 +24,35 @@ const providerNames = { youtube: "YouTube", vimeo: "Vimeo" } as const;
  * JavaScript too.
  *
  * A video is at most 56rem wide and `--video-max-height` tall (styles.css: about the design
- * gallery's height), its width following from its shape: 16:9, or 9:16 for a vertical one.
+ * gallery's height), keeping its shape: an uploaded file its own (measured once its metadata
+ * loads, as Strapi stores no video dimensions), an embed 16:9, or 9:16 when vertical (YouTube
+ * doesn't tell the page a video's real shape).
  */
 export function VideoBlock({ locale, block, priority = false, className }: VideoBlockProps) {
 	const { video } = block;
 	const vertical = video.orientation === "vertical";
+	const fileRef = useRef<HTMLVideoElement>(null);
+	const [measured, setMeasured] = useState<number | null>(null);
+	const ratio =
+		measured ??
+		(video.type === "file" && video.width && video.height
+			? video.width / video.height
+			: vertical
+				? 9 / 16
+				: 16 / 9);
+
+	const measure = (element: HTMLVideoElement | null) => {
+		if (element?.videoWidth && element.videoHeight) {
+			setMeasured(element.videoWidth / element.videoHeight);
+		}
+	};
+	// The metadata may have loaded before hydration, when React wasn't listening yet.
+	useEffect(() => {
+		const element = fileRef.current;
+		if (element && element.readyState >= HTMLMediaElement.HAVE_METADATA) {
+			setMeasured(element.videoWidth / element.videoHeight || null);
+		}
+	}, []);
 	const name = block.heading ?? block.caption;
 	const note =
 		video.type === "embed"
@@ -37,27 +61,23 @@ export function VideoBlock({ locale, block, priority = false, className }: Video
 	return (
 		<BlockSection heading={block.heading}>
 			<figure
+				style={{ "--video-ratio": ratio } as CSSProperties}
 				className={cn(
-					"mx-auto",
-					vertical
-						? "max-w-[calc(var(--video-max-height)*9/16)]"
-						: "max-w-[min(56rem,calc(var(--video-max-height)*16/9))]",
+					"mx-auto max-w-[min(56rem,calc(var(--video-max-height)*var(--video-ratio)))]",
 					className,
 				)}
 			>
 				{video.type === "file" ? (
 					// biome-ignore lint/a11y/useMediaCaption: owner uploads have no caption files yet
 					<video
+						ref={fileRef}
+						onLoadedMetadata={(event) => measure(event.currentTarget)}
 						controls
 						playsInline
 						preload="metadata"
 						poster={video.poster?.src}
-						// Space reserved until the file's metadata loads (Strapi stores no video dimensions).
-						width={video.width ?? (vertical ? 900 : 1600)}
-						height={video.height ?? (vertical ? 1600 : 900)}
 						aria-label={video.label || name || m.block_video_title({}, { locale })}
-						// An upload of another shape than its orientation is letterboxed within the limit.
-						className="h-auto max-h-(--video-max-height) w-full bg-neutral-950"
+						className="aspect-(--video-ratio) w-full bg-neutral-950"
 					>
 						<source src={video.src} type={video.mime} />
 					</video>
@@ -95,7 +115,7 @@ function EmbedFacade({
 	priority: boolean;
 	vertical: boolean;
 }) {
-	const aspect = vertical ? "aspect-9/16" : "aspect-video";
+	const aspect = "aspect-(--video-ratio)";
 	const [playing, setPlaying] = useState(false);
 	const frameRef = useRef<HTMLIFrameElement>(null);
 
