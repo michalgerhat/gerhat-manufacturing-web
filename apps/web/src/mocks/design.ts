@@ -39,8 +39,11 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 			design.kind === "halo"
 				? toBlocks(design.body, { resolve: (url) => url, fallbackStoreLinks: storeLinks })
 				: [],
-		seo: { metaTitle: null, metaDescription: null },
+		summary: null,
+		seo: { metaTitle: null, metaDescription: null, image: null, noindex: false },
+		shareImage: null,
 		availableLocales: ["en", "cs"],
+		alternateLocales: ["en", "cs"],
 		activeCategories: primary ? [primary.slug] : [],
 	};
 }

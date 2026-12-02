@@ -7,8 +7,10 @@ import { SpecList } from "#/components/design/spec-list";
 import { StoreLinks } from "#/components/design/store-links";
 import { TagList } from "#/components/design/tag-list";
 import { Markdown } from "#/components/ui/markdown";
+import { layoutData, siteSeo } from "#/lib/head";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
+import { absoluteUrl, breadcrumbLd, designLd, pageHead, pageTitle } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { type DesignPageData, getDesignPage } from "#/server/design";
 
@@ -21,18 +23,46 @@ export const Route = createFileRoute("/$locale/design/$slug")({
 		if (!data) throw notFound();
 		return data;
 	},
-	head: ({ loaderData, matches }) => {
-		if (!loaderData) return {};
-		const layout = matches.find((candidate) => (candidate.routeId as string) === "/$locale");
-		const siteName = (layout?.loaderData as { siteName?: string } | undefined)?.siteName;
-		const title = loaderData.seo.metaTitle ?? loaderData.title;
-		const description = loaderData.seo.metaDescription ?? loaderData.excerpt;
-		return {
-			meta: [
-				{ title: siteName ? `${title} | ${siteName}` : title },
-				...(description ? [{ name: "description", content: description }] : []),
+	head: ({ loaderData, match, matches }) => {
+		const layout = layoutData(matches);
+		if (!loaderData || !layout) return {};
+		const locale = match.params.locale as Locale;
+		const design = loaderData;
+		const { seo } = design;
+		const url = (path: string) => absoluteUrl(layout.origin, path);
+		const description = seo.metaDescription ?? (design.excerpt?.trim() || design.summary);
+		return pageHead({
+			site: siteSeo(layout),
+			locale,
+			path: paths.design(locale, design.slug),
+			title: pageTitle(seo.metaTitle ?? design.title, layout.siteName),
+			description,
+			image: seo.image ?? design.shareImage,
+			alternates: design.alternateLocales,
+			noindex: seo.noindex,
+			ogType: "article",
+			jsonLd: [
+				breadcrumbLd([
+					{ name: m.breadcrumbs_home({}, { locale }), url: url(paths.home(locale)) },
+					...design.categories.map((category) => ({
+						name: category.name,
+						url: url(paths.category(locale, category.slug)),
+					})),
+					{ name: design.title, url: url(paths.design(locale, design.slug)) },
+				]),
+				designLd({
+					origin: layout.origin,
+					url: url(paths.design(locale, design.slug)),
+					locale,
+					name: design.title,
+					description: design.excerpt?.trim() || design.summary,
+					images: design.gallery.flatMap((item) => (item.type === "image" ? [item.image.src] : [])),
+					keywords: design.tags,
+					category: design.categories.at(-1)?.name ?? null,
+					storeUrls: design.storeLinks.map((link) => link.url),
+				}),
 			],
-		};
+		});
 	},
 	component: DesignPage,
 });

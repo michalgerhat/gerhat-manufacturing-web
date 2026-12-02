@@ -1,10 +1,12 @@
 import type { Global, SharedSocialLink } from "@gerhat/cms-types";
 import { DEFAULT_LOCALE, type Locale } from "#/lib/i18n";
 import { buildMenu, type MenuItem } from "#/lib/menu";
+import type { ShareImage } from "#/lib/seo";
 import { cached } from "./cache.server";
 import { loadCategoryNames, loadCategoryStructure } from "./catalog.server";
 import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
 import { loadAboutLocales } from "./pages.server";
+import { seoPopulate, toSeo } from "./seo.server";
 
 export interface LayoutData {
 	siteName: string;
@@ -15,6 +17,8 @@ export interface LayoutData {
 	menu: MenuItem[];
 	/** Whether the About page is published in this locale (the footer links to it). */
 	hasAbout: boolean;
+	/** Global's default SEO: the fallback description (else the tagline) and share image. */
+	seo: { description: string | null; image: ShareImage | null };
 }
 
 const TTL_MS = 60_000;
@@ -37,6 +41,7 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 			loadGlobal(locale),
 		]);
 
+		const defaultSeo = toSeo(global?.defaultSeo);
 		return {
 			siteName: global?.siteName ?? "Gerhat Manufacturing",
 			tagline: global?.tagline ?? null,
@@ -50,6 +55,10 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 			contactEmail: global?.contact?.email ?? null,
 			socials: (global?.socials ?? []).map(({ id, platform, url }) => ({ id, platform, url })),
 			menu: buildMenu(structure, names, locale),
+			seo: {
+				description: defaultSeo.metaDescription ?? (global?.tagline?.trim() || null),
+				image: defaultSeo.image,
+			},
 		};
 	});
 }
@@ -57,7 +66,12 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 async function loadGlobal(locale: Locale): Promise<Global | null> {
 	const query = {
 		fields: ["siteName", "tagline"],
-		populate: { logo: { fields: ["url", "width", "height"] }, contact: true, socials: true },
+		populate: {
+			logo: { fields: ["url", "width", "height"] },
+			contact: true,
+			socials: true,
+			defaultSeo: seoPopulate,
+		},
 	};
 	// Fall back to the default locale while the requested one has no published translation.
 	return (

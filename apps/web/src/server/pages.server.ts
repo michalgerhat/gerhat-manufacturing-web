@@ -1,7 +1,8 @@
-import type { About, Category, Home, Media, SharedSeo } from "@gerhat/cms-types";
+import type { About, Category, Home, Media } from "@gerhat/cms-types";
 import { type Block, type BlockOptions, toBlocks } from "#/lib/blocks";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type ImageData, imageData } from "#/lib/media";
+import { type PageSeo, type RawSeo, type ShareImage, shareImage } from "#/lib/seo";
 import { cached } from "./cache.server";
 import {
 	loadCategoryNames,
@@ -12,22 +13,14 @@ import {
 } from "./catalog.server";
 import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
 import { blocksPopulate } from "./design.server";
+import { indexableSingleLocales } from "./indexable.server";
+import { seoPopulate, toSeo } from "./seo.server";
 
 const TTL_MS = 60_000;
 
 const coverFields = ["url", "width", "height", "alternativeText", "formats"];
 
-type Seo = Pick<SharedSeo, "metaTitle" | "metaDescription">;
-
-export interface PageSeo {
-	metaTitle: string | null;
-	metaDescription: string | null;
-}
-
-const toSeo = (seo: Seo | null | undefined): PageSeo => ({
-	metaTitle: seo?.metaTitle?.trim() || null,
-	metaDescription: seo?.metaDescription?.trim() || null,
-});
+export type { PageSeo };
 
 /** Maps a single type's blocks, logging the ones left out with where they came from. */
 function mapBlocks(
@@ -77,7 +70,7 @@ function loadSharedHome(): Promise<SharedHome | null> {
 	);
 }
 
-type LocalizedHome = Pick<Home, "hero" | "blocks"> & { seo?: Seo | null };
+type LocalizedHome = Pick<Home, "hero" | "blocks"> & { seo?: RawSeo };
 
 export interface HomePageData {
 	/** The hero, whose heading is the page's `h1`; `null` without one (the site name is used). */
@@ -86,6 +79,10 @@ export interface HomePageData {
 	featuredCategories: CategoryCardData[];
 	blocks: Block[];
 	seo: PageSeo;
+	/** The hero image as a link-preview fallback. */
+	shareImage: ShareImage | null;
+	/** Locales whose home search engines may index, for `hreflang` alternates. */
+	alternateLocales: Locale[];
 }
 
 /**
@@ -95,19 +92,20 @@ export interface HomePageData {
  */
 export function loadHomePage(locale: Locale): Promise<HomePageData> {
 	return cached(`home:page:${locale}`, TTL_MS, async () => {
-		const [shared, localized, index, texts, categoryNames] = await Promise.all([
+		const [shared, localized, index, texts, categoryNames, alternateLocales] = await Promise.all([
 			loadSharedHome(),
 			cmsGetSingle<LocalizedHome>("/home", {
 				locale,
 				populate: {
 					hero: { populate: { media: { fields: [...coverFields, "mime"] } } },
 					blocks: homeBlocksPopulate,
-					seo: { fields: ["metaTitle", "metaDescription"] },
+					seo: seoPopulate,
 				},
 			}),
 			loadDesignIndex(),
 			loadDesignTexts(locale),
 			loadCategoryNames(locale),
+			indexableSingleLocales("home"),
 		]);
 
 		// Lane designs: published, translated to the locale, in the lane's order.
@@ -138,11 +136,14 @@ export function loadHomePage(locale: Locale): Promise<HomePageData> {
 			featuredCategories,
 			blocks: mapBlocks(localized?.blocks, source, { resolveDesigns }),
 			seo: toSeo(localized?.seo),
+			// Without an image of its own, a link to the home page previews with the hero image.
+			shareImage: shareImage(localized?.hero?.media, cmsMediaUrl),
+			alternateLocales,
 		};
 	});
 }
 
-type LocalizedAbout = Pick<About, "title" | "blocks"> & { seo?: Seo | null };
+type LocalizedAbout = Pick<About, "title" | "blocks"> & { seo?: RawSeo };
 
 export interface AboutPageData {
 	title: string;
@@ -150,10 +151,12 @@ export interface AboutPageData {
 	seo: PageSeo;
 	/** Locales the page is published in, for the language switcher. */
 	availableLocales: Locale[];
+	/** Of those, the ones search engines may index, for `hreflang` alternates. */
+	alternateLocales: Locale[];
 }
 
 /** An About translation can render only with a title (Strapi's `required` accepts blanks). */
-const hasTitle = (about: Pick<About, "title"> | null): about is Pick<About, "title"> =>
+export const hasTitle = (about: Pick<About, "title"> | null): about is Pick<About, "title"> =>
 	Boolean(about?.title?.trim());
 
 /**
@@ -180,7 +183,7 @@ export function loadAboutLocales(): Promise<Locale[]> {
 	});
 }
 
-type AboutContent = Omit<AboutPageData, "availableLocales">;
+type AboutContent = Omit<AboutPageData, "availableLocales" | "alternateLocales">;
 
 /** The About page's content in a locale, or `null` without a translation that can render. */
 function loadAboutContent(locale: Locale): Promise<AboutContent | null> {
@@ -188,7 +191,7 @@ function loadAboutContent(locale: Locale): Promise<AboutContent | null> {
 		const about = await cmsGetSingle<LocalizedAbout>("/about", {
 			locale,
 			fields: ["title"],
-			populate: { blocks: blocksPopulate, seo: { fields: ["metaTitle", "metaDescription"] } },
+			populate: { blocks: blocksPopulate, seo: seoPopulate },
 		});
 		if (!hasTitle(about)) return null;
 		return {
@@ -205,5 +208,10 @@ export async function loadAboutPage(locale: Locale): Promise<AboutPageData | nul
 		loadAboutContent(locale),
 		loadAboutLocales(),
 	]);
-	return content && { ...content, availableLocales };
+	if (!content) return null;
+	return {
+		...content,
+		availableLocales,
+		alternateLocales: await indexableSingleLocales("about", availableLocales),
+	};
 }

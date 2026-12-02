@@ -128,6 +128,7 @@ export function categories(locale: Locale): Category[] {
 				parent: parent
 					? ({ ...meta(parent.documentId, locale), slug: parent.slug } as Category)
 					: null,
+				seo: seoFixture(fixture.documentId, locale),
 			},
 		];
 	});
@@ -149,6 +150,52 @@ export function placeholderMedia(name: string, width = 1200, height = 900): Medi
 		size: svg.length,
 		formats: null,
 	};
+}
+
+/**
+ * A raster image as Strapi describes a JPEG upload, with a `large` format: what link previews
+ * use (they skip SVGs). Its URL is relative like the local upload provider's; nothing serves it,
+ * so it is only for meta tags, never rendered.
+ */
+export function placeholderPhoto(name: string): Media {
+	return {
+		id: 0,
+		documentId: `media-${name}`,
+		name: `${name}.jpg`,
+		alternativeText: `Placeholder ${name}`,
+		caption: null,
+		url: `/uploads/${name}.jpg`,
+		mime: "image/jpeg",
+		width: 2400,
+		height: 1260,
+		size: 400_000,
+		formats: {
+			large: {
+				url: `/uploads/large_${name}.jpg`,
+				width: 1000,
+				height: 525,
+				mime: "image/jpeg",
+				size: 90_000,
+			},
+		},
+	};
+}
+
+/** SEO overrides on a few documents: one with its own title, description and image, one noindex. */
+function seoFixture(documentId: string, locale: Locale): Design["seo"] {
+	if (documentId === "proj-2" || documentId === "cat-a2a") {
+		return {
+			id: 1,
+			metaTitle: `[${locale}] SEO title`,
+			metaDescription: `[${locale}] SEO description.`,
+			ogImage: placeholderPhoto(`share-${documentId}`),
+			noindex: false,
+		};
+	}
+	if (documentId === "proj-6" || documentId === "cat-c") {
+		return { id: 1, metaTitle: null, metaDescription: null, ogImage: null, noindex: true };
+	}
+	return null;
 }
 
 interface TagFixture {
@@ -435,6 +482,7 @@ export function designs(locale: Locale): Design[] {
 					: [],
 				sortIndex: fixture.sortIndex,
 				body: fixture.kind === "halo" ? haloBody(locale) : [],
+				seo: seoFixture(fixture.documentId, locale),
 			},
 		];
 	});
@@ -458,6 +506,13 @@ export function global(locale: Locale): Global {
 			{ id: 1, platform: "instagram", url: "https://example.com/instagram" },
 			{ id: 2, platform: "printables", url: "https://example.com/printables" },
 		],
+		defaultSeo: {
+			id: 1,
+			metaTitle: null,
+			metaDescription: `[${locale}] Default description.`,
+			ogImage: placeholderPhoto("share-default"),
+			noindex: false,
+		},
 	};
 }
 

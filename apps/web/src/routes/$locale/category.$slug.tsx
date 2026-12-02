@@ -5,9 +5,11 @@ import { Pagination } from "#/components/catalog/pagination";
 import { SortControl } from "#/components/catalog/sort-control";
 import { SubcategoryNav } from "#/components/catalog/subcategory-nav";
 import { Markdown } from "#/components/ui/markdown";
-import { parsePage, parseSort, type Sort } from "#/lib/catalog";
+import { PAGE_SIZE, parsePage, parseSort, type Sort } from "#/lib/catalog";
+import { layoutData, siteSeo } from "#/lib/head";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
+import { absoluteUrl, breadcrumbLd, itemListLd, pageHead, pageTitle } from "#/lib/seo";
 import { m } from "#/paraglide/messages";
 import { getCategoryPage } from "#/server/catalog";
 
@@ -41,16 +43,39 @@ export const Route = createFileRoute("/$locale/category/$slug")({
 		return data;
 	},
 	head: ({ loaderData, match, matches }) => {
-		if (!loaderData) return {};
+		const layout = layoutData(matches);
+		if (!loaderData || !layout) return {};
 		const locale = match.params.locale as Locale;
-		const { name } = loaderData.category;
-		const title =
-			loaderData.page > 1
-				? m.category_page_title({ name, page: loaderData.page }, { locale })
-				: name;
-		const layout = matches.find((candidate) => (candidate.routeId as string) === "/$locale");
-		const siteName = (layout?.loaderData as { siteName?: string } | undefined)?.siteName;
-		return { meta: [{ title: siteName ? `${title} | ${siteName}` : title }] };
+		const { category, page, seo } = loaderData;
+		const name = seo.metaTitle ?? category.name;
+		const title = page > 1 ? m.category_page_title({ name, page }, { locale }) : name;
+		const url = (path: string) => absoluteUrl(layout.origin, path);
+		return pageHead({
+			site: siteSeo(layout),
+			locale,
+			// The canonical drops `sort` (the same items in another order) but keeps `page`.
+			path: paths.category(locale, category.slug, { page }),
+			title: pageTitle(title, layout.siteName),
+			description: seo.metaDescription ?? loaderData.summary,
+			image: seo.image ?? loaderData.shareImage,
+			// Later pages have no alternates: another language may have fewer pages.
+			alternates: page === 1 ? loaderData.alternateLocales : [],
+			noindex: seo.noindex,
+			jsonLd: [
+				breadcrumbLd([
+					{ name: m.breadcrumbs_home({}, { locale }), url: url(paths.home(locale)) },
+					...loaderData.ancestors.map((ancestor) => ({
+						name: ancestor.name,
+						url: url(paths.category(locale, ancestor.slug)),
+					})),
+					{ name: category.name, url: url(paths.category(locale, category.slug)) },
+				]),
+				itemListLd(
+					loaderData.designs.map((design) => url(paths.design(locale, design.slug))),
+					(page - 1) * PAGE_SIZE,
+				),
+			],
+		});
 	},
 	component: CategoryPage,
 });

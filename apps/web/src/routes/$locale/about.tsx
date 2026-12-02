@@ -1,7 +1,10 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { BlockRenderer } from "#/components/blocks/block-renderer";
 import { HeroBlock } from "#/components/blocks/hero-block";
+import { layoutData, siteOrganizationLd, siteSeo } from "#/lib/head";
 import type { Locale } from "#/lib/i18n";
+import { paths } from "#/lib/paths";
+import { pageHead, pageTitle } from "#/lib/seo";
 import { getAboutPage } from "#/server/pages";
 
 /** The About page, from the About single type; 404 without a translation in the locale. */
@@ -11,18 +14,22 @@ export const Route = createFileRoute("/$locale/about")({
 		if (!data) throw notFound();
 		return data;
 	},
-	head: ({ loaderData, matches }) => {
-		if (!loaderData) return {};
-		const layout = matches.find((candidate) => (candidate.routeId as string) === "/$locale");
-		const siteName = (layout?.loaderData as { siteName?: string } | undefined)?.siteName;
-		const title = loaderData.seo.metaTitle ?? loaderData.title;
-		const description = loaderData.seo.metaDescription;
-		return {
-			meta: [
-				{ title: siteName ? `${title} | ${siteName}` : title },
-				...(description ? [{ name: "description", content: description }] : []),
-			],
-		};
+	head: ({ loaderData, match, matches }) => {
+		const layout = layoutData(matches);
+		if (!loaderData || !layout) return {};
+		const locale = match.params.locale as Locale;
+		const { seo } = loaderData;
+		return pageHead({
+			site: siteSeo(layout),
+			locale,
+			path: paths.about(locale),
+			title: pageTitle(seo.metaTitle ?? loaderData.title, layout.siteName),
+			description: seo.metaDescription,
+			image: seo.image,
+			alternates: loaderData.alternateLocales,
+			noindex: seo.noindex,
+			jsonLd: [siteOrganizationLd(layout)],
+		});
 	},
 	component: About,
 });

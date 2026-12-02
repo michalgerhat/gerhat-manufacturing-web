@@ -45,7 +45,9 @@ function homePageFixture(locale: Locale): HomePageData {
 		hero: hero?.type === "hero" ? hero : null,
 		featuredCategories: categoryCardsFixture(locale),
 		blocks: toBlocks(data.blocks, { resolve, resolveDesigns: resolveDesigns(locale) }),
-		seo: { metaTitle: null, metaDescription: null },
+		seo: { metaTitle: null, metaDescription: null, image: null, noindex: false },
+		shareImage: null,
+		alternateLocales: ["en", "cs"],
 	};
 }
 

@@ -39,6 +39,28 @@ describe("loadLayoutData", () => {
 		]);
 	});
 
+	it("carries Global's default SEO description and share image", async () => {
+		const data = await loadLayoutData("cs");
+		expect(data.seo).toEqual({
+			description: "[cs] Default description.",
+			image: {
+				url: "http://cms.test/uploads/large_share-default.jpg",
+				width: 1000,
+				height: 525,
+				alt: "Placeholder share-default",
+			},
+		});
+	});
+
+	it("falls back to the tagline without a default SEO description", async () => {
+		server.use(
+			http.get("*/api/global", () =>
+				HttpResponse.json({ data: { siteName: "Site", tagline: "Tagline" }, meta: {} }),
+			),
+		);
+		expect((await loadLayoutData("en")).seo).toEqual({ description: "Tagline", image: null });
+	});
+
 	it("falls back to the default-locale global when the locale has none", async () => {
 		server.use(
 			http.get("*/api/global", ({ request }) =>

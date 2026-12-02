@@ -12,8 +12,17 @@ import {
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type ImageData, imageData } from "#/lib/media";
 import type { MenuSourceCategory } from "#/lib/menu";
+import {
+	type PageSeo,
+	type RawSeo,
+	type ShareImage,
+	type ShareImageMedia,
+	shareImage,
+} from "#/lib/seo";
 import { cached } from "./cache.server";
 import { cmsGetAll, cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { indexableLocales } from "./indexable.server";
+import { markdownSummary, seoPopulate, toSeo } from "./seo.server";
 
 const TTL_MS = 60_000;
 
@@ -124,14 +133,40 @@ export interface DesignCardData {
 	image: ImageData | null;
 }
 
-/** A category's localized description (Markdown), or `null` when it has none. */
-function loadCategoryDescription(documentId: string, locale: Locale): Promise<string | null> {
-	return cached(`categories:description:${documentId}:${locale}`, TTL_MS, async () => {
-		const category = await cmsGetSingle<Pick<Category, "description">>(
+interface CategoryContent {
+	/** Localized Markdown, or `null` when it has none. */
+	description: string | null;
+	/** The description as a short plain-text meta description. */
+	summary: string | null;
+	seo: PageSeo;
+}
+
+/** A category's localized description and SEO. */
+function loadCategoryContent(documentId: string, locale: Locale): Promise<CategoryContent> {
+	return cached(`categories:content:${documentId}:${locale}`, TTL_MS, async () => {
+		const category = await cmsGetSingle<Pick<Category, "description"> & { seo?: RawSeo }>(
 			`/categories/${encodeURIComponent(documentId)}`,
-			{ locale, fields: ["description"] },
+			{ locale, fields: ["description"], populate: { seo: seoPopulate } },
 		);
-		return category?.description?.trim() || null;
+		const description = category?.description?.trim() || null;
+		return { description, summary: markdownSummary(description), seo: toSeo(category?.seo) };
+	});
+}
+
+/** A category's cover as a link-preview image; media is read from the default locale. */
+function loadCategoryShareImage(documentId: string): Promise<ShareImage | null> {
+	return cached(`categories:share-image:${documentId}`, TTL_MS, async () => {
+		const category = await cmsGetSingle<{ cover?: ShareImageMedia | null }>(
+			`/categories/${encodeURIComponent(documentId)}`,
+			{
+				locale: DEFAULT_LOCALE,
+				fields: ["slug"],
+				populate: {
+					cover: { fields: ["url", "mime", "width", "height", "alternativeText", "formats"] },
+				},
+			},
+		);
+		return shareImage(category?.cover, cmsMediaUrl);
 	});
 }
 
@@ -159,6 +194,11 @@ export interface CategoryPageData {
 	category: CategoryLink;
 	/** Localized Markdown shown under the heading. */
 	description: string | null;
+	/** The description as a short plain-text meta description. */
+	summary: string | null;
+	seo: PageSeo;
+	/** The category's cover as a link-preview fallback. */
+	shareImage: ShareImage | null;
 	/** Ancestors from the top level down to the parent; untranslated ones are left out. */
 	ancestors: CategoryLink[];
 	/** Direct sub-categories that have a translation in the locale. */
@@ -169,6 +209,8 @@ export interface CategoryPageData {
 	total: number;
 	/** Locales the category is published in, for the language switcher. */
 	availableLocales: Locale[];
+	/** Of those, the ones search engines may index, for `hreflang` alternates. */
+	alternateLocales: Locale[];
 	/** The category's slug trail from the top level, for the header highlight. */
 	activeCategories: string[];
 }
@@ -202,8 +244,13 @@ export async function loadCategoryPage({
 	const name = category && names.get(category.documentId);
 	if (!category || name === undefined) return null;
 
-	// Started now, awaited last, so it runs alongside the listing work.
-	const description = loadCategoryDescription(category.documentId, locale);
+	const availableLocales = namesByLocale
+		.filter(([, localeNames]) => localeNames.has(category.documentId))
+		.map(([l]) => l);
+	// Started now, awaited last, so they run alongside the listing work.
+	const content = loadCategoryContent(category.documentId, locale);
+	const image = loadCategoryShareImage(category.documentId);
+	const alternates = indexableLocales("categories", category.documentId, availableLocales);
 
 	const link = (node: { documentId: string; slug: string }): CategoryLink[] => {
 		const nodeName = names.get(node.documentId);
@@ -219,16 +266,16 @@ export async function loadCategoryPage({
 
 	return {
 		category: { slug: category.slug, name },
-		description: await description,
+		...(await content),
+		shareImage: await image,
 		ancestors: ancestorsOf(structure, category.documentId).flatMap(link),
 		subcategories: childrenOf(structure, category.documentId).flatMap(link),
 		designs: result.items.map(toCard),
 		page: result.page,
 		pageCount: result.pageCount,
 		total: result.total,
-		availableLocales: namesByLocale
-			.filter(([, localeNames]) => localeNames.has(category.documentId))
-			.map(([l]) => l),
+		availableLocales,
+		alternateLocales: await alternates,
 		activeCategories: [
 			...ancestorsOf(structure, category.documentId).map((ancestor) => ancestor.slug),
 			category.slug,
