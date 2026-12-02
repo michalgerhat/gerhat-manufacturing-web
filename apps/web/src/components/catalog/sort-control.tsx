@@ -55,7 +55,7 @@ export function SortControl({ locale, action, sort }: SortControlProps) {
 					defaultValue={sort ?? ""}
 					onChange={onChange}
 					// 16px text so iOS doesn't zoom in on focus.
-					className="focus-ring min-h-11 appearance-none rounded-md border border-line-strong bg-surface ps-3 pe-9 text-base sm:text-sm"
+					className="focus-field min-h-11 appearance-none rounded-md border border-line-strong bg-surface ps-3 pe-9 text-base sm:text-sm"
 				>
 					<option value="">{m.sort_default({}, { locale })}</option>
 					<option value="name-asc">{m.sort_name_asc({}, { locale })}</option>
@@ -69,7 +69,7 @@ export function SortControl({ locale, action, sort }: SortControlProps) {
 			<noscript>
 				<button
 					type="submit"
-					className="focus-ring min-h-11 rounded-md border border-line-strong px-4 text-sm font-medium"
+					className="focus-field min-h-11 rounded-md border border-line-strong px-4 text-sm font-medium"
 				>
 					{m.sort_apply({}, { locale })}
 				</button>

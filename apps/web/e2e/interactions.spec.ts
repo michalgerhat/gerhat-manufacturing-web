@@ -808,7 +808,6 @@ test.describe("search", () => {
 	});
 
 	test("a click outside the panel closes search", async ({ page }) => {
-		test.skip(isPhone(page), "the panel spans a phone's width");
 		await page.goto("/en");
 		const dialog = await openSearch(page);
 		const box = await dialog.boundingBox();

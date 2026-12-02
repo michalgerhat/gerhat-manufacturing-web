@@ -189,12 +189,12 @@ export function SearchBox({ locale, suggest, defaultQuery = "", className }: Sea
 						"aria-activedescendant": expanded ? options[active]?.id : undefined,
 					})}
 					// 16px text so iOS doesn't zoom in on focus.
-					className="focus-ring min-h-11 w-full rounded-md border border-line-strong bg-surface ps-3 pe-11 text-base placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+					className="field-underline min-h-11 w-full ps-2 pe-11 text-base placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
 				/>
 				<button
 					type="submit"
 					aria-label={m.search_submit({}, { locale })}
-					className="focus-ring absolute inset-y-0 end-0 inline-flex w-11 items-center justify-center rounded-md text-ink-muted hover:text-ink"
+					className="absolute inset-y-0 end-0 inline-flex w-11 items-center justify-center text-ink-muted hover:text-ink focus-visible:text-accent focus-visible:shadow-[inset_0_-2px_0_var(--color-accent)] focus-visible:outline-2 focus-visible:outline-transparent"
 				>
 					<SearchIcon size={20} />
 				</button>

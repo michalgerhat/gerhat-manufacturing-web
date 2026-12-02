@@ -20,7 +20,7 @@ export function SubcategoryNav({ locale, subcategories, label }: SubcategoryNavP
 					<li key={category.slug}>
 						<a
 							href={paths.category(locale, category.slug)}
-							className="focus-ring inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-line-strong hover:bg-surface-muted"
+							className="focus-field inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm font-medium transition-colors hover:border-line-strong hover:bg-surface-muted"
 						>
 							{category.name}
 						</a>

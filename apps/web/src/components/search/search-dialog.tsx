@@ -28,9 +28,9 @@ const outside = (event: PointerEvent<HTMLDialogElement>) => {
 
 /**
  * The header's search: an icon that opens a search panel (native modal `<dialog>`: focus, Escape
- * and an inert page come from the browser). Phones get it across the top of the screen, wider
- * screens as a centred panel. Before the page's JavaScript runs the icon is a link to the
- * results page, which has its own search form.
+ * and an inert page come from the browser). The panel takes the header's place at the top of the
+ * screen, with the suggestions below the field; the page isn't dimmed. Before the page's
+ * JavaScript runs the icon is a link to the results page, which has its own search form.
  */
 export function SearchDialog({ locale, suggest, className }: SearchDialogProps) {
 	const dialog = useRef<HTMLDialogElement>(null);
@@ -83,18 +83,22 @@ export function SearchDialog({ locale, suggest, className }: SearchDialogProps) 
 				onPointerUp={(event) => {
 					if (pressedOutside.current && outside(event)) dialog.current?.close();
 				}}
-				className="m-0 max-h-dvh w-full max-w-none overflow-y-auto bg-surface p-0 text-ink shadow-popover backdrop:bg-ink/40 sm:mx-auto sm:mt-20 sm:max-h-[calc(100dvh-10rem)] sm:w-[calc(100%-3rem)] sm:max-w-xl sm:rounded-lg"
+				// Takes the header's place: same height, no dimmed page behind it.
+				className="m-0 max-h-dvh w-full max-w-none overflow-y-auto border-b border-line bg-surface p-0 text-ink shadow-popover backdrop:bg-transparent"
 			>
-				<div className="flex items-start gap-2 p-3">
-					{open && <SearchBox locale={locale} suggest={suggest} className="min-w-0 flex-1" />}
-					<button
-						type="button"
-						aria-label={m.search_close({}, { locale })}
-						onClick={() => dialog.current?.close()}
-						className={cn(triggerClass, "shrink-0")}
-					>
-						<CloseIcon size={22} />
-					</button>
+				{/* 2.5 + 11 + 2.5 rem/4: as tall as the header row it covers. */}
+				<div className="page-container py-2.5">
+					<div className="mx-auto flex max-w-3xl items-start gap-2">
+						{open && <SearchBox locale={locale} suggest={suggest} className="min-w-0 flex-1" />}
+						<button
+							type="button"
+							aria-label={m.search_close({}, { locale })}
+							onClick={() => dialog.current?.close()}
+							className={cn(triggerClass, "shrink-0")}
+						>
+							<CloseIcon size={22} />
+						</button>
+					</div>
 				</div>
 			</dialog>
 		</>
