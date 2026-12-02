@@ -390,6 +390,7 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 			heading: t(locale, "Video"),
 			file: null,
 			embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+			orientation: "horizontal",
 			poster: placeholderMedia("poster", 1920, 1080),
 			caption: null,
 		},
@@ -460,7 +461,7 @@ export function designs(locale: Locale): Design[] {
 							placeholderMedia(`${fixture.slug}-tall`, 900, 1200),
 						]
 					: [],
-				// One standard design has a video above its description.
+				// Two standard designs have a video above their description, one of them vertical.
 				video:
 					fixture.slug === "standard-design-1"
 						? {
@@ -468,10 +469,21 @@ export function designs(locale: Locale): Design[] {
 								heading: null,
 								file: null,
 								embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+								orientation: "horizontal",
 								poster: placeholderMedia("design-video-poster", 1920, 1080),
 								caption: t(locale, "Design video caption"),
 							}
-						: null,
+						: fixture.slug === "standard-design-2"
+							? {
+									id: 2,
+									heading: null,
+									file: null,
+									embedUrl: "https://www.youtube.com/watch?v=mOFw8Q8zpjs",
+									orientation: "vertical",
+									poster: null,
+									caption: t(locale, "Vertical video caption"),
+								}
+							: null,
 				description: fixture.details ? placeholderMarkdown(locale) : null,
 				categories: all.filter((category) => fixture.categories.includes(category.documentId)),
 				primaryCategory: all.find((category) => category.documentId === primaryId) ?? null,

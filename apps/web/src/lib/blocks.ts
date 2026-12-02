@@ -20,6 +20,8 @@ export type VideoSource =
 			mime: string;
 			width: number | null;
 			height: number | null;
+			/** From the file's dimensions when known (Strapi measures images only), else the editor's. */
+			orientation: VideoOrientation;
 			poster: ImageData | null;
 			/** The file's alternative text, used as the video's accessible name. */
 			label: string;
@@ -31,8 +33,13 @@ export type VideoSource =
 			url: string;
 			/** The privacy-friendly player URL, loaded only after the visitor asks for it. */
 			embedUrl: string;
+			/** Set by the editor (the page can't ask the provider); YouTube Shorts are always vertical. */
+			orientation: VideoOrientation;
 			poster: ImageData | null;
 	  };
+
+export const VIDEO_ORIENTATIONS = ["horizontal", "vertical"] as const;
+export type VideoOrientation = (typeof VIDEO_ORIENTATIONS)[number];
 
 export const HERO_MEDIA_POSITIONS = ["right", "left", "above", "below"] as const;
 export type HeroMediaPosition = (typeof HERO_MEDIA_POSITIONS)[number];
@@ -111,7 +118,7 @@ const YOUTUBE_ID = /^[\w-]{11}$/;
  */
 export function embedFor(
 	url: string,
-): Omit<Extract<VideoSource, { type: "embed" }>, "type" | "poster"> | null {
+): Omit<Extract<VideoSource, { type: "embed" }>, "type" | "orientation" | "poster"> | null {
 	if (!isHttpUrl(url)) return null;
 	const { hostname, pathname, searchParams } = new URL(url);
 	const host = hostname.replace(/^(www\.|m\.)/, "");
@@ -156,6 +163,13 @@ export function embedFor(
 		};
 	}
 	return null;
+}
+
+/** A YouTube Shorts link: always a vertical video, whatever the editor's toggle says. */
+function isYouTubeShort(url: string): boolean {
+	if (!isHttpUrl(url)) return false;
+	const { hostname, pathname } = new URL(url);
+	return /^(www\.|m\.)?youtube\.com$/.test(hostname) && pathname.startsWith("/shorts/");
 }
 
 /**
@@ -236,7 +250,9 @@ export function toBlocks(
 			case "blocks.video": {
 				const poster = image(block.poster);
 				const file = block.file?.mime.startsWith("video/") ? block.file : null;
-				const embed = file ? null : embedFor(text(block.embedUrl) ?? "");
+				const embedUrl = text(block.embedUrl) ?? "";
+				const embed = file ? null : embedFor(embedUrl);
+				const chosen = VIDEO_ORIENTATIONS.find((o) => o === block.orientation) ?? "horizontal";
 				const video: VideoSource | null = file
 					? {
 							type: "file",
@@ -244,11 +260,22 @@ export function toBlocks(
 							mime: file.mime,
 							width: file.width,
 							height: file.height,
+							orientation:
+								file.width && file.height
+									? file.height > file.width
+										? "vertical"
+										: "horizontal"
+									: chosen,
 							poster,
 							label: text(file.alternativeText) ?? "",
 						}
 					: embed
-						? { type: "embed", ...embed, poster }
+						? {
+								type: "embed",
+								...embed,
+								orientation: isYouTubeShort(embedUrl) ? "vertical" : chosen,
+								poster,
+							}
 						: null;
 				if (!video) return skip("no video file or YouTube/Vimeo URL");
 				return [

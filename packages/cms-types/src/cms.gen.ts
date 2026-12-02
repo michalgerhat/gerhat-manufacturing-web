@@ -103,6 +103,7 @@ export interface BlocksVideo {
 	heading: string | null;
 	file?: Media | null;
 	embedUrl: string | null;
+	orientation: "horizontal" | "vertical" | null;
 	poster?: Media | null;
 	caption: string | null;
 }

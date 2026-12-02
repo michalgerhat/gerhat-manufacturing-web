@@ -158,7 +158,7 @@ describe("loadDesignPage", () => {
 				url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
 			},
 		});
-		expect((await loadDesignPage({ locale: "en", slug: "standard-design-2" }))?.video).toBeNull();
+		expect((await loadDesignPage({ locale: "en", slug: "standard-design-3" }))?.video).toBeNull();
 	});
 
 	it("gives halo designs no separate video", async () => {

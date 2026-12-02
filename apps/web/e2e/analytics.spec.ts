@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { E2E_ANALYTICS_PORT, E2E_UMAMI_WEBSITE_ID } from "./env.ts";
+import { hydrated } from "./hydrated";
 
 /**
  * Umami, on the e2e server that has it configured. In production Caddy passes `/_s/` to Umami;
@@ -63,13 +64,6 @@ const fakeStore = (page: Page) =>
 const pageViews = (sent: Sent[]) => sent.filter((payload) => !payload.name);
 const eventData = (sent: Sent[], name: string) =>
 	sent.filter((payload) => payload.name === name).map((payload) => payload.data);
-
-/**
- * Waits until React has hydrated the page (the root route marks `<html data-hydrated>`): the
- * store click is counted by the link's `onClick`, so a click on the server-rendered link before
- * that would open the store uncounted.
- */
-const hydrated = (page: Page) => expect(page.locator("html")).toHaveAttribute("data-hydrated");
 
 const origin = `http://localhost:${E2E_ANALYTICS_PORT}`;
 

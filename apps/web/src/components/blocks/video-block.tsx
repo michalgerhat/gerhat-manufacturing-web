@@ -22,9 +22,12 @@ const providerNames = { youtube: "YouTube", vimeo: "Vimeo" } as const;
  * the poster and a play button, which only load the player (and contact YouTube or Vimeo) once
  * the visitor presses it. The façade is a link to the video's page, so it works without
  * JavaScript too.
+ *
+ * A horizontal video takes up to 56rem; a vertical one is narrower, so it fits a desktop screen.
  */
 export function VideoBlock({ locale, block, priority = false, className }: VideoBlockProps) {
 	const { video } = block;
+	const vertical = video.orientation === "vertical";
 	const name = block.heading ?? block.caption;
 	const note =
 		video.type === "embed"
@@ -32,7 +35,7 @@ export function VideoBlock({ locale, block, priority = false, className }: Video
 			: null;
 	return (
 		<BlockSection heading={block.heading}>
-			<figure className={cn("mx-auto max-w-4xl", className)}>
+			<figure className={cn("mx-auto", vertical ? "max-w-sm" : "max-w-4xl", className)}>
 				{video.type === "file" ? (
 					// biome-ignore lint/a11y/useMediaCaption: owner uploads have no caption files yet
 					<video
@@ -40,15 +43,22 @@ export function VideoBlock({ locale, block, priority = false, className }: Video
 						playsInline
 						preload="metadata"
 						poster={video.poster?.src}
-						width={video.width ?? 1600}
-						height={video.height ?? 900}
+						// Space reserved until the file's metadata loads (Strapi stores no video dimensions).
+						width={video.width ?? (vertical ? 900 : 1600)}
+						height={video.height ?? (vertical ? 1600 : 900)}
 						aria-label={video.label || name || m.block_video_title({}, { locale })}
 						className="h-auto w-full bg-neutral-950"
 					>
 						<source src={video.src} type={video.mime} />
 					</video>
 				) : (
-					<EmbedFacade locale={locale} video={video} name={name} priority={priority} />
+					<EmbedFacade
+						locale={locale}
+						video={video}
+						name={name}
+						priority={priority}
+						vertical={vertical}
+					/>
 				)}
 				{(block.caption || note) && (
 					<figcaption className="mt-3 text-sm text-ink-muted">
@@ -67,12 +77,15 @@ function EmbedFacade({
 	video,
 	name,
 	priority,
+	vertical,
 }: {
 	locale: Locale;
 	video: Extract<VideoSource, { type: "embed" }>;
 	name: string | null;
 	priority: boolean;
+	vertical: boolean;
 }) {
+	const aspect = vertical ? "aspect-9/16" : "aspect-video";
 	const [playing, setPlaying] = useState(false);
 	const frameRef = useRef<HTMLIFrameElement>(null);
 
@@ -100,7 +113,7 @@ function EmbedFacade({
 				allowFullScreen
 				// YouTube's player refuses to play without the page's origin.
 				referrerPolicy="strict-origin-when-cross-origin"
-				className="aspect-video w-full bg-neutral-950"
+				className={cn(aspect, "w-full bg-neutral-950")}
 			/>
 		);
 	}
@@ -114,13 +127,16 @@ function EmbedFacade({
 					? m.block_video_play({ title: name }, { locale })
 					: m.block_video_play_untitled({}, { locale })
 			}
-			className="group/play focus-ring relative flex aspect-video w-full items-center justify-center overflow-hidden bg-neutral-900"
+			className={cn(
+				aspect,
+				"group/play focus-ring relative flex w-full items-center justify-center overflow-hidden bg-neutral-900",
+			)}
 		>
 			{video.poster && (
 				<CmsImage
 					image={video.poster}
 					alt=""
-					sizes="(min-width: 64rem) 56rem, 92vw"
+					sizes={vertical ? "(min-width: 26rem) 24rem, 92vw" : "(min-width: 64rem) 56rem, 92vw"}
 					loading={priority ? "high" : "lazy"}
 					className="absolute inset-0 size-full object-cover"
 				/>

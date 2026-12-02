@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { hydrated } from "./hydrated";
 import { openLanguageSwitch } from "./language-switch";
 
 /**
@@ -619,6 +620,7 @@ test.describe("standard design video", () => {
 			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
 		);
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Design video caption" }).click();
 		const player = page.locator('iframe[title="[en] Design video caption"]');
 		await expect(player).toBeFocused();
@@ -631,9 +633,32 @@ test.describe("standard design video", () => {
 			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
 		);
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Design video caption" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.locator('iframe[title="[en] Design video caption"]')).toBeFocused();
+	});
+
+	test("a vertical video plays in a narrow 9:16 player that fits the screen", async ({ page }) => {
+		await page.route("https://www.youtube-nocookie.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
+		);
+		await page.goto("/cs/design/standard-design-2");
+		await hydrated(page);
+		await page.getByRole("link", { name: "Přehrát video: [cs] Vertical video caption" }).click();
+		const player = page.locator('iframe[title="[cs] Vertical video caption"]');
+		await expect(player).toHaveAttribute(
+			"src",
+			"https://www.youtube-nocookie.com/embed/mOFw8Q8zpjs?autoplay=1&rel=0",
+		);
+		await expect(player).toBeFocused();
+		await expect(player.contentFrame().getByText("Player")).toBeVisible();
+		const box = await player.boundingBox();
+		expect(box && Math.round((box.width / box.height) * 16)).toBe(9);
+		expect(box?.width).toBeLessThanOrEqual(384);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+			page.viewportSize()?.width,
+		);
 	});
 });
 
@@ -670,6 +695,7 @@ test.describe("halo design page", () => {
 	test("clicking play loads the video player in place", async ({ page }) => {
 		await fakePlayer(page);
 		await page.goto("/en/design/halo-design");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Video" }).click();
 		const player = page.locator('iframe[title="[en] Video"]');
 		await expect(player).toHaveAttribute(
@@ -684,6 +710,7 @@ test.describe("halo design page", () => {
 	test("play works with the keyboard", async ({ page }) => {
 		await fakePlayer(page);
 		await page.goto("/en/design/halo-design");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Video" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.locator('iframe[title="[en] Video"]')).toBeFocused();

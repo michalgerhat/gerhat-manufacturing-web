@@ -33,6 +33,9 @@ const SHARED_HINT = "Shared by all languages. Edit it in English.";
 const DESIGN_VIDEO_HINT =
 	"Shown above the description of a standard design. Halo designs place videos as Video blocks in the body.";
 
+const VIDEO_ORIENTATION_HINT =
+	"Vertical shows a narrower 9:16 player: set it for videos filmed upright (phone videos). YouTube Shorts links are vertical whatever is set here.";
+
 /** The design's own video (a Video block as a field; only designs have one). */
 const isDesignVideo = (field: Field) =>
 	field.name === "video" && field.attribute.component === "blocks.video";
@@ -55,7 +58,7 @@ function withHint(field: Field, hint: string): Field {
  *   misleading "unique for the selected locale" icon. Not on a create page, where a document
  *   that only exists in another locale needs them filled in;
  * - media fields say which formats they take and how to reorder several files;
- * - the design's video says where it shows.
+ * - the design's video says where it shows, and a video's orientation when to set it.
  */
 function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 	const locale = query.plugins?.i18n?.locale;
@@ -78,7 +81,16 @@ function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 			components: Object.fromEntries(
 				Object.entries(layout.components).map(([uid, component]) => [
 					uid,
-					{ ...component, layout: component.layout.map((row) => row.map(mediaField)) },
+					{
+						...component,
+						layout: component.layout.map((row) =>
+							row.map((field) =>
+								uid === "blocks.video" && field.name === "orientation"
+									? withHint(field, VIDEO_ORIENTATION_HINT)
+									: mediaField(field),
+							),
+						),
+					},
 				]),
 			),
 		},

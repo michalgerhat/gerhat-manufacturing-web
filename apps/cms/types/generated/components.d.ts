@@ -208,6 +208,8 @@ export interface BlocksVideo extends Struct.ComponentSchema {
     embedUrl: Schema.Attribute.String;
     file: Schema.Attribute.Media<'videos'>;
     heading: Schema.Attribute.String;
+    orientation: Schema.Attribute.Enumeration<['horizontal', 'vertical']> &
+      Schema.Attribute.DefaultTo<'horizontal'>;
     poster: Schema.Attribute.Media<'images'>;
   };
 }

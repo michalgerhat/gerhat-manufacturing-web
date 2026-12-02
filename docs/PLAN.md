@@ -17,6 +17,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 11 Analytics: PR #16
 - [ ] 12 QA + launch
 - [x] 13 CMS editing: shared slug/relations, locale copies, design video, hero media position, media hints
+- [x] 14 Vertical videos: orientation toggle for YouTube/Vimeo, portrait uploads at the narrow width
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
@@ -299,6 +300,7 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 | 11 | Analytics: Umami, first-party proxy route, `store_click` + `search` events | Events visible in Umami |
 | 12 | QA pass + launch checklist; content entry by you | Lighthouse ≥ 95 all pages |
 | 13 | CMS editing: shared slug/relations locked outside English, locale copies published with English, optional design video, hero media position, media format hints | Owner can edit in English only and translate later |
+| 14 | Vertical videos: a horizontal/vertical toggle on Video (YouTube/Vimeo), uploads taller than wide shown at the same narrow width | A YouTube Short shows as a 9:16 player without black bars |
 
 Increment 10 needs from you: VPS SSH access for a deploy user, Cloudflare account/DNS for gerhat.cz, R2 bucket, and GitHub secrets.
 

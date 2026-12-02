@@ -58,10 +58,52 @@ export const UploadedFile = meta.story({
 				mime: "video/mp4",
 				width: 1920,
 				height: 1080,
+				orientation: "horizontal",
 				poster: block.video.poster,
 				label: "",
 			},
 		},
+	},
+});
+
+/** A vertical YouTube video (a Short): a narrower 9:16 player. */
+export const VerticalEmbed = meta.story({
+	args: {
+		block: {
+			...block,
+			video: { ...block.video, orientation: "vertical" } as typeof block.video,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const play = within(canvasElement).getByRole("link", { name: /Play video/ });
+		const { width, height } = play.getBoundingClientRect();
+		await expect(Math.round((width / height) * 16)).toBe(9);
+		await expect(width).toBeLessThanOrEqual(384);
+	},
+});
+
+/** A vertical upload (Strapi stores no video dimensions, so the editor's toggle tells). */
+export const VerticalUploadedFile = meta.story({
+	args: {
+		block: {
+			...block,
+			video: {
+				type: "file",
+				src: "/placeholder.mp4",
+				mime: "video/mp4",
+				width: null,
+				height: null,
+				orientation: "vertical",
+				poster: null,
+				label: "",
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const video = canvasElement.querySelector("video");
+		const box = video?.getBoundingClientRect();
+		await expect(box?.width).toBeLessThanOrEqual(384);
+		await expect(Math.round(((box?.width ?? 0) / (box?.height ?? 1)) * 16)).toBe(9);
 	},
 });
 

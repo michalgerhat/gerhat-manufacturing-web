@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { hydrated } from "./hydrated";
 import { openLanguageSwitch } from "./language-switch";
 
 function collectErrors(page: Page) {
@@ -71,6 +72,7 @@ for (const locale of ["en", "cs"] as const) {
 
 		test("has no accessibility violations with the lightbox open", async ({ page }) => {
 			await page.goto(`/${locale}/design/standard-design-1`);
+			await hydrated(page);
 			await page.getByRole("button", { name: /^(Open image|Otevřít obrázek) 1/ }).click();
 			await expect(page.getByRole("dialog")).toBeVisible();
 			const results = await new AxeBuilder({ page })
