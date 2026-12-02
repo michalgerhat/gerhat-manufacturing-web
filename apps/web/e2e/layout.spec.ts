@@ -19,6 +19,43 @@ async function expectNoHorizontalOverflow(page: Page) {
 	expect(overflow).toBeLessThanOrEqual(0);
 }
 
+test.describe("paths without a locale", () => {
+	test("redirect to the same page in the visitor's language", async ({ request }) => {
+		const response = await request.get("/about?ref=x", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "de" },
+		});
+		expect(response.status()).toBe(302);
+		expect(response.headers().location).toBe("/en/about?ref=x");
+		expect(response.headers()["cache-control"]).toContain("no-store");
+		expect(response.headers().vary).toContain("Cookie");
+	});
+
+	test("follow the lang cookie, then Accept-Language", async ({ request }) => {
+		const byCookie = await request.get("/design/standard-project-1", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "en", Cookie: "lang=cs" },
+		});
+		expect(byCookie.headers().location).toBe("/cs/design/standard-project-1");
+		const byHeader = await request.get("/privacy", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "cs-CZ,cs;q=0.9" },
+		});
+		expect(byHeader.headers().location).toBe("/cs/privacy");
+	});
+
+	test("open the page in the browser", async ({ page }) => {
+		await page.goto("/about");
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] About");
+	});
+
+	test("an unsupported language stays a 404", async ({ request }) => {
+		const response = await request.get("/de/about", { maxRedirects: 0 });
+		expect(response.status()).toBe(404);
+	});
+});
+
 test.describe("/ redirect", () => {
 	test("defaults to English", async ({ request }) => {
 		const response = await request.get("/", {

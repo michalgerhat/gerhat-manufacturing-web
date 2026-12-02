@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { isLocale, localeCookie, negotiateLocale, readCookie, switchLocalePath } from "./i18n";
+import {
+	isLocale,
+	localeCookie,
+	looksLikeLocale,
+	negotiateLocale,
+	readCookie,
+	switchLocalePath,
+	withLocalePrefix,
+} from "./i18n";
 
 describe("isLocale", () => {
 	it("accepts supported locales only", () => {
@@ -70,5 +78,27 @@ describe("switchLocalePath", () => {
 	it("goes to the target home when the path has no locale", () => {
 		expect(switchLocalePath("/", "cs")).toBe("/cs");
 		expect(switchLocalePath("/xx/page", "cs")).toBe("/cs");
+	});
+});
+
+describe("looksLikeLocale", () => {
+	it("matches language codes, with or without a region", () => {
+		for (const segment of ["de", "EN", "pt-br", "zh_TW"])
+			expect(looksLikeLocale(segment)).toBe(true);
+	});
+
+	it("doesn't match page names", () => {
+		for (const segment of ["about", "privacy", "design", "faq", "d", "x-y"]) {
+			expect(looksLikeLocale(segment)).toBe(false);
+		}
+	});
+});
+
+describe("withLocalePrefix", () => {
+	it("prefixes the path and keeps the query", () => {
+		expect(withLocalePrefix("/about", "cs")).toBe("/cs/about");
+		expect(withLocalePrefix("/category/a?sort=name-asc", "en")).toBe(
+			"/en/category/a?sort=name-asc",
+		);
 	});
 });

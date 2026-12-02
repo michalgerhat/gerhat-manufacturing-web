@@ -58,6 +58,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **07:** About is `/{locale}/about`: its title is the `h1`, the blocks follow (like a halo page). Without a translation it is a 404, the language switcher sends that locale to its home, and the footer leaves the link out. The site is one person's, so the link reads "About me" / "O mně". It sits in the header (beside the language switch on desktop, below the categories in the drawer) and in the footer's bottom bar next to Privacy. Between `lg` and `xl` the header's gaps and item padding are a little tighter, so the extra link doesn't wrap the category bar. (Change from the owner's review.)
 - **07:** the privacy note (`/{locale}/privacy`) is UI text in `messages/*.json`, not CMS content, because it describes what the code does (the `lang` cookie, the video façade) and must change with it. Umami gets its line in 11.
 - **07:** the 404 page inside a locale also lists the top-level menu categories.
+- **07:** a path without a locale prefix (`/about`, `/design/x?y=1`) 302-redirects to the same path and query in the visitor's locale, picked like `/` (`lang` cookie, then `Accept-Language`, then en; `no-store`, `Vary: Accept-Language, Cookie`). A first segment that looks like a language code (`/de/…`) is still a 404. (Change from the owner's review.)
 
 ---
 

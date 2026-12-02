@@ -82,3 +82,16 @@ function splitOnce(value: string, separator: string): [string, string | undefine
 	const index = value.indexOf(separator);
 	return index === -1 ? [value, undefined] : [value.slice(0, index), value.slice(index + 1)];
 }
+
+/**
+ * Whether a first path segment looks like a language code (`de`, `pt-br`) rather than a page.
+ * An unsupported language is a 404; any other segment is a page missing its locale prefix.
+ */
+export function looksLikeLocale(segment: string): boolean {
+	return /^[a-z]{2}(?:[-_][a-z]{2})?$/i.test(segment);
+}
+
+/** Puts a locale prefix in front of a path that has none (`/about?x=1` → `/en/about?x=1`). */
+export function withLocalePrefix(path: string, locale: Locale): string {
+	return `/${locale}${path.startsWith("/") ? path : `/${path}`}`;
+}
