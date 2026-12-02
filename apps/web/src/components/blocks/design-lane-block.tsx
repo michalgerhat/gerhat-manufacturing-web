@@ -49,19 +49,45 @@ export function DesignLaneBlock({ locale, block, priority = false }: DesignLaneB
 	const edges = useScrollEdges(trackRef);
 	const controls = useIdle();
 
+	// Where a button's smooth scroll is heading. Steps start from there, not from the edge state,
+	// which lags the scroll: right after wrapping to the start, "previous" must already wrap back.
+	const target = useRef<number | null>(null);
+	useEffect(() => {
+		const track = trackRef.current;
+		if (!track) return;
+		const arrive = () => {
+			if (target.current !== null && Math.abs(track.scrollLeft - target.current) < 1) {
+				target.current = null;
+			}
+		};
+		// The visitor took over (wheel, swipe, keys), so the button's scroll was cut short.
+		const cancel = () => {
+			target.current = null;
+		};
+		const inputs = ["wheel", "touchstart", "keydown"] as const;
+		track.addEventListener("scroll", arrive, { passive: true });
+		for (const input of inputs) track.addEventListener(input, cancel, { passive: true });
+		return () => {
+			track.removeEventListener("scroll", arrive);
+			for (const input of inputs) track.removeEventListener(input, cancel);
+		};
+	}, []);
+
 	const step = (delta: number) => {
 		const track = trackRef.current;
 		if (!track) return;
 		const max = track.scrollWidth - track.clientWidth;
 		const page = pageWidth(track);
+		const from = target.current ?? track.scrollLeft;
 		const left =
 			delta > 0
-				? edges.end
-					? Math.min(max, track.scrollLeft + page)
+				? from < max - 1
+					? Math.min(max, from + page)
 					: 0
-				: edges.start
-					? Math.max(0, track.scrollLeft - page)
+				: from > 1
+					? Math.max(0, from - page)
 					: max;
+		target.current = left;
 		track.scrollTo({ left });
 	};
 
