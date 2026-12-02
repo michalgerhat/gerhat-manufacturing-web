@@ -20,23 +20,32 @@ const platformNames: Record<StoreLink["platform"], (locale: Locale) => string> =
 	makerworld: (locale) => m.store_makerworld({}, { locale }),
 	thangs: (locale) => m.store_thangs({}, { locale }),
 	cults3d: (locale) => m.store_cults3d({}, { locale }),
+	thingiverse: (locale) => m.store_thingiverse({}, { locale }),
 	etsy: (locale) => m.store_etsy({}, { locale }),
 	other: (locale) => m.store_other({}, { locale }),
 };
 
+/** The own store is the site's accent button, any other store an outlined one; platforms have their own colours. */
+const buttonProps = (platform: StoreLink["platform"]) =>
+	platform === "own-store"
+		? ({ variant: "primary" } as const)
+		: platform === "other"
+			? ({ variant: "secondary" } as const)
+			: ({ variant: "custom", className: "store-button" } as const);
+
 /**
- * Where to get the design: the first store is the primary button, the rest secondary. A click
- * (or Enter) on one is counted in Umami as `store_click`, with the design, the platform and the
- * page's locale.
+ * Where to get the design: one button per store, each platform in its own colour. A click (or
+ * Enter) on one is counted in Umami as `store_click`, with the design, the platform and the page's
+ * locale.
  */
 export function StoreLinks({ locale, links, design, className }: StoreLinksProps) {
 	const trackStoreClick = (link: StoreLink) =>
 		trackEvent("store_click", { ...(design && { design }), platform: link.platform, locale });
 	return (
 		<ul className={cn("flex flex-wrap gap-3", className)}>
-			{links.map((link, index) => (
+			{links.map((link) => (
 				<li key={`${link.platform}:${link.url}`}>
-					<Button asChild variant={index === 0 ? "primary" : "secondary"}>
+					<Button asChild {...buttonProps(link.platform)}>
 						<a
 							href={link.url}
 							data-platform={link.platform}

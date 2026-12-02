@@ -15,9 +15,9 @@ export interface DesignCardProps {
 }
 
 /**
- * A design in a listing: a borderless, square-cornered cover with the title and excerpt centred below. The title link
- * stretches over the whole card, so the card is one click target while screen readers hear
- * only the title as the link name.
+ * A design in a listing: a borderless, square cover, the title centred below it and the excerpt
+ * justified (hyphenated in the page's language, so the gaps stay even). The title link stretches over the whole card, so the card is one click
+ * target while screen readers hear only the title as the link name.
  */
 export function DesignCard({
 	locale,
@@ -36,21 +36,26 @@ export function DesignCard({
 					alt=""
 					sizes={imageSizes}
 					loading={imageLoading}
-					className="aspect-4/3 w-full bg-surface-muted object-cover transition-opacity group-hover:opacity-90"
+					className="aspect-square w-full bg-surface-muted object-cover transition-opacity group-hover:opacity-90"
 				/>
 			) : (
-				<div aria-hidden="true" className="aspect-4/3 w-full bg-surface-muted" />
+				<div aria-hidden="true" className="aspect-square w-full bg-surface-muted" />
 			)}
-			<Heading className="pt-3 text-base font-semibold leading-snug">
+			{/* A fixed two-line box with the title centred in it (longer titles end in an ellipsis), so
+			    the excerpts of cards side by side start at the same height. Screen readers still get
+			    the whole title. */}
+			<Heading className="mt-3 flex h-[2lh] items-center justify-center text-base font-semibold leading-snug">
 				<a
 					href={paths.design(locale, design.slug)}
-					className="outline-none after:absolute after:inset-0 group-hover:text-accent-strong group-hover:underline group-hover:underline-offset-4"
+					className="line-clamp-2 outline-none after:absolute after:inset-0 group-hover:text-accent-strong group-hover:underline group-hover:underline-offset-4"
 				>
 					{design.title}
 				</a>
 			</Heading>
 			{design.excerpt && (
-				<p className="line-clamp-3 pt-1 text-sm text-ink-muted">{design.excerpt}</p>
+				<p className="line-clamp-3 pt-1 text-justify hyphens-auto text-sm text-ink-muted">
+					{design.excerpt}
+				</p>
 			)}
 		</article>
 	);

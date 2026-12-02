@@ -23,7 +23,7 @@ export const Open = meta.story({
 		const current = within(dialog).getByRole("link", { name: "[en] Category A1" });
 		await expect(current).toHaveAttribute("aria-current", "page");
 		await expect(within(dialog).getByRole("link", { name: "About me" })).toBeVisible();
-		await expect(within(dialog).getByRole("link", { name: "Čeština" })).toBeVisible();
+		await expect(within(dialog).getByRole("button", { name: "Language: English" })).toBeVisible();
 	},
 });
 

@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-
-const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
+import { openLanguageSwitch } from "./language-switch";
 
 function collectErrors(page: Page) {
 	const errors: string[] = [];
@@ -178,7 +177,7 @@ test("unknown and untranslated designs are 404", async ({ page }) => {
 
 test("the language switch skips a locale the design isn't translated to", async ({ page }) => {
 	await page.goto("/en/design/standard-design-7");
-	if (isMobile(page)) await page.getByRole("button", { name: "Menu" }).click();
+	await openLanguageSwitch(page);
 	await expect(
 		page.getByRole("link", { name: "Čeština" }).filter({ visible: true }),
 	).toHaveAttribute("href", "/cs");
@@ -186,7 +185,7 @@ test("the language switch skips a locale the design isn't translated to", async 
 
 test("the language switch keeps the design", async ({ page }) => {
 	await page.goto("/en/design/standard-design-1");
-	if (isMobile(page)) await page.getByRole("button", { name: "Menu" }).click();
+	await openLanguageSwitch(page);
 	await page.getByRole("link", { name: "Čeština" }).filter({ visible: true }).click();
 	await expect(page).toHaveURL(/\/cs\/design\/standard-design-1$/);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("[cs] Standard design 1");

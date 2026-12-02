@@ -1,10 +1,11 @@
 import { Dialog } from "radix-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CloseIcon, MenuIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { MenuItem } from "#/lib/menu";
 import { isCurrentPath, paths } from "#/lib/paths";
+import { supportsPopover } from "#/lib/popover";
 import { m } from "#/paraglide/messages";
 import { LanguageSwitch } from "./language-switch";
 
@@ -33,6 +34,7 @@ export function MobileNav({
 	const [open, setOpen] = useState(false);
 	const current = (href: string) => (isCurrentPath(currentPath, href) ? "page" : undefined);
 	const close = () => setOpen(false);
+	const contentRef = useRef<HTMLDivElement>(null);
 
 	// The drawer only exists below `lg`; close it if the viewport grows past that (e.g. rotation).
 	useEffect(() => {
@@ -61,7 +63,18 @@ export function MobileNav({
 			<Dialog.Portal>
 				<Dialog.Overlay className="fixed inset-0 z-50 bg-ink/40 motion-safe:data-[state=closed]:animate-[fade-out_150ms_ease-in] motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out]" />
 				<Dialog.Content
+					ref={contentRef}
 					aria-describedby={undefined}
+					// Escape with the language list open closes only the list, not the drawer.
+					onEscapeKeyDown={(event) => {
+						const openList = supportsPopover()
+							? contentRef.current?.querySelector<HTMLElement>(":popover-open")
+							: null;
+						if (openList) {
+							event.preventDefault();
+							openList.hidePopover();
+						}
+					}}
 					className="fixed inset-y-0 end-0 z-50 flex w-[min(22rem,calc(100dvw-3rem))] flex-col bg-surface shadow-popover motion-safe:data-[state=closed]:animate-[drawer-out_150ms_ease-in] motion-safe:data-[state=open]:animate-[drawer-in_200ms_ease-out]"
 				>
 					<div className="flex min-h-16 items-center justify-between gap-2 border-b border-line ps-4 pe-2">
@@ -129,7 +142,7 @@ export function MobileNav({
 						</ul>
 					</nav>
 					<div className="border-t border-line p-2">
-						<LanguageSwitch locale={locale} hrefs={languageHrefs} />
+						<LanguageSwitch locale={locale} hrefs={languageHrefs} align="start" />
 					</div>
 				</Dialog.Content>
 			</Dialog.Portal>

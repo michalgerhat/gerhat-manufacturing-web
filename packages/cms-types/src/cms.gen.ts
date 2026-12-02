@@ -143,7 +143,7 @@ export interface SharedSpec {
 /** Store link · Source: components/shared/store-link.json */
 export interface SharedStoreLink {
 	id: number;
-	platform: "own-store" | "printables" | "makerworld" | "thangs" | "cults3d" | "etsy" | "other";
+	platform: "own-store" | "printables" | "makerworld" | "thangs" | "cults3d" | "thingiverse" | "etsy" | "other";
 	url: string;
 	label: string | null;
 }

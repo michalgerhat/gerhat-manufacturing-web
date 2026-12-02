@@ -47,7 +47,6 @@
 	--color-accent-strong: oklch(0.379 0.146 265.522);
 	--color-accent-soft: oklch(0.97 0.014 254.604);
 
-	--radius-card: 0.75rem;
 	--shadow-popover:
 		0 12px 32px -8px oklch(0.21 0.006 285 / 0.18), 0 2px 6px oklch(0.21 0.006 285 / 0.06);
 }
@@ -128,6 +127,52 @@
 	&[data-active]::after,
 	&[data-active]:hover::after {
 		border-block-end-color: var(--color-accent);
+	}
+}
+
+/*
+ * Store buttons in each platform's own colour (`data-platform`), sampled from its logo. Most of
+ * these colours are too light for white text at 4.5:1, so those get ink text instead. Hover darkens
+ * a white-text button and lightens an ink-text one, which only adds contrast.
+ */
+@utility store-button {
+	/* The site's accent for a platform without a colour of its own yet. */
+	--store-bg: var(--color-accent);
+	--store-fg: var(--color-surface);
+	--store-hover: black;
+	background: var(--store-bg);
+	color: var(--store-fg);
+
+	&:hover {
+		background: color-mix(in oklch, var(--store-bg) 85%, var(--store-hover));
+	}
+
+	&[data-platform="thingiverse"] {
+		--store-bg: #2b52fe;
+	}
+	&[data-platform="cults3d"] {
+		--store-bg: #822ef5;
+	}
+	&:is(
+			[data-platform="printables"],
+			[data-platform="makerworld"],
+			[data-platform="thangs"],
+			[data-platform="etsy"]
+		) {
+		--store-fg: var(--color-ink);
+		--store-hover: white;
+	}
+	&[data-platform="printables"] {
+		--store-bg: #fa6831;
+	}
+	&[data-platform="makerworld"] {
+		--store-bg: #00ae42;
+	}
+	&[data-platform="thangs"] {
+		--store-bg: #1da2f4;
+	}
+	&[data-platform="etsy"] {
+		--store-bg: #f1641e;
 	}
 }
 

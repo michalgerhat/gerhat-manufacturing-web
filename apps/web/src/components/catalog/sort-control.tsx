@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
-import { navItemClass } from "#/components/layout/desktop-nav";
+import { dropdownItemClass, dropdownListClass } from "#/components/layout/desktop-nav";
 import { ChevronDownIcon, TickIcon } from "#/icons";
 import type { Sort } from "#/lib/catalog";
 import { cn } from "#/lib/cn";
@@ -90,7 +90,7 @@ export function SortControl({ locale, action, sort }: SortControlProps) {
 						const owner = event.currentTarget.parentElement;
 						if (opened && owner) placeWithoutAnchorPositioning(event.currentTarget, owner, "end");
 					}}
-					className="nav-dropdown min-w-48 gap-0.5 rounded-card border border-line bg-surface p-2 text-ink shadow-popover"
+					className={dropdownListClass}
 				>
 					{options.map((option) => {
 						const selected = option.value === current?.value;
@@ -99,10 +99,7 @@ export function SortControl({ locale, action, sort }: SortControlProps) {
 								<a
 									href={option.value ? `${action}?sort=${option.value}` : action}
 									aria-current={selected ? "true" : undefined}
-									className={cn(
-										navItemClass,
-										"flex w-full justify-between gap-4 font-normal aria-[current=true]:text-accent-strong",
-									)}
+									className={cn(dropdownItemClass, "justify-between")}
 								>
 									{option.label}
 									{selected && <TickIcon size={16} />}

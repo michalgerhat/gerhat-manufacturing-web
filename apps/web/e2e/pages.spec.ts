@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { openLanguageSwitch } from "./language-switch";
 
 function collectErrors(page: Page) {
 	const errors: string[] = [];
@@ -131,9 +132,7 @@ test.describe("about page", () => {
 
 	test("the language switch keeps the About page", async ({ page }) => {
 		await page.goto("/en/about");
-		if ((page.viewportSize()?.width ?? 0) < 1024) {
-			await page.getByRole("button", { name: "Menu" }).click();
-		}
+		await openLanguageSwitch(page);
 		await page.getByRole("link", { name: "Čeština" }).filter({ visible: true }).click();
 		await expect(page).toHaveURL(/\/cs\/about$/);
 		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[cs] Hero heading");

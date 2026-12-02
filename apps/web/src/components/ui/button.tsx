@@ -7,6 +7,8 @@ const variants = {
 	// Outlined: the focus ring is drawn over the border, so the button keeps its size.
 	secondary:
 		"border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50 focus-visible:-outline-offset-2",
+	// Filled, in colours the caller's class sets (e.g. `store-button`).
+	custom: "focus-visible:outline-offset-2",
 } as const;
 
 export type ButtonProps = ComponentProps<"button"> & {

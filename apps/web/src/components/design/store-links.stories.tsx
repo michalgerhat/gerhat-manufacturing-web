@@ -47,6 +47,28 @@ export const TracksClicks = meta.story({
 	},
 });
 
+/** Every platform in its own colour; axe checks each button's text contrast. */
+export const AllPlatforms = meta.story({
+	args: {
+		links: (
+			[
+				"own-store",
+				"printables",
+				"makerworld",
+				"thangs",
+				"cults3d",
+				"thingiverse",
+				"etsy",
+				"other",
+			] as const
+		).map((platform) => ({ platform, url: `https://example.com/${platform}`, label: null })),
+	},
+	play: async ({ canvasElement }) => {
+		const link = within(canvasElement).getByRole("link", { name: "Thingiverse" });
+		await expect(link).toHaveAttribute("href", "https://example.com/thingiverse");
+	},
+});
+
 export const Czech = meta.story({ args: { locale: "cs" } });
 
 export const Mobile = meta.story({
