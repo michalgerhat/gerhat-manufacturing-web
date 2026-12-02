@@ -1,5 +1,4 @@
 import type { SharedSocialLink } from "@gerhat/cms-types";
-import { Brand, type BrandVariant } from "#/components/brand/brand";
 import { LinkIcon, MailIcon } from "#/icons";
 import type { Locale } from "#/lib/i18n";
 import type { MenuItem } from "#/lib/menu";
@@ -16,8 +15,6 @@ export interface SiteFooterProps {
 	/** Whether the About page exists in this locale. */
 	hasAbout: boolean;
 	year: number;
-	/** The logo + site name, or the logotype. */
-	brand?: BrandVariant;
 }
 
 const platformNames: Record<SharedSocialLink["platform"], string> = {
@@ -48,15 +45,12 @@ export function SiteFooter({
 	menu,
 	hasAbout,
 	year,
-	brand = "mark",
 }: SiteFooterProps) {
 	return (
 		<footer className="mt-auto border-t border-line bg-surface-muted">
 			<div className="page-container grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
 				<div>
-					<p>
-						<Brand variant={brand} siteName={siteName} size="lg" />
-					</p>
+					<p className="text-lg font-semibold tracking-tight">{siteName}</p>
 					{tagline && <p className="mt-2 max-w-xs text-sm text-ink-muted">{tagline}</p>}
 				</div>
 				{menu.length > 0 && (

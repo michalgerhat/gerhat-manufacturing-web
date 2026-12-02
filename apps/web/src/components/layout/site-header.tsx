@@ -1,4 +1,4 @@
-import { Brand, type BrandVariant } from "#/components/brand/brand";
+import { Logotype } from "#/components/brand/logotype";
 import type { SuggestionSource } from "#/components/search/search-box";
 import { SearchDialog } from "#/components/search/search-dialog";
 import { cn } from "#/lib/cn";
@@ -21,8 +21,6 @@ export interface SiteHeaderProps {
 	languageHrefs: Record<Locale, string>;
 	/** Whether the About page exists in this locale (linked beside the language switch). */
 	hasAbout?: boolean;
-	/** How the brand shows when the CMS has no logo: the logo + site name, or the logotype. */
-	brand?: BrandVariant;
 	/** Where the search field gets its suggestions; without one it is a plain search form. */
 	suggest?: SuggestionSource;
 }
@@ -41,7 +39,6 @@ export function SiteHeader({
 	languageHrefs,
 	hasAbout = false,
 	suggest,
-	brand = "mark",
 }: SiteHeaderProps) {
 	return (
 		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
@@ -60,7 +57,7 @@ export function SiteHeader({
 							className="h-8 w-auto"
 						/>
 					) : (
-						<Brand variant={brand} siteName={siteName} />
+						<Logotype siteName={siteName} />
 					)}
 				</a>
 				<DesktopNav
