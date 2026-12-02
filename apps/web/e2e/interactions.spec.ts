@@ -101,6 +101,40 @@ test.describe("header", () => {
 		await expect(page).toHaveURL(/\/en\/category\/category-a1$/);
 		await expect(h1(page)).toHaveText("[en] Category A1");
 	});
+
+	test("the About link opens the About page", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/cs/category/category-a");
+		const header = page.getByRole("banner");
+		await header.getByRole("link", { name: "O mně" }).click();
+		await expect(page).toHaveURL(/\/cs\/about$/);
+		await expect(h1(page)).toHaveText("[cs] About");
+		await expect(header.getByRole("link", { name: "O mně" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+	});
+
+	test("the About link works with the keyboard", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		await page.getByRole("banner").getByRole("link", { name: "About me" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(h1(page)).toHaveText("[en] About");
+	});
+
+	test("the drawer's About link opens the About page", async ({ page }) => {
+		test.skip(!isMobile(page), "mobile navigation");
+		await page.goto("/en");
+		await page.getByRole("button", { name: "Menu" }).click();
+		await page
+			.getByRole("dialog", { name: "Menu" })
+			.getByRole("link", { name: "About me" })
+			.click();
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(h1(page)).toHaveText("[en] About");
+	});
 });
 
 test("a footer category link navigates", async ({ page }) => {
@@ -113,7 +147,7 @@ test("a footer category link navigates", async ({ page }) => {
 test.describe("footer", () => {
 	test("the About link opens the About page", async ({ page }) => {
 		await page.goto("/en/category/category-a");
-		await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
+		await page.getByRole("contentinfo").getByRole("link", { name: "About me" }).click();
 		await expect(page).toHaveURL(/\/en\/about$/);
 		await expect(h1(page)).toHaveText("[en] About");
 	});

@@ -10,7 +10,7 @@ const meta = preview.meta({
 	component: MobileNav,
 	parameters: { layout: "padded" },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
-	args: { locale, menu, currentPath, languageHrefs },
+	args: { locale, menu, currentPath, languageHrefs, hasAbout: true },
 });
 
 export const Closed = meta.story({});
@@ -22,6 +22,7 @@ export const Open = meta.story({
 		const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Menu" });
 		const current = within(dialog).getByRole("link", { name: "[en] Category A1" });
 		await expect(current).toHaveAttribute("aria-current", "page");
+		await expect(within(dialog).getByRole("link", { name: "About me" })).toBeVisible();
 		await expect(within(dialog).getByRole("link", { name: "Čeština" })).toBeVisible();
 	},
 });

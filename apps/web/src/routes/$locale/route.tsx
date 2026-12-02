@@ -76,6 +76,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				currentPath={currentPath}
 				activeCategories={activeCategories}
 				languageHrefs={languageHrefs}
+				hasAbout={data.hasAbout}
 			/>
 			<main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
 				{children}

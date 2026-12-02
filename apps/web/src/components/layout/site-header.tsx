@@ -1,8 +1,9 @@
+import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { MenuItem } from "#/lib/menu";
-import { paths } from "#/lib/paths";
+import { isCurrentPath, paths } from "#/lib/paths";
 import { m } from "#/paraglide/messages";
-import { DesktopNav } from "./desktop-nav";
+import { DesktopNav, navItemClass } from "./desktop-nav";
 import { LanguageSwitch } from "./language-switch";
 import { MobileNav } from "./mobile-nav";
 
@@ -15,9 +16,14 @@ export interface SiteHeaderProps {
 	/** Category slugs of the current page's branch, top level first (highlights its menu item). */
 	activeCategories?: string[];
 	languageHrefs: Record<Locale, string>;
+	/** Whether the About page exists in this locale (linked beside the language switch). */
+	hasAbout?: boolean;
 }
 
-/** Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`), language. */
+/**
+ * Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`) with the
+ * About link, language.
+ */
 export function SiteHeader({
 	locale,
 	siteName,
@@ -26,10 +32,11 @@ export function SiteHeader({
 	currentPath,
 	activeCategories,
 	languageHrefs,
+	hasAbout = false,
 }: SiteHeaderProps) {
 	return (
 		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
-			<div className="page-container flex min-h-16 items-center gap-x-6 gap-y-1 py-2">
+			<div className="page-container flex min-h-16 items-center gap-x-6 gap-y-1 py-2 lg:max-xl:gap-x-4">
 				<a
 					href={paths.home(locale)}
 					aria-label={m.nav_home({ siteName }, { locale })}
@@ -55,12 +62,22 @@ export function SiteHeader({
 					className="hidden flex-1 lg:block"
 				/>
 				<div className="ms-auto flex shrink-0 items-center gap-1">
+					{hasAbout && (
+						<a
+							href={paths.about(locale)}
+							aria-current={isCurrentPath(currentPath, paths.about(locale)) ? "page" : undefined}
+							className={cn(navItemClass, "hidden lg:inline-flex")}
+						>
+							{m.about_link({}, { locale })}
+						</a>
+					)}
 					<LanguageSwitch locale={locale} hrefs={languageHrefs} className="hidden lg:flex" />
 					<MobileNav
 						locale={locale}
 						menu={menu}
 						currentPath={currentPath}
 						languageHrefs={languageHrefs}
+						hasAbout={hasAbout}
 						className="lg:hidden"
 					/>
 				</div>

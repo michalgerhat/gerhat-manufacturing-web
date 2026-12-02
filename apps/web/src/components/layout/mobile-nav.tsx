@@ -13,6 +13,8 @@ export interface MobileNavProps {
 	menu: MenuItem[];
 	currentPath: string;
 	languageHrefs: Record<Locale, string>;
+	/** Adds the About link below the categories. */
+	hasAbout?: boolean;
 	className?: string;
 }
 
@@ -20,7 +22,14 @@ const linkClass =
 	"focus-ring flex min-h-11 items-center rounded-md px-3 text-base text-ink transition-colors hover:bg-surface-muted aria-[current=page]:font-semibold aria-[current=page]:text-accent-strong";
 
 /** Menu button and a drawer with the whole category menu, for narrow screens. */
-export function MobileNav({ locale, menu, currentPath, languageHrefs, className }: MobileNavProps) {
+export function MobileNav({
+	locale,
+	menu,
+	currentPath,
+	languageHrefs,
+	hasAbout = false,
+	className,
+}: MobileNavProps) {
 	const [open, setOpen] = useState(false);
 	const current = (href: string) => (isCurrentPath(currentPath, href) ? "page" : undefined);
 	const close = () => setOpen(false);
@@ -104,6 +113,18 @@ export function MobileNav({ locale, menu, currentPath, languageHrefs, className 
 									</li>
 								);
 							})}
+							{hasAbout && (
+								<li className="mt-1 border-t border-line pt-1">
+									<a
+										href={paths.about(locale)}
+										aria-current={current(paths.about(locale))}
+										onClick={close}
+										className={cn(linkClass, "font-medium")}
+									>
+										{m.about_link({}, { locale })}
+									</a>
+								</li>
+							)}
 						</ul>
 					</nav>
 					<div className="border-t border-line p-2">

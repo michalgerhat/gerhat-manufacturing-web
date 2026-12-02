@@ -10,7 +10,7 @@ const meta = preview.meta({
 	title: "Layout/SiteHeader",
 	component: SiteHeader,
 	parameters: { layout: "fullscreen" },
-	args: en,
+	args: { ...en, hasAbout: true },
 });
 
 export const English = meta.story({});
@@ -49,4 +49,14 @@ export const MobileDrawerOpen = meta.story({
 	},
 });
 
-export const NoMenu = meta.story({ args: { menu: [] } });
+export const AboutCurrent = meta.story({
+	args: { currentPath: "/en/about" },
+	play: async ({ canvasElement }) => {
+		const about = within(canvasElement).getByRole("link", { name: "About me" });
+		// The header link shows from the lg breakpoint; below it the drawer has it.
+		if (!about.checkVisibility()) return;
+		await expect(about).toHaveAttribute("aria-current", "page");
+	},
+});
+
+export const NoMenu = meta.story({ args: { menu: [], hasAbout: false } });

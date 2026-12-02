@@ -23,8 +23,8 @@ export interface DesktopNavProps {
 	className?: string;
 }
 
-const itemClass =
-	"focus-ring inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-muted aria-[current=page]:text-accent-strong aria-[current=page]:underline aria-[current=page]:underline-offset-8";
+export const navItemClass =
+	"focus-ring inline-flex min-h-11 items-center rounded-md px-3 text-sm lg:max-xl:px-2 font-medium text-ink transition-colors hover:bg-surface-muted aria-[current=page]:text-accent-strong aria-[current=page]:underline aria-[current=page]:underline-offset-8";
 
 /**
  * Category navigation for wide screens. Every category is one link to its page. A category with
@@ -51,7 +51,7 @@ export function DesktopNav({
 								href={paths.category(locale, item.slug)}
 								aria-current={current(paths.category(locale, item.slug))}
 								className={cn(
-									itemClass,
+									navItemClass,
 									activeCategories.includes(item.slug) &&
 										"text-accent-strong underline underline-offset-8",
 								)}
@@ -136,7 +136,7 @@ function Dropdown({
 					if (!inside && event.currentTarget.matches(":focus-visible")) show();
 				}}
 				className={cn(
-					itemClass,
+					navItemClass,
 					"group gap-1",
 					open && "bg-surface-muted",
 					// Same highlight as the current page, for any page below this category too.
@@ -168,7 +168,7 @@ function Dropdown({
 					<a
 						href={href}
 						aria-current={current(href)}
-						className={cn(itemClass, "flex w-full font-semibold")}
+						className={cn(navItemClass, "flex w-full font-semibold")}
 					>
 						{m.nav_all_in_category({ name: item.name }, { locale })}
 					</a>
@@ -180,7 +180,7 @@ function Dropdown({
 							<a
 								href={childHref}
 								aria-current={current(childHref)}
-								className={cn(itemClass, "flex w-full font-normal")}
+								className={cn(navItemClass, "flex w-full font-normal")}
 							>
 								{child.name}
 							</a>
