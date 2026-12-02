@@ -50,11 +50,12 @@ chmod 600 /home/deploy/.ssh/authorized_keys
 echo "== App directory $APP_DIR"
 install -d -m 750 -o deploy -g deploy "$APP_DIR" "$APP_DIR/certs" "$APP_DIR/backups"
 
-echo "== SSH: keys only, no root login"
+echo "== SSH: keys only"
+# Root keeps key-only login for system maintenance: `deploy` deliberately has no sudo.
 cat >/etc/ssh/sshd_config.d/60-gerhat.conf <<'EOF'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
-PermitRootLogin no
+PermitRootLogin prohibit-password
 EOF
 sshd -t
 systemctl reload ssh

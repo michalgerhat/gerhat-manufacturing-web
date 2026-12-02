@@ -76,10 +76,6 @@ jobs:
       - name: Deploy
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # GHCR login only for this pull; the job token expires when the job ends.
-          printf '%s' "$TOKEN" | ssh vps "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
-          status=0
-          ssh vps "/opt/gerhat/deploy.sh ${{ inputs.service }} ${{ github.sha }}" || status=$?
-          ssh vps 'docker logout ghcr.io' || true
-          exit $status
+          ACTOR: ${{ github.actor }}
+        # GHCR credentials go on stdin and are used for this pull only; the token expires with the job.
+        run: printf '%s %s\n' "$ACTOR" "$TOKEN" | ssh vps "/opt/gerhat/deploy.sh ${{ inputs.service }} ${{ github.sha }}"

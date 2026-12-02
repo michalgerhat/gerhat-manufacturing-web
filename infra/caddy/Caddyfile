@@ -14,7 +14,7 @@
 	import origin_tls
 	encode zstd gzip
 	# Only the CMS calls this, over the internal network; never from outside.
-	respond /api/revalidate 404
+	respond /api/revalidate* 404
 	reverse_proxy web:3000
 }
 

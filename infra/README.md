@@ -29,13 +29,15 @@ Ubuntu 24.04+ on x86_64, 4 GB RAM. Log in as root (or a sudo user) **with an SSH
 
 ```sh
 ssh-keygen -t ed25519 -N "" -C "github-actions deploy" -f gerhat_deploy   # on your computer
-scp infra/bootstrap.sh root@VPS:/root/
-ssh root@VPS 'bash /root/bootstrap.sh "$(cat gerhat_deploy.pub)" "<your own public key>"'
+scp infra/bootstrap.sh gerhat_deploy.pub ~/.ssh/id_ed25519.pub root@VPS:/root/
+ssh root@VPS 'bash /root/bootstrap.sh "$(cat /root/gerhat_deploy.pub)" "$(cat /root/id_ed25519.pub)"'
 ```
 
-It installs Docker, creates the `deploy` user (key login only), turns off password and root
-SSH logins, opens only 22/80/443, enables automatic security updates, fail2ban, a 2 GB swap file
-and the nightly backup. Check that `ssh deploy@VPS` works before you close the root session.
+(Use your own public key's file name in place of `id_ed25519.pub`.) It installs Docker, creates
+the `deploy` user (key login only, no sudo), turns off password logins (root keeps key login for
+system maintenance), opens only 22/80/443, enables automatic security updates, fail2ban, a 2 GB
+swap file and the nightly backup. Check that `ssh deploy@VPS` works before you close the root
+session.
 
 ### 2. Cloudflare (gerhat.cz)
 
@@ -104,7 +106,9 @@ for each pull, so nothing else is needed; making them public (package settings) 
 ## Everyday
 
 - **Deploy**: merge to `main`. Re-deploy by hand: Actions → Deploy web/CMS → Run workflow.
-- **Roll back** to an earlier commit's image: on the VPS, `./deploy.sh web <commit-sha>`.
+- **Roll back** to an earlier image: on the VPS, `./deploy.sh web <commit-sha>`. The SHA must be
+  one that service's deploy built (a CMS-only commit has no web image): see the tags in the
+  GHCR package's versions. Each service keeps its current and previous image on the VPS.
 - **Logs**: `docker compose -f docker-compose.prod.yml --env-file .env --env-file versions.env logs -f web`
   (or `cms`, `caddy`, …).
 - **Content not updating?** `docker compose … logs cms | grep revalidate` shows failed calls; the
@@ -120,7 +124,7 @@ $C exec -T postgres dropdb -U gerhat gerhat_cms
 $C exec -T postgres createdb -U gerhat gerhat_cms
 $C exec -T postgres pg_restore -U gerhat -d gerhat_cms --no-owner < backups/<stamp>/gerhat_cms.dump
 # Umami: the same with the database `umami`, adding --role=umami to pg_restore
-# Local uploads only: $C exec -T cms tar -C /app/public -xzf - < backups/<stamp>/uploads.tar.gz
+# Local uploads only: $C run --rm --no-deps -T cms tar -C /app/public -xzf - < backups/<stamp>/uploads.tar.gz
 $C start cms umami
 ```
 
