@@ -22,14 +22,16 @@ export interface DesignLaneBlockProps {
  * e.g. in Storybook, `cqw` falls back to the viewport):
  * - `--lane-gutter`: the space beside the page column, which the lane scrolls into (mirrors the
  *   `page-container` utility: up to 80rem wide, with `clamp(1rem, 4vw, 2rem)` padding);
+ * - `--lane-gap`: the space between cards, as in the listing grids;
  * - `--lane-card`: 2, 3 or 4 whole cards across the page column plus a third of the next one.
  */
 const laneVars = cn(
 	"sm:[--lane-gutter:calc((100cqw-min(100cqw,80rem))/2+clamp(1rem,4vw,2rem))]",
 	"sm:[--lane-content:calc(100cqw-2*var(--lane-gutter))]",
-	"sm:[--lane-card:calc((var(--lane-content)-3rem)/2.3)]",
-	"md:[--lane-card:calc((var(--lane-content)-4.5rem)/3.3)]",
-	"lg:[--lane-card:calc((var(--lane-content)-6rem)/4.3)]",
+	"sm:[--lane-gap:2.5rem]",
+	"sm:[--lane-card:calc((var(--lane-content)-2*var(--lane-gap))/2.3)]",
+	"md:[--lane-card:calc((var(--lane-content)-3*var(--lane-gap))/3.3)]",
+	"lg:[--lane-card:calc((var(--lane-content)-4*var(--lane-gap))/4.3)]",
 );
 
 /** The fades cover the space beside the page column, so cards inside it never fade. */
@@ -102,7 +104,7 @@ export function DesignLaneBlock({ locale, block, priority = false }: DesignLaneB
 				<div className="relative sm:-mx-(--lane-gutter)">
 					<ul
 						ref={trackRef}
-						className="flex flex-col gap-y-10 sm:-my-2 sm:snap-x sm:snap-mandatory sm:flex-row sm:gap-x-6 sm:overflow-x-auto sm:overscroll-x-contain sm:scroll-px-(--lane-gutter) sm:px-(--lane-gutter) sm:py-2 sm:[scrollbar-width:none] motion-safe:sm:scroll-smooth"
+						className="flex flex-col gap-y-14 sm:-my-2 sm:snap-x sm:snap-mandatory sm:flex-row sm:gap-x-(--lane-gap) sm:overflow-x-auto sm:overscroll-x-contain sm:scroll-px-(--lane-gutter) sm:px-(--lane-gutter) sm:py-2 sm:[scrollbar-width:none] motion-safe:sm:scroll-smooth"
 					>
 						{block.designs.map((design, index) => (
 							<li
@@ -138,8 +140,8 @@ export function DesignLaneBlock({ locale, block, priority = false }: DesignLaneB
 							previous: m.lane_previous({}, { locale }),
 							next: m.lane_next({}, { locale }),
 						}}
-						// At the page column's edges, over the middle of the covers (height = width × 3/4).
-						className="-inset-x-3 top-[calc(var(--lane-card)*0.375)] max-sm:hidden!"
+						// At the page column's edges, over the middle of the square covers.
+						className="-inset-x-3 top-[calc(var(--lane-card)*0.5)] max-sm:hidden!"
 					/>
 				)}
 			</div>
