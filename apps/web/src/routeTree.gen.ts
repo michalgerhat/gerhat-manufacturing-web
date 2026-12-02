@@ -11,12 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LocaleRouteRouteImport } from './routes/$locale/route'
+import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
 import { Route as LocaleAboutRouteImport } from './routes/$locale/about'
 import { Route as LocalePrivacyRouteImport } from './routes/$locale/privacy'
 import { Route as LocaleSearchRouteImport } from './routes/$locale/search'
+import { Route as ApiRevalidateRouteImport } from './routes/api/revalidate'
 import { Route as LocaleCategorySlugRouteImport } from './routes/$locale/category.$slug'
 import { Route as LocaleDesignSlugRouteImport } from './routes/$locale/design.$slug'
 
@@ -28,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
 const LocaleRouteRoute = LocaleRouteRouteImport.update({
   id: '/$locale',
   path: '/$locale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthzRoute = HealthzRouteImport.update({
+  id: '/healthz',
+  path: '/healthz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -60,6 +67,11 @@ const LocaleSearchRoute = LocaleSearchRouteImport.update({
   path: '/search',
   getParentRoute: () => LocaleRouteRoute,
 } as any)
+const ApiRevalidateRoute = ApiRevalidateRouteImport.update({
+  id: '/api/revalidate',
+  path: '/api/revalidate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LocaleCategorySlugRoute = LocaleCategorySlugRouteImport.update({
   id: '/category/$slug',
   path: '/category/$slug',
@@ -74,22 +86,26 @@ const LocaleDesignSlugRoute = LocaleDesignSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteRouteWithChildren
+  '/healthz': typeof HealthzRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/about': typeof LocaleAboutRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
   '/$locale/search': typeof LocaleSearchRoute
+  '/api/revalidate': typeof ApiRevalidateRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
   '/$locale/design/$slug': typeof LocaleDesignSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/healthz': typeof HealthzRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/about': typeof LocaleAboutRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
   '/$locale/search': typeof LocaleSearchRoute
+  '/api/revalidate': typeof ApiRevalidateRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
   '/$locale/design/$slug': typeof LocaleDesignSlugRoute
@@ -98,11 +114,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$locale': typeof LocaleRouteRouteWithChildren
+  '/healthz': typeof HealthzRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/about': typeof LocaleAboutRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
   '/$locale/search': typeof LocaleSearchRoute
+  '/api/revalidate': typeof ApiRevalidateRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
   '/$locale/design/$slug': typeof LocaleDesignSlugRoute
@@ -112,22 +130,26 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$locale'
+    | '/healthz'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/$locale/about'
     | '/$locale/privacy'
     | '/$locale/search'
+    | '/api/revalidate'
     | '/$locale/'
     | '/$locale/category/$slug'
     | '/$locale/design/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/healthz'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/$locale/about'
     | '/$locale/privacy'
     | '/$locale/search'
+    | '/api/revalidate'
     | '/$locale'
     | '/$locale/category/$slug'
     | '/$locale/design/$slug'
@@ -135,11 +157,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$locale'
+    | '/healthz'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/$locale/about'
     | '/$locale/privacy'
     | '/$locale/search'
+    | '/api/revalidate'
     | '/$locale/'
     | '/$locale/category/$slug'
     | '/$locale/design/$slug'
@@ -148,8 +172,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LocaleRouteRoute: typeof LocaleRouteRouteWithChildren
+  HealthzRoute: typeof HealthzRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiRevalidateRoute: typeof ApiRevalidateRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -166,6 +192,13 @@ declare module '@tanstack/react-router' {
       path: '/$locale'
       fullPath: '/$locale'
       preLoaderRoute: typeof LocaleRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/healthz': {
+      id: '/healthz'
+      path: '/healthz'
+      fullPath: '/healthz'
+      preLoaderRoute: typeof HealthzRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -210,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleSearchRouteImport
       parentRoute: typeof LocaleRouteRoute
     }
+    '/api/revalidate': {
+      id: '/api/revalidate'
+      path: '/api/revalidate'
+      fullPath: '/api/revalidate'
+      preLoaderRoute: typeof ApiRevalidateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$locale/category/$slug': {
       id: '/$locale/category/$slug'
       path: '/category/$slug'
@@ -252,8 +292,10 @@ const LocaleRouteRouteWithChildren = LocaleRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LocaleRouteRoute: LocaleRouteRouteWithChildren,
+  HealthzRoute: HealthzRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiRevalidateRoute: ApiRevalidateRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

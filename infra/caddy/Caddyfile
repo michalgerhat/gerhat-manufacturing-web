@@ -1,0 +1,40 @@
+# Reverse proxy on the VPS. Cloudflare sits in front (proxied DNS, SSL mode "Full (strict)") and
+# connects with the Cloudflare Origin certificate below; visitors see Cloudflare's certificate.
+# SITE_DOMAIN comes from docker-compose.prod.yml (e.g. gerhat.cz).
+{
+	# The certificate is a file, so Caddy never asks Let's Encrypt; it still redirects HTTP to HTTPS.
+	auto_https disable_certs
+}
+
+(origin_tls) {
+	tls /certs/origin.pem /certs/origin.key
+}
+
+{$SITE_DOMAIN} {
+	import origin_tls
+	encode zstd gzip
+	# Only the CMS calls this, over the internal network; never from outside.
+	respond /api/revalidate 404
+	reverse_proxy web:3000
+}
+
+www.{$SITE_DOMAIN} {
+	import origin_tls
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+cms.{$SITE_DOMAIN} {
+	import origin_tls
+	encode zstd gzip
+	# Strapi allows 250 MB uploads. Note: Cloudflare's free plan caps a request body at 100 MB.
+	request_body {
+		max_size 260MB
+	}
+	reverse_proxy cms:1337
+}
+
+stats.{$SITE_DOMAIN} {
+	import origin_tls
+	encode zstd gzip
+	reverse_proxy umami:3000
+}

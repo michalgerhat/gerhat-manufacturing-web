@@ -7,7 +7,7 @@ const entries = new Map<string, Entry<unknown>>();
 
 /**
  * Memoizes an async loader per key for `ttlMs`. Concurrent callers share one in-flight request,
- * and a failed load is not cached. Increment 10 adds invalidation from the Strapi publish webhook.
+ * and a failed load is not cached. The CMS webhook clears everything (`revalidate.server.ts`).
  */
 export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
 	const now = Date.now();

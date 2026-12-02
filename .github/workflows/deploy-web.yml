@@ -1,0 +1,33 @@
+name: Deploy web
+
+# main is protected (PRs must pass CI), so a push there is already tested.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - packages/**
+      - infra/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .dockerignore
+      - .github/workflows/deploy.yml
+      - .github/workflows/deploy-web.yml
+  workflow_dispatch:
+
+# A newer push waits for a running deploy (never cancels it). deploy.sh also serialises web and CMS.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy.yml
+    with:
+      service: web
+    secrets: inherit

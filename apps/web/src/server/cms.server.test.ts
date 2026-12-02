@@ -59,4 +59,13 @@ describe("cmsMediaUrl", () => {
 		expect(cmsMediaUrl("https://cdn.test/a.png")).toBe("https://cdn.test/a.png");
 		expect(cmsMediaUrl("//cdn.test/a.png")).toBe("http://cdn.test/a.png");
 	});
+
+	it("uses the public CMS URL when the server reaches the CMS internally", () => {
+		vi.stubEnv("STRAPI_URL", "http://cms:1337");
+		vi.stubEnv("STRAPI_PUBLIC_URL", "https://cms.example.test/");
+		expect(cmsMediaUrl("/uploads/a.png")).toBe("https://cms.example.test/uploads/a.png");
+		expect(cmsMediaUrl("https://media.example.test/a.png")).toBe(
+			"https://media.example.test/a.png",
+		);
+	});
 });
