@@ -16,7 +16,7 @@ export interface DesignCardProps {
 
 /**
  * A design in a listing: a borderless, square cover, the title centred below it and the excerpt
- * aligned to the start. The title link stretches over the whole card, so the card is one click
+ * justified (hyphenated in the page's language, so the gaps stay even). The title link stretches over the whole card, so the card is one click
  * target while screen readers hear only the title as the link name.
  */
 export function DesignCard({
@@ -50,7 +50,9 @@ export function DesignCard({
 				</a>
 			</Heading>
 			{design.excerpt && (
-				<p className="line-clamp-3 pt-1 text-start text-sm text-ink-muted">{design.excerpt}</p>
+				<p className="line-clamp-3 pt-1 text-justify hyphens-auto text-sm text-ink-muted">
+					{design.excerpt}
+				</p>
 			)}
 		</article>
 	);
