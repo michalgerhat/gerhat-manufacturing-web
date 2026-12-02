@@ -25,7 +25,7 @@ export interface DesktopNavProps {
 }
 
 export const navItemClass =
-	"focus-ring inline-flex min-h-11 items-center rounded-md px-3 text-sm lg:max-xl:px-2 font-medium text-ink transition-colors hover:bg-surface-muted aria-[current=page]:text-accent-strong aria-[current=page]:nav-line";
+	"focus-ring inline-flex min-h-11 items-center rounded-md px-3 text-sm lg:max-xl:px-2 font-medium text-ink transition-colors nav-underline aria-[current=page]:text-accent-strong data-active:text-accent-strong";
 
 /**
  * Category navigation for wide screens. Every category is one link to its page. A category with
@@ -51,10 +51,8 @@ export function DesktopNav({
 							<a
 								href={paths.category(locale, item.slug)}
 								aria-current={current(paths.category(locale, item.slug))}
-								className={cn(
-									navItemClass,
-									activeCategories.includes(item.slug) && "text-accent-strong nav-line",
-								)}
+								data-active={activeCategories.includes(item.slug) || undefined}
+								className={navItemClass}
 							>
 								{item.name}
 							</a>
@@ -135,13 +133,9 @@ function Dropdown({
 					const inside = from instanceof Node && event.currentTarget.parentElement?.contains(from);
 					if (!inside && event.currentTarget.matches(":focus-visible")) show();
 				}}
-				className={cn(
-					navItemClass,
-					"group gap-1",
-					open && "bg-surface-muted",
-					// Same highlight as the current page, for any page below this category too.
-					(branchActive || isCurrentPath(currentPath, href)) && "text-accent-strong nav-line",
-				)}
+				// Same highlight as the current page, for any page below this category too.
+				data-active={branchActive || isCurrentPath(currentPath, href) || undefined}
+				className={cn(navItemClass, "group gap-1")}
 			>
 				{item.name}
 				<ChevronDownIcon

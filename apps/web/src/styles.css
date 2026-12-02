@@ -100,10 +100,12 @@
 }
 
 /*
- * The current page's (or branch's) header item: a 2px accent line along the bottom of its box,
- * like a focused `field-underline`. A border, so forced-colors mode keeps it.
+ * Header items: a 2px line along the bottom of the box, like a focused `field-underline`. Light
+ * on hover and while the item's dropdown is open; full accent on the current page or branch
+ * (`aria-current` or `data-active`), which wins over hover. A border, so forced-colors mode
+ * keeps the current item's line.
  */
-@utility nav-line {
+@utility nav-underline {
 	position: relative;
 
 	&::after {
@@ -111,8 +113,21 @@
 		position: absolute;
 		inset-inline: 0;
 		inset-block-end: 0;
-		border-block-end: 2px solid var(--color-accent);
+		border-block-end: 2px solid transparent;
 		pointer-events: none;
+		transition: border-color 150ms;
+	}
+
+	&:hover::after,
+	&[aria-expanded="true"]::after {
+		border-block-end-color: color-mix(in oklch, var(--color-accent) 35%, transparent);
+	}
+
+	&[aria-current="page"]::after,
+	&[aria-current="page"]:hover::after,
+	&[data-active]::after,
+	&[data-active]:hover::after {
+		border-block-end-color: var(--color-accent);
 	}
 }
 

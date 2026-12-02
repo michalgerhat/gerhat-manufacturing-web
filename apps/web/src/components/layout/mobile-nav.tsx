@@ -50,7 +50,7 @@ export function MobileNav({
 		<Dialog.Root open={open} onOpenChange={setOpen}>
 			<Dialog.Trigger
 				className={cn(
-					"focus-ring inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-surface-muted",
+					"focus-ring nav-underline inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink",
 					className,
 				)}
 			>
@@ -69,7 +69,7 @@ export function MobileNav({
 						</Dialog.Title>
 						<Dialog.Close
 							aria-label={m.nav_close_menu({}, { locale })}
-							className="focus-ring inline-flex size-11 items-center justify-center rounded-md text-ink hover:bg-surface-muted"
+							className="focus-ring nav-underline inline-flex size-11 items-center justify-center rounded-md text-ink"
 						>
 							<CloseIcon size={22} />
 						</Dialog.Close>

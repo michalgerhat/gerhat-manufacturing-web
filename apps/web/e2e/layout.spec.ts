@@ -288,9 +288,13 @@ test("skip link moves focus to the main content", async ({ page }) => {
 
 test("the header highlights the top-level category for every page below it", async ({ page }) => {
 	test.skip(isMobile(page), "desktop navigation");
-	// The highlight: a 2px accent line along the bottom of the item (a border on `::after`).
+	// The highlight: a 2px accent line along the bottom of the item (a border on `::after`,
+	// transparent while the item is neither current nor hovered).
 	const bottomLine = (link: Locator) =>
-		link.evaluate((el) => getComputedStyle(el, "::after").borderBottomWidth);
+		link.evaluate((el) => {
+			const line = getComputedStyle(el, "::after");
+			return `${line.borderBottomWidth} ${line.borderBottomColor}`;
+		});
 	const topLevel = () =>
 		page
 			.getByRole("navigation", { name: "Main navigation" })
@@ -303,8 +307,25 @@ test("the header highlights the top-level category for every page below it", asy
 		"/en/design/standard-design-1",
 	]) {
 		await page.goto(path);
-		expect(await bottomLine(topLevel())).toBe("2px");
+		expect(await bottomLine(topLevel())).toBe("2px oklch(0.424 0.199 265.638)");
 	}
 	await page.goto("/en/category/category-b");
-	expect(await bottomLine(topLevel())).toBe("0px");
+	expect(await bottomLine(topLevel())).toBe("2px rgba(0, 0, 0, 0)");
+});
+
+test("header items show a light line on hover; footer links turn accent", async ({ page }) => {
+	test.skip(isMobile(page), "mouse hover on the desktop header");
+	await page.goto("/en/category/category-a");
+	const item = page
+		.getByRole("navigation", { name: "Main navigation" })
+		.getByRole("link", { name: "[en] Category D with a longer name" });
+	const line = () => item.evaluate((el) => getComputedStyle(el, "::after").borderBottomColor);
+	expect(await line()).toBe("rgba(0, 0, 0, 0)");
+	await item.hover();
+	// The accent at 35%: lighter than the current item's line.
+	await expect.poll(line).toMatch(/^oklch\(0\.424 0\.199 265\.638 \/ 0\.35\)$/);
+
+	const footerLink = page.getByRole("contentinfo").getByRole("link", { name: "[en] Category B" });
+	await footerLink.hover();
+	await expect(footerLink).toHaveCSS("color", "oklch(0.379 0.146 265.522)");
 });

@@ -34,7 +34,7 @@ const platformNames: Record<SharedSocialLink["platform"], string> = {
 
 const headingClass = "text-sm font-semibold text-ink";
 const linkClass =
-	"focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm text-sm text-ink-muted underline-offset-4 hover:text-ink hover:underline pointer-fine:min-h-8";
+	"focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm text-sm text-ink-muted underline-offset-4 hover:text-accent-strong hover:underline pointer-fine:min-h-8";
 
 export function SiteFooter({
 	locale,
