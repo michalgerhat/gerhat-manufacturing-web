@@ -81,26 +81,62 @@ test("untranslated items are left out and the count uses Czech plurals", async (
 	await expect(page.getByText("2 modely")).toBeVisible();
 });
 
-test("the sort control changes the order and the URL", async ({ page }) => {
+const sortList = (page: Page) => page.getByRole("list", { name: "Sort by" });
+
+test("the sort dropdown changes the order and the URL", async ({ page }) => {
 	await page.goto("/en/category/category-d?page=2");
-	await page.getByRole("combobox", { name: "Sort by" }).selectOption("name-desc");
+	const button = page.getByRole("button", { name: "Sort by Recommended" });
+	await button.click();
+	await expect(
+		page.getByRole("button", { name: "Sort by Recommended", expanded: true }),
+	).toBeVisible();
+	await sortList(page).getByRole("link", { name: "Name (Z–A)" }).click();
 	await expect(page).toHaveURL(/\/en\/category\/category-d\?sort=name-desc$/);
 	expect((await cardTitles(page)).slice(0, 3)).toEqual([
 		"[en] Item 30",
 		"[en] Item 29",
 		"[en] Item 28",
 	]);
-	await page.getByRole("combobox", { name: "Sort by" }).selectOption("");
+	await page.getByRole("button", { name: "Sort by Name (Z–A)" }).click();
+	await sortList(page).getByRole("link", { name: "Recommended" }).click();
 	await expect(page).toHaveURL(/\/en\/category\/category-d$/);
+});
+
+test("the sort dropdown works with the keyboard and closes on Escape", async ({ page }) => {
+	await page.goto("/en/category/category-d");
+	const button = page.getByRole("button", { name: "Sort by Recommended" });
+	await button.focus();
+	await page.keyboard.press("Enter");
+	await expect(sortList(page)).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(sortList(page)).toBeHidden();
+	await expect(
+		page.getByRole("button", { name: "Sort by Recommended", expanded: false }),
+	).toBeVisible();
+	await expect(button).toBeFocused();
+	await page.keyboard.press("Enter");
+	// Tab moves from the button into its open list: Recommended, then Name (A–Z).
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/en\/category\/category-d\?sort=name-asc$/);
+});
+
+test("the sort dropdown closes on a click outside", async ({ page }) => {
+	await page.goto("/en/category/category-d");
+	await page.getByRole("button", { name: "Sort by Recommended" }).click();
+	await expect(sortList(page)).toBeVisible();
+	await page.getByRole("heading", { level: 1 }).click();
+	await expect(sortList(page)).toBeHidden();
 });
 
 test.describe("without JavaScript", () => {
 	test.use({ javaScriptEnabled: false });
 
-	test("the sort form still works", async ({ page }) => {
+	test("the sort dropdown still works", async ({ page }) => {
 		await page.goto("/en/category/category-d");
-		await page.getByRole("combobox", { name: "Sort by" }).selectOption("name-asc");
-		await page.getByRole("button", { name: "Apply" }).click();
+		await page.getByRole("button", { name: "Sort by Recommended" }).click();
+		await sortList(page).getByRole("link", { name: "Name (A–Z)" }).click();
 		await expect(page).toHaveURL(/\?sort=name-asc$/);
 		expect((await cardTitles(page)).slice(0, 3)).toEqual([
 			"[en] Item 1",
@@ -137,7 +173,7 @@ test("pagination links keep the sort order", async ({ page }) => {
 test("invalid sort and page values are ignored", async ({ page }) => {
 	const response = await page.goto("/en/category/category-d?sort=bogus&page=abc");
 	expect(response?.status()).toBe(200);
-	await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveValue("");
+	await expect(page.getByRole("button", { name: "Sort by Recommended" })).toBeVisible();
 	expect(await cardTitles(page)).toHaveLength(24);
 });
 
@@ -167,5 +203,5 @@ test("the language switch skips a locale the category isn't translated to", asyn
 test("an empty category says so", async ({ page }) => {
 	await page.goto("/en/category/category-c");
 	await expect(page.getByText("There are no designs in this category yet.")).toBeVisible();
-	await expect(page.getByRole("combobox", { name: "Sort by" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Sort by/ })).toHaveCount(0);
 });

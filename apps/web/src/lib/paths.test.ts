@@ -17,6 +17,13 @@ describe("paths", () => {
 			"/en/category/a?sort=name-desc&page=3",
 		);
 	});
+
+	it("builds search URLs with an encoded query, leaving out page 1", () => {
+		expect(paths.search("en")).toBe("/en/search");
+		expect(paths.search("cs", { q: "šroub M3&x" })).toBe("/cs/search?q=%C5%A1roub+M3%26x");
+		expect(paths.search("en", { q: "box", page: 1 })).toBe("/en/search?q=box");
+		expect(paths.search("en", { q: "box", page: 2 })).toBe("/en/search?q=box&page=2");
+	});
 });
 
 describe("isCurrentPath", () => {

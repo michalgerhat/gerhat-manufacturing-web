@@ -159,7 +159,7 @@ interface TagFixture {
 
 const tagFixtures: TagFixture[] = [
 	{ documentId: "tag-1", slug: "tag-1", name: { en: "[en] Tag 1", cs: "[cs] Tag 1" } },
-	{ documentId: "tag-2", slug: "tag-2", name: { en: "[en] Tag 2", cs: "[cs] Tag 2" } },
+	{ documentId: "tag-2", slug: "tag-2", name: { en: "[en] Screws", cs: "[cs] Šroubky" } },
 	{ documentId: "tag-3", slug: "tag-3", name: { en: "[en] Tag 3 (not translated)" } },
 ];
 

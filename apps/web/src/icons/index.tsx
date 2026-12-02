@@ -10,6 +10,24 @@ export function MenuIcon(props: IconProps) {
 	);
 }
 
+export function SearchIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<circle cx="10.5" cy="10.5" r="6.5" />
+			<path d="M15.25 15.25L20 20" />
+		</Svg>
+	);
+}
+
+/** A plain tick: the chosen option in a list. */
+export function TickIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<path d="M5 12.5l4.5 4.5L19 7.5" />
+		</Svg>
+	);
+}
+
 export function CloseIcon(props: IconProps) {
 	return (
 		<Svg {...props}>
@@ -210,6 +228,8 @@ export const icons = {
 	CheckIcon,
 	StarIcon,
 	MenuIcon,
+	SearchIcon,
+	TickIcon,
 	CloseIcon,
 	ChevronDownIcon,
 	ChevronLeftIcon,

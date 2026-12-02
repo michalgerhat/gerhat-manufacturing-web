@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import faviconUrl from "#/assets/brand/favicon.svg?url";
 import { StatusPage } from "#/components/layout/status-page";
 import { useLocale } from "#/lib/use-locale";
 import appCss from "../styles.css?url";
@@ -13,8 +14,9 @@ export const Route = createRootRoute({
 		],
 		links: [
 			{ rel: "stylesheet", href: appCss },
-			// No favicon yet (the owner supplies brand assets); an empty one avoids a /favicon.ico 404.
-			{ rel: "icon", href: "data:," },
+			// The owner's thick-line logo (drawn for small sizes) on a white rounded square, so it shows
+			// on dark browser tabs too. With an icon declared, browsers don't ask for /favicon.ico.
+			{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
 		],
 	}),
 	shellComponent: RootDocument,

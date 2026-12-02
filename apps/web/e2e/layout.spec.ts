@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
@@ -288,6 +288,13 @@ test("skip link moves focus to the main content", async ({ page }) => {
 
 test("the header highlights the top-level category for every page below it", async ({ page }) => {
 	test.skip(isMobile(page), "desktop navigation");
+	// The highlight: a 2px accent line along the bottom of the item (a border on `::after`,
+	// transparent while the item is neither current nor hovered).
+	const bottomLine = (link: Locator) =>
+		link.evaluate((el) => {
+			const line = getComputedStyle(el, "::after");
+			return `${line.borderBottomWidth} ${line.borderBottomColor}`;
+		});
 	const topLevel = () =>
 		page
 			.getByRole("navigation", { name: "Main navigation" })
@@ -300,8 +307,46 @@ test("the header highlights the top-level category for every page below it", asy
 		"/en/design/standard-design-1",
 	]) {
 		await page.goto(path);
-		await expect(topLevel()).toHaveCSS("text-decoration-line", "underline");
+		expect(await bottomLine(topLevel())).toBe("2px oklch(0.424 0.199 265.638)");
 	}
 	await page.goto("/en/category/category-b");
-	await expect(topLevel()).toHaveCSS("text-decoration-line", "none");
+	expect(await bottomLine(topLevel())).toBe("2px rgba(0, 0, 0, 0)");
+});
+
+test("header items show a light line on hover; footer links turn accent", async ({ page }) => {
+	test.skip(isMobile(page), "mouse hover on the desktop header");
+	await page.goto("/en/category/category-a");
+	const item = page
+		.getByRole("navigation", { name: "Main navigation" })
+		.getByRole("link", { name: "[en] Category D with a longer name" });
+	const line = () => item.evaluate((el) => getComputedStyle(el, "::after").borderBottomColor);
+	expect(await line()).toBe("rgba(0, 0, 0, 0)");
+	await item.hover();
+	// The accent at 35%: lighter than the current item's line.
+	await expect.poll(line).toMatch(/^oklch\(0\.424 0\.199 265\.638 \/ 0\.35\)$/);
+
+	// Icon-only buttons turn the icon accent instead of showing a line.
+	const search = page.getByRole("banner").getByRole("button", { name: "Search", exact: true });
+	await search.hover();
+	await expect(search).toHaveCSS("color", "oklch(0.379 0.146 265.522)");
+	expect(await search.evaluate((el) => getComputedStyle(el, "::after").content)).toBe("none");
+
+	const footerLink = page.getByRole("contentinfo").getByRole("link", { name: "[en] Category B" });
+	await footerLink.hover();
+	await expect(footerLink).toHaveCSS("color", "oklch(0.379 0.146 265.522)");
+});
+
+test("the page declares the brand's SVG icon, and it loads", async ({ page, request }) => {
+	await page.goto("/en");
+	const icon = page.locator('link[rel="icon"]');
+	await expect(icon).toHaveAttribute("type", "image/svg+xml");
+	const href = (await icon.getAttribute("href")) ?? "";
+	// Small files are inlined by the build; larger ones are served as assets.
+	if (href.startsWith("data:")) {
+		expect(href).toMatch(/^data:image\/svg\+xml/);
+	} else {
+		const response = await request.get(href);
+		expect(response.ok()).toBe(true);
+		expect(response.headers()["content-type"]).toContain("image/svg+xml");
+	}
 });

@@ -30,7 +30,7 @@ export function LanguageSwitch({ locale, hrefs, className }: LanguageSwitchProps
 							// biome-ignore lint/suspicious/noDocumentCookie: one preference cookie; the Cookie Store API is not Baseline yet.
 							document.cookie = localeCookie(target, location.protocol === "https:");
 						}}
-						className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+						className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink-muted transition-colors nav-underline hover:text-ink"
 					>
 						<LanguageIcon size={20} />
 						{m.language_name({}, { locale: target })}

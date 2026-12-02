@@ -1,3 +1,6 @@
+import { Logotype } from "#/components/brand/logotype";
+import type { SuggestionSource } from "#/components/search/search-box";
+import { SearchDialog } from "#/components/search/search-dialog";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { MenuItem } from "#/lib/menu";
@@ -18,11 +21,13 @@ export interface SiteHeaderProps {
 	languageHrefs: Record<Locale, string>;
 	/** Whether the About page exists in this locale (linked beside the language switch). */
 	hasAbout?: boolean;
+	/** Where the search field gets its suggestions; without one it is a plain search form. */
+	suggest?: SuggestionSource;
 }
 
 /**
- * Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`) with the
- * About link, language.
+ * Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`), search (an
+ * icon opening a search panel), the About link and language.
  */
 export function SiteHeader({
 	locale,
@@ -33,14 +38,15 @@ export function SiteHeader({
 	activeCategories,
 	languageHrefs,
 	hasAbout = false,
+	suggest,
 }: SiteHeaderProps) {
 	return (
 		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
-			<div className="page-container flex min-h-16 items-center gap-x-6 gap-y-1 py-2 lg:max-xl:gap-x-4">
+			<div className="page-container flex min-h-16 items-center gap-x-3 gap-y-1 py-2 sm:gap-x-6 lg:max-xl:gap-x-4">
 				<a
 					href={paths.home(locale)}
 					aria-label={m.nav_home({ siteName }, { locale })}
-					className="focus-ring -mx-1 inline-flex min-h-11 shrink-0 items-center rounded-md px-1 text-lg font-semibold tracking-tight"
+					className="focus-ring -mx-1 inline-flex min-h-11 min-w-0 items-center rounded-md px-1 text-lg font-semibold tracking-tight"
 				>
 					{logo ? (
 						<img
@@ -51,7 +57,7 @@ export function SiteHeader({
 							className="h-8 w-auto"
 						/>
 					) : (
-						siteName
+						<Logotype siteName={siteName} />
 					)}
 				</a>
 				<DesktopNav
@@ -62,6 +68,7 @@ export function SiteHeader({
 					className="hidden flex-1 lg:block"
 				/>
 				<div className="ms-auto flex shrink-0 items-center gap-1">
+					<SearchDialog locale={locale} suggest={suggest} />
 					{hasAbout && (
 						<a
 							href={paths.about(locale)}

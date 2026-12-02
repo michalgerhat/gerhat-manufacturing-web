@@ -50,12 +50,13 @@ export function MobileNav({
 		<Dialog.Root open={open} onOpenChange={setOpen}>
 			<Dialog.Trigger
 				className={cn(
-					"focus-ring inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-surface-muted",
+					"focus-ring nav-underline inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink",
 					className,
 				)}
 			>
 				<MenuIcon size={22} />
-				{m.nav_open_menu({}, { locale })}
+				{/* Icon only on the narrowest phones; the label is still read out. */}
+				<span className="max-[25rem]:sr-only">{m.nav_open_menu({}, { locale })}</span>
 			</Dialog.Trigger>
 			<Dialog.Portal>
 				<Dialog.Overlay className="fixed inset-0 z-50 bg-ink/40 motion-safe:data-[state=closed]:animate-[fade-out_150ms_ease-in] motion-safe:data-[state=open]:animate-[fade-in_200ms_ease-out]" />
@@ -69,7 +70,7 @@ export function MobileNav({
 						</Dialog.Title>
 						<Dialog.Close
 							aria-label={m.nav_close_menu({}, { locale })}
-							className="focus-ring inline-flex size-11 items-center justify-center rounded-md text-ink hover:bg-surface-muted"
+							className="focus-ring inline-flex size-11 items-center justify-center rounded-md text-ink transition-colors hover:text-accent-strong"
 						>
 							<CloseIcon size={22} />
 						</Dialog.Close>

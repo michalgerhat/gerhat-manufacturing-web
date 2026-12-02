@@ -1,4 +1,4 @@
-import type { Category, Design, Media } from "@gerhat/cms-types";
+import type { Category, Design, Media, Tag } from "@gerhat/cms-types";
 import {
 	ancestorsOf,
 	childrenOf,
@@ -42,12 +42,24 @@ export function loadCategoryNames(locale: Locale): Promise<Map<string, string>> 
 	});
 }
 
+/** Tag names in a locale by documentId. Missing = no published translation. */
+export function loadTagNames(locale: Locale): Promise<Map<string, string>> {
+	return cached(`tags:names:${locale}`, TTL_MS, async () => {
+		const tags = await cmsGetAll<Pick<Tag, "documentId" | "name">>("/tags", {
+			locale,
+			fields: ["name"],
+		});
+		return new Map(tags.map((tag) => [tag.documentId, tag.name]));
+	});
+}
+
 export interface IndexedDesign {
 	documentId: string;
 	slug: string;
 	sortIndex: number | null;
 	categoryIds: string[];
 	primaryCategoryId: string | null;
+	tagIds: string[];
 	cover: ImageData | null;
 }
 
@@ -60,6 +72,7 @@ export function loadDesignIndex(): Promise<IndexedDesign[]> {
 			Pick<Design, "documentId" | "slug" | "sortIndex"> & {
 				categories?: Pick<Category, "documentId">[];
 				primaryCategory?: Pick<Category, "documentId"> | null;
+				tags?: Pick<Tag, "documentId">[];
 				cover?: CoverFields | null;
 			}
 		>("/designs", {
@@ -68,6 +81,7 @@ export function loadDesignIndex(): Promise<IndexedDesign[]> {
 			populate: {
 				categories: { fields: ["slug"] },
 				primaryCategory: { fields: ["slug"] },
+				tags: { fields: ["slug"] },
 				cover: { fields: ["url", "width", "height", "alternativeText", "formats"] },
 			},
 		});
@@ -77,6 +91,7 @@ export function loadDesignIndex(): Promise<IndexedDesign[]> {
 			sortIndex: design.sortIndex,
 			categoryIds: (design.categories ?? []).map((category) => category.documentId),
 			primaryCategoryId: design.primaryCategory?.documentId ?? null,
+			tagIds: (design.tags ?? []).map((tag) => tag.documentId),
 			cover: design.cover ? imageData(design.cover, cmsMediaUrl) : null,
 		}));
 	});
