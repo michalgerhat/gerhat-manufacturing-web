@@ -1,6 +1,5 @@
 import type { Core } from "@strapi/strapi";
-
-const MAX_UPLOAD_BYTES = 250 * 1024 * 1024; // keep in sync with upload.sizeLimit in plugins.ts
+import { MAX_UPLOAD_BYTES } from "../src/utils/upload-limit";
 
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Middlewares => {
 	// Media on R2 is served from its own domain; the admin must be allowed to show it.

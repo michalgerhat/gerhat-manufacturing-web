@@ -1,5 +1,6 @@
 import type { Core } from "@strapi/strapi";
 import { requireEnv } from "../src/utils/require-env";
+import { MAX_UPLOAD_BYTES } from "../src/utils/upload-limit";
 
 // Uploads: images, video and PDF (e.g. print instructions). SVG is denied because it can carry scripts.
 const allowedTypes = ["image/*", "video/*", "application/pdf"];
@@ -35,7 +36,7 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
 	upload: {
 		config: {
 			...r2Provider(env),
-			sizeLimit: 250 * 1024 * 1024, // 250 MB for short product videos; keep in sync with middlewares.ts
+			sizeLimit: MAX_UPLOAD_BYTES,
 			security: { allowedTypes, deniedTypes },
 		},
 	},

@@ -26,9 +26,10 @@ www.{$SITE_DOMAIN} {
 cms.{$SITE_DOMAIN} {
 	import origin_tls
 	encode zstd gzip
-	# Strapi allows 250 MB uploads. Note: Cloudflare's free plan caps a request body at 100 MB.
+	# Strapi accepts files up to 95 MiB (apps/cms/src/utils/upload-limit.ts), just under the
+	# 100 MB request limit of Cloudflare's free plan; this leaves room for the form around the file.
 	request_body {
-		max_size 260MB
+		max_size 100MiB
 	}
 	reverse_proxy cms:1337
 }

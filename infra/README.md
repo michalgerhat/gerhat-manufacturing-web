@@ -56,10 +56,17 @@ session.
 6. **API token** (My Profile → API Tokens → Custom): permission _Zone → Cache Purge → Purge_,
    zone gerhat.cz → `CLOUDFLARE_API_TOKEN`. The zone ID (domain overview page) → `CLOUDFLARE_ZONE_ID`.
 
-Cloudflare's free plan accepts request bodies up to **100 MB**, so larger video uploads through
-`cms.gerhat.cz` fail although Strapi allows 250 MB.
+Cloudflare's free plan accepts request bodies up to **100 MB**, so the media library accepts
+files up to 95 MiB (≈ 99.6 MB; `apps/cms/src/utils/upload-limit.ts`). Compress longer videos
+before uploading, or upload them to YouTube/Vimeo and use the video block's URL.
 
 ### 3. R2 (media and backups)
+
+Uploaded media lives in R2, not on the VPS: Strapi passes each upload on to the bucket, and
+visitors load it from `media.gerhat.cz` through Cloudflare's CDN. The VPS keeps only the
+database, so a lost VPS loses no media, and the nightly backup stays small. (Without `R2_BUCKET`
+uploads fall back to a Docker volume, which the backup copies in full every night: fine for
+testing, not for a growing library.)
 
 1. R2 → create bucket `gerhat-media`; Settings → **Custom Domains** → `media.gerhat.cz`.
 2. Create bucket `gerhat-backups` (no public access). Settings → **Object lifecycle rules** →
@@ -75,8 +82,8 @@ On the VPS: copy [`.env.example`](.env.example) to `/opt/gerhat/.env`, fill in e
 **Keep a copy of this file in a password manager**: losing `APP_KEYS`/`ENCRYPTION_KEY` makes
 admin sessions and encrypted values unreadable, and the backups don't include it.
 
-On GitHub: Settings → Environments → **production** (optionally: _Required reviewers_ = you, to
-approve each deploy; _Deployment branches_ = `main`). Environment secrets:
+On GitHub: Settings → Environments → **production** (already created, with you as the required
+reviewer and only protected branches allowed to deploy). Add its environment secrets:
 
 | Secret            | Value                                              |
 | ----------------- | -------------------------------------------------- |
@@ -86,7 +93,8 @@ approve each deploy; _Deployment branches_ = `main`). Environment secrets:
 
 ### 5. First deploy
 
-1. Actions → **Deploy CMS** → _Run workflow_, then **Deploy web** → _Run workflow_.
+1. Actions → **Deploy CMS** → _Run workflow_, then **Deploy web** → _Run workflow_. Approve each
+   one (see below).
 2. Create your admin account from the VPS, before anyone else can open the registration page:
 
    ```sh
@@ -105,7 +113,11 @@ for each pull, so nothing else is needed; making them public (package settings) 
 
 ## Everyday
 
-- **Deploy**: merge to `main`. Re-deploy by hand: Actions → Deploy web/CMS → Run workflow.
+- **Deploy**: merge to `main`, then approve. Each deploy waits for you: GitHub emails you, and
+  the run in Actions shows _Review deployments_ → tick **production** → _Approve and deploy_.
+  A merge that changes both apps (or `infra/`) starts two deploys, web and CMS, each approved
+  on its own. Nothing is built or pushed until you approve; a waiting deploy expires after
+  30 days. Re-deploy by hand: Actions → Deploy web/CMS → Run workflow (also needs approval).
 - **Roll back** to an earlier image: on the VPS, `./deploy.sh web <commit-sha>`. The SHA must be
   one that service's deploy built (a CMS-only commit has no web image): see the tags in the
   GHCR package's versions. Each service keeps its current and previous image on the VPS.
