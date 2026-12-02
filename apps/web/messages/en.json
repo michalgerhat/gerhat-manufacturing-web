@@ -86,5 +86,37 @@
 	"privacy_contact_heading": "Questions",
 	"privacy_contact_text": "If you have a question about your privacy on this site, write to:",
 	"lane_previous": "Previous designs",
-	"lane_next": "Next designs"
+	"lane_next": "Next designs",
+	"search_label": "Search designs",
+	"search_placeholder": "Search designs",
+	"search_submit": "Search",
+	"search_open": "Search",
+	"search_close": "Close search",
+	"search_title": "Search",
+	"search_page_title": "Search: {query}",
+	"search_results_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} design matches “{query}”",
+				"countPlural=*": "{count} designs match “{query}”"
+			}
+		}
+	],
+	"search_no_results": "Nothing matches “{query}”. Try another word, or browse the categories.",
+	"search_empty": "Type a design's name, a material or a category.",
+	"search_suggestions": "Suggestions",
+	"search_show_all": "Show all results ({count})",
+	"search_status": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} design found",
+				"countPlural=*": "{count} designs found"
+			}
+		}
+	],
+	"search_status_none": "No designs found"
 }

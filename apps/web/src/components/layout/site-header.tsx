@@ -1,3 +1,5 @@
+import type { SuggestionSource } from "#/components/search/search-box";
+import { SearchDialog } from "#/components/search/search-dialog";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { MenuItem } from "#/lib/menu";
@@ -18,11 +20,13 @@ export interface SiteHeaderProps {
 	languageHrefs: Record<Locale, string>;
 	/** Whether the About page exists in this locale (linked beside the language switch). */
 	hasAbout?: boolean;
+	/** Where the search field gets its suggestions; without one it is a plain search form. */
+	suggest?: SuggestionSource;
 }
 
 /**
- * Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`) with the
- * About link, language.
+ * Site header: brand, category navigation (dropdowns on desktop, drawer below `lg`), search (an
+ * icon opening a search panel), the About link and language.
  */
 export function SiteHeader({
 	locale,
@@ -33,6 +37,7 @@ export function SiteHeader({
 	activeCategories,
 	languageHrefs,
 	hasAbout = false,
+	suggest,
 }: SiteHeaderProps) {
 	return (
 		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
@@ -62,6 +67,7 @@ export function SiteHeader({
 					className="hidden flex-1 lg:block"
 				/>
 				<div className="ms-auto flex shrink-0 items-center gap-1">
+					<SearchDialog locale={locale} suggest={suggest} />
 					{hasAbout && (
 						<a
 							href={paths.about(locale)}

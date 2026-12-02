@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "#/components/layout/site-footer";
 import { SiteHeader } from "#/components/layout/site-header";
 import { StatusPage } from "#/components/layout/status-page";
+import { suggestDesigns } from "#/components/search/suggest";
 import { isLocale, type Locale, looksLikeLocale, withLocalePrefix } from "#/lib/i18n";
 import { useActiveCategories } from "#/lib/use-active-categories";
 import { useLanguageHrefs } from "#/lib/use-language-hrefs";
@@ -89,6 +90,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				activeCategories={activeCategories}
 				languageHrefs={languageHrefs}
 				hasAbout={data.hasAbout}
+				suggest={suggestDesigns}
 			/>
 			{/* A size container: design lanes measure the page's width in `cqw` to reach its edges. */}
 			<main id="main" tabIndex={-1} className="@container flex-1 focus:outline-none">

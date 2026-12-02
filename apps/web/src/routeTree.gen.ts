@@ -14,6 +14,7 @@ import { Route as LocaleRouteRouteImport } from './routes/$locale/route'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
 import { Route as LocaleAboutRouteImport } from './routes/$locale/about'
 import { Route as LocalePrivacyRouteImport } from './routes/$locale/privacy'
+import { Route as LocaleSearchRouteImport } from './routes/$locale/search'
 import { Route as LocaleCategorySlugRouteImport } from './routes/$locale/category.$slug'
 import { Route as LocaleDesignSlugRouteImport } from './routes/$locale/design.$slug'
 
@@ -42,6 +43,11 @@ const LocalePrivacyRoute = LocalePrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => LocaleRouteRoute,
 } as any)
+const LocaleSearchRoute = LocaleSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => LocaleRouteRoute,
+} as any)
 const LocaleCategorySlugRoute = LocaleCategorySlugRouteImport.update({
   id: '/category/$slug',
   path: '/category/$slug',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/$locale': typeof LocaleRouteRouteWithChildren
   '/$locale/about': typeof LocaleAboutRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/search': typeof LocaleSearchRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
   '/$locale/design/$slug': typeof LocaleDesignSlugRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$locale/about': typeof LocaleAboutRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/search': typeof LocaleSearchRoute
   '/$locale': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
   '/$locale/design/$slug': typeof LocaleDesignSlugRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/$locale': typeof LocaleRouteRouteWithChildren
   '/$locale/about': typeof LocaleAboutRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
+  '/$locale/search': typeof LocaleSearchRoute
   '/$locale/': typeof LocaleIndexRoute
   '/$locale/category/$slug': typeof LocaleCategorySlugRoute
   '/$locale/design/$slug': typeof LocaleDesignSlugRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/$locale/about'
     | '/$locale/privacy'
+    | '/$locale/search'
     | '/$locale/'
     | '/$locale/category/$slug'
     | '/$locale/design/$slug'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$locale/about'
     | '/$locale/privacy'
+    | '/$locale/search'
     | '/$locale'
     | '/$locale/category/$slug'
     | '/$locale/design/$slug'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '/$locale'
     | '/$locale/about'
     | '/$locale/privacy'
+    | '/$locale/search'
     | '/$locale/'
     | '/$locale/category/$slug'
     | '/$locale/design/$slug'
@@ -151,6 +163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocalePrivacyRouteImport
       parentRoute: typeof LocaleRouteRoute
     }
+    '/$locale/search': {
+      id: '/$locale/search'
+      path: '/search'
+      fullPath: '/$locale/search'
+      preLoaderRoute: typeof LocaleSearchRouteImport
+      parentRoute: typeof LocaleRouteRoute
+    }
     '/$locale/category/$slug': {
       id: '/$locale/category/$slug'
       path: '/category/$slug'
@@ -171,6 +190,7 @@ declare module '@tanstack/react-router' {
 interface LocaleRouteRouteChildren {
   LocaleAboutRoute: typeof LocaleAboutRoute
   LocalePrivacyRoute: typeof LocalePrivacyRoute
+  LocaleSearchRoute: typeof LocaleSearchRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleCategorySlugRoute: typeof LocaleCategorySlugRoute
   LocaleDesignSlugRoute: typeof LocaleDesignSlugRoute
@@ -179,6 +199,7 @@ interface LocaleRouteRouteChildren {
 const LocaleRouteRouteChildren: LocaleRouteRouteChildren = {
   LocaleAboutRoute: LocaleAboutRoute,
   LocalePrivacyRoute: LocalePrivacyRoute,
+  LocaleSearchRoute: LocaleSearchRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleCategorySlugRoute: LocaleCategorySlugRoute,
   LocaleDesignSlugRoute: LocaleDesignSlugRoute,

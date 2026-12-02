@@ -36,6 +36,13 @@ export const paths = {
 	category: (locale: Locale, slug: string, search?: ListingSearch) =>
 		`/${locale}/category/${encodeURIComponent(slug)}${listingQuery(search)}`,
 	design: (locale: Locale, slug: string) => `/${locale}/design/${encodeURIComponent(slug)}`,
+	search: (locale: Locale, search: { q?: string; page?: number } = {}) => {
+		const params = new URLSearchParams();
+		if (search.q) params.set("q", search.q);
+		if (search.page && search.page > 1) params.set("page", String(search.page));
+		const query = params.toString();
+		return `/${locale}/search${query ? `?${query}` : ""}`;
+	},
 };
 
 /** Whether `url` is an absolute http(s) URL, so a CMS value never becomes a `javascript:` link. */
