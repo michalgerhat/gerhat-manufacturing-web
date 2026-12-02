@@ -173,9 +173,10 @@ export function registerLocaleSync(strapi: Core.Strapi) {
 		}
 
 		const params = context.params as Params;
-		// Bulk actions over several locales (`'*'`, arrays) are left alone.
-		if (params.locale !== undefined && typeof params.locale !== "string") return next();
-		const locale = (params.locale as string | undefined) ?? DEFAULT_LOCALE;
+		// Bulk actions over several locales (`'*'`, arrays) are left alone: only a site locale (or
+		// none, meaning the default) is synced.
+		const locale = params.locale ?? DEFAULT_LOCALE;
+		if (typeof locale !== "string" || !SITE_LOCALES.includes(locale)) return next();
 		const h = helpers(strapi, uid as UID.ContentType);
 		const isDefault = locale === DEFAULT_LOCALE;
 
