@@ -11,7 +11,10 @@ export const ANALYTICS_PATH = "/_s";
 export interface AnalyticsConfig {
 	/** The site's ID in Umami (Settings → Websites). */
 	websiteId: string;
-	/** Only this hostname sends data, so local and test copies of the site don't count. */
+	/**
+	 * Only this hostname sends data, so local and test copies of the site don't count: `SITE_URL`'s
+	 * hostname. `null` (no valid `SITE_URL`) sets no limit, and any hostname sends.
+	 */
 	domain: string | null;
 }
 
