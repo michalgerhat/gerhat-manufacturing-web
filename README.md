@@ -36,10 +36,10 @@ pnpm db:up      # if Postgres isn't running yet
 pnpm dev        # website + Strapi, with hot reload
 ```
 
-| What | URL |
-|---|---|
-| Website | http://localhost:3000 (redirects to `/en` or `/cs`) |
-| Strapi admin | http://localhost:1338/admin |
+| What         | URL                                                 |
+| ------------ | --------------------------------------------------- |
+| Website      | http://localhost:3000 (redirects to `/en` or `/cs`) |
+| Strapi admin | http://localhost:1338/admin                         |
 
 The dev server is for editing, not for measuring: it serves hundreds of unbundled, unminified modules, so Lighthouse scores it around 70. Measure the production build instead (next section).
 
@@ -98,12 +98,12 @@ pnpm test:e2e        # Playwright against the production build, desktop + mobile
 
 ## Useful URLs on a running site
 
-| Path | What |
-|---|---|
-| `/en`, `/cs` | Home in each language |
-| `/en/search?q=…` | Search results |
-| `/sitemap.xml` | Every indexable page with its language versions (from increment 09) |
-| `/robots.txt` | Crawler rules and the sitemap's address (from increment 09) |
+| Path             | What                                                                |
+| ---------------- | ------------------------------------------------------------------- |
+| `/en`, `/cs`     | Home in each language                                               |
+| `/en/search?q=…` | Search results                                                      |
+| `/sitemap.xml`   | Every indexable page with its language versions (from increment 09) |
+| `/robots.txt`    | Crawler rules and the sitemap's address (from increment 09)         |
 
 ## Troubleshooting
 
