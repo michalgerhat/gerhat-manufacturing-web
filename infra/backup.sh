@@ -14,6 +14,9 @@ dir="backups/$stamp"
 mkdir -p "$dir"
 chmod 700 backups
 
+# deploy.sh writes it; it may not exist yet before the first deploy.
+touch versions.env
+
 compose() {
 	docker compose -f docker-compose.prod.yml --env-file .env --env-file versions.env "$@"
 }
