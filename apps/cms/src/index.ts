@@ -1,12 +1,7 @@
 import type { Core } from "@strapi/strapi";
-import { registerLocaleSync } from "./locale-sync";
+import { backfillLocales, registerLocaleSync } from "./locale-sync";
+import { DEFAULT_LOCALE, LOCALES } from "./locales";
 import { registerRevalidate } from "./revalidate";
-
-/** Locales the site is published in. The first one is the default. */
-const LOCALES = [
-	{ code: "en", name: "English (en)" },
-	{ code: "cs", name: "Czech (cs)" },
-] as const;
 
 type LocaleService = {
 	findByCode(code: string): Promise<unknown>;
@@ -21,7 +16,10 @@ export default {
 		registerRevalidate(strapi);
 	},
 
-	/** Makes sure both site locales exist and English is the default. Safe to run on every start. */
+	/**
+	 * Makes sure both site locales exist, English is the default, and every document exists in
+	 * every locale (see `backfillLocales`). Safe to run on every start.
+	 */
 	async bootstrap({ strapi }: { strapi: Core.Strapi }) {
 		const locales = strapi.plugin("i18n").service("locales") as LocaleService;
 
@@ -32,9 +30,10 @@ export default {
 			}
 		}
 
-		const defaultCode = LOCALES[0].code;
-		if ((await locales.getDefaultLocale()) !== defaultCode) {
-			await locales.setDefaultLocale({ code: defaultCode });
+		if ((await locales.getDefaultLocale()) !== DEFAULT_LOCALE) {
+			await locales.setDefaultLocale({ code: DEFAULT_LOCALE });
 		}
+
+		await backfillLocales(strapi);
 	},
 };

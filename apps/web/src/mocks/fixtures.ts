@@ -360,6 +360,7 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 			heading: t(locale, "Hero heading"),
 			text: t(locale, "Hero text."),
 			media: placeholderMedia("hero", 1920, 1080),
+			mediaPosition: "right",
 			ctaLabel: t(locale, "Hero action"),
 			ctaUrl: "https://example.com/store/item",
 		},
@@ -459,6 +460,18 @@ export function designs(locale: Locale): Design[] {
 							placeholderMedia(`${fixture.slug}-tall`, 900, 1200),
 						]
 					: [],
+				// One standard design has a video above its description.
+				video:
+					fixture.slug === "standard-design-1"
+						? {
+								id: 1,
+								heading: null,
+								file: null,
+								embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+								poster: placeholderMedia("design-video-poster", 1920, 1080),
+								caption: t(locale, "Design video caption"),
+							}
+						: null,
 				description: fixture.details ? placeholderMarkdown(locale) : null,
 				categories: all.filter((category) => fixture.categories.includes(category.documentId)),
 				primaryCategory: all.find((category) => category.documentId === primaryId) ?? null,
@@ -534,6 +547,7 @@ export function home(locale: Locale): Home {
 			heading: t(locale, "Home hero heading"),
 			text: t(locale, "Home hero text."),
 			media: placeholderMedia("home-hero", 1920, 1080),
+			mediaPosition: "right",
 			ctaLabel: t(locale, "Hero action"),
 			ctaUrl: `/${locale}/category/category-a`,
 		},

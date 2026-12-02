@@ -86,6 +86,27 @@ describe("toBlocks", () => {
 		expect(hero).toMatchObject({ type: "hero", heading: "Hero", cta: null });
 	});
 
+	it("keeps the hero's media position, right when unknown", () => {
+		const hero = (mediaPosition: string) =>
+			toBlocks(
+				[
+					{
+						__component: "blocks.hero",
+						id: 1,
+						heading: "Hero",
+						text: null,
+						mediaPosition: mediaPosition as "right",
+						ctaLabel: null,
+						ctaUrl: null,
+					},
+				],
+				{ resolve },
+			)[0];
+		expect(hero("above")).toMatchObject({ mediaPosition: "above" });
+		expect(hero("left")).toMatchObject({ mediaPosition: "left" });
+		expect(hero("sideways")).toMatchObject({ mediaPosition: "right" });
+	});
+
 	it("gives a Store CTA without links the design's store links", () => {
 		const cta = (links: { id: number; platform: "etsy"; url: string; label: null }[]) =>
 			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links }], {

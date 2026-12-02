@@ -2,6 +2,7 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import { PlayFilledIcon } from "#/icons";
 import type { Block, VideoSource } from "#/lib/blocks";
+import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import { m } from "#/paraglide/messages";
 import { BlockSection } from "./block-section";
@@ -10,6 +11,8 @@ export interface VideoBlockProps {
 	locale: Locale;
 	block: Extract<Block, { type: "video" }>;
 	priority?: boolean;
+	/** Classes for the video's figure, e.g. to align it with the text it sits above. */
+	className?: string;
 }
 
 const providerNames = { youtube: "YouTube", vimeo: "Vimeo" } as const;
@@ -20,7 +23,7 @@ const providerNames = { youtube: "YouTube", vimeo: "Vimeo" } as const;
  * the visitor presses it. The façade is a link to the video's page, so it works without
  * JavaScript too.
  */
-export function VideoBlock({ locale, block, priority = false }: VideoBlockProps) {
+export function VideoBlock({ locale, block, priority = false, className }: VideoBlockProps) {
 	const { video } = block;
 	const name = block.heading ?? block.caption;
 	const note =
@@ -29,7 +32,7 @@ export function VideoBlock({ locale, block, priority = false }: VideoBlockProps)
 			: null;
 	return (
 		<BlockSection heading={block.heading}>
-			<figure className="mx-auto max-w-4xl">
+			<figure className={cn("mx-auto max-w-4xl", className)}>
 				{video.type === "file" ? (
 					// biome-ignore lint/a11y/useMediaCaption: owner uploads have no caption files yet
 					<video

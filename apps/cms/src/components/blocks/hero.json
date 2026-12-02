@@ -20,6 +20,16 @@
         "videos"
       ]
     },
+    "mediaPosition": {
+      "type": "enumeration",
+      "enum": [
+        "right",
+        "left",
+        "above",
+        "below"
+      ],
+      "default": "right"
+    },
     "ctaLabel": {
       "type": "string"
     },

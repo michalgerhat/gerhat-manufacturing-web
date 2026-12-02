@@ -34,6 +34,9 @@ export type VideoSource =
 			poster: ImageData | null;
 	  };
 
+export const HERO_MEDIA_POSITIONS = ["right", "left", "above", "below"] as const;
+export type HeroMediaPosition = (typeof HERO_MEDIA_POSITIONS)[number];
+
 export interface StepItem {
 	title: string;
 	/** Markdown. */
@@ -48,6 +51,8 @@ export type Block = { key: string } & (
 			heading: string;
 			text: string | null;
 			media: GalleryItem | null;
+			/** Where the media sits relative to the text on wide screens. */
+			mediaPosition: HeroMediaPosition;
 			cta: { label: string; url: string } | null;
 	  }
 	| { type: "rich-text"; body: string }
@@ -187,6 +192,9 @@ export function toBlocks(
 						heading,
 						text: text(block.text),
 						media: media(block.media),
+						// Heroes saved before the field existed have none.
+						mediaPosition:
+							HERO_MEDIA_POSITIONS.find((position) => position === block.mediaPosition) ?? "right",
 						cta: label && url && isSafeHref(url) ? { label, url } : null,
 					},
 				];

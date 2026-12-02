@@ -147,6 +147,24 @@ describe("loadDesignPage", () => {
 		expect((await loadDesignPage({ locale: "en", slug: "standard-design-1" }))?.blocks).toEqual([]);
 	});
 
+	it("maps a standard design's video from the page's locale", async () => {
+		const data = await loadDesignPage({ locale: "cs", slug: "standard-design-1" });
+		expect(data?.video).toMatchObject({
+			type: "video",
+			caption: "[cs] Design video caption",
+			video: {
+				type: "embed",
+				provider: "youtube",
+				url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+			},
+		});
+		expect((await loadDesignPage({ locale: "en", slug: "standard-design-2" }))?.video).toBeNull();
+	});
+
+	it("gives halo designs no separate video", async () => {
+		expect((await loadDesignPage({ locale: "en", slug: "halo-design" }))?.video).toBeNull();
+	});
+
 	it("maps a halo design's blocks from the page's locale", async () => {
 		const data = await loadDesignPage({ locale: "cs", slug: "halo-design" });
 		expect(data?.kind).toBe("halo");

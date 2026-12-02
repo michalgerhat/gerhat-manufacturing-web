@@ -209,6 +209,18 @@ test.describe("without JavaScript", () => {
 		await expect(page.getByRole("group", { name: "4 of 4" }).first()).toBeInViewport();
 	});
 
+	test("a standard design's video sits above the description", async ({ page }) => {
+		await page.goto("/en/design/standard-design-1");
+		const play = page.getByRole("link", { name: "Play video: [en] Design video caption" });
+		await expect(play).toHaveAttribute("href", "https://www.youtube.com/watch?v=aqz-KE-bpKQ");
+		const description = page.getByRole("heading", { level: 2, name: "Description" });
+		const [videoBox, descriptionBox] = await Promise.all([
+			play.boundingBox(),
+			description.boundingBox(),
+		]);
+		expect(videoBox && descriptionBox && videoBox.y < descriptionBox.y).toBe(true);
+	});
+
 	test("the video façade links to the video", async ({ page }) => {
 		await page.goto("/en/design/halo-design");
 		await expect(page.getByRole("link", { name: "Play video: [en] Video" })).toHaveAttribute(
