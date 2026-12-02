@@ -108,7 +108,12 @@ reviewer and only protected branches allowed to deploy). Add its environment sec
    duration _Unlimited_. Put it in `.env` as `STRAPI_API_TOKEN` and restart the website:
    `docker compose … up -d web` (same flags as above).
 4. Umami at `https://stats.gerhat.cz`: log in as `admin` / `umami` and **change the password at
-   once**. Adding the site to Umami is increment 11.
+   once**. Then Settings → Websites → _Add website_: name `gerhat.cz`, domain `gerhat.cz`. Copy
+   its **Website ID** into `.env` as `UMAMI_WEBSITE_ID` and restart the website (as in step 3).
+   Pages load the tracker from `gerhat.cz/_s/script.js` and send to `gerhat.cz/_s/api/send`;
+   Caddy passes both to Umami. Only `gerhat.cz` counts, so local and test copies send nothing.
+   Your own visits count too: open the site once with `localStorage.setItem("umami.disabled", 1)`
+   in the browser console to leave that browser out.
 
 GHCR images: the packages are created private. The deploy logs the VPS in with the job's token
 for each pull, so nothing else is needed; making them public (package settings) is optional.

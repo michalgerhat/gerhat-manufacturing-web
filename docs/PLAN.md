@@ -14,7 +14,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 08 Search: PR #10
 - [x] 09 SEO layer: PR #11
 - [x] 10 Production infra + deploy: PR #13
-- [ ] 11 Analytics
+- [x] 11 Analytics: PR #16
 - [ ] 12 QA + launch
 
 ### Deviations from the plan
@@ -93,6 +93,11 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **10:** secrets are generated with `openssl rand -hex 32`, not base64 (PR #14): base64 can contain `/`, `+` or `=`, which break the Umami database URL.
 - **10:** DNSSEC: enabled in Cloudflare on 2 Dec 2026, which signs the zone and publishes CDS/CDNSKEY. Nothing was set at Forpsi: the .cz registry's automatic KEYSET management should add the DS record after it has seen those records unchanged for about a week. Until then resolvers treat the domain as unsigned, as before. If no DS record shows up within about two weeks, the fallback is a KEYSET at Forpsi with Cloudflare's DNSKEY (flags 257, algorithm 13). Never turn it off in Cloudflare while a DS record exists at .cz.
 - **10:** still to check in production: the first media upload landing in R2 and showing from `media.gerhat.cz`, the backup's copy in the R2 bucket, and Google's Rich Results Test. All three need real content; they move to 12.
+- **11:** Umami's tracker and endpoint are served first-party at `/_s/script.js` and `/_s/api/send` by **Caddy**, not a web server route: Caddy passes them straight to Umami with the visitor's headers (Cloudflare's `cf-connecting-ip` for the country), and nothing else of Umami is reachable on the main domain. The bare `respond /api/revalidate* 404` from 10 moved into its own `handle` block, because next to `handle` blocks Caddy would run it last.
+- **11:** the site's Umami ID is `UMAMI_WEBSITE_ID` on the VPS (runbook step 5.4); without it pages load no tracker (local, tests). Only `SITE_URL`'s hostname sends (`data-domains`). The root document renders the two tags itself: a route's `head().scripts` are dropped after hydration and could be injected again on a later navigation, starting a second tracker.
+- **11:** no search text reaches Umami: a `beforeSend` hook removes `q` from page and referrer URLs and drops the title of a results page (it quotes the query) and of the page right after it (Umami can read the title before the next page has replaced it). Other parameters stay, so UTM sources and `?sort=`/`?page=` are kept. The `search` event is `{ query_length, results, locale }`, sent from the results page: once per query in a row, so Back to the results, a reload, a language switch or a later page isn't another search. Picking a suggestion goes straight to the design and isn't a search event. `store_click` is `{ design, platform, locale }` (`design` left out if a Store CTA block ever sits outside a design page), sent by the site's own click handler with a `keepalive` request: Umami's `data-umami-event` links hold the navigation until Umami answers.
+- **11:** the privacy note has a "Visit statistics" section, and its intro now says the site "doesn't follow you around the web" instead of "doesn't track you".
+- **11:** checked against a real Umami 3.5.0 behind the production Caddyfile's rules: page views (client-side navigation too) with referrer, UTM source and country, both events with their data, and no query text stored anywhere. Umami ignores headless browsers as bots, so automated visits never count. e2e uses a stand-in tracker on a second test server with analytics on.
 
 ---
 

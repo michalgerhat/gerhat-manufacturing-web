@@ -1,7 +1,9 @@
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import faviconUrl from "#/assets/brand/favicon.svg?url";
 import { StatusPage } from "#/components/layout/status-page";
+import { type AnalyticsConfig, trackerAttributes, UMAMI_CONFIG_SCRIPT } from "#/lib/analytics";
+import { layoutData } from "#/lib/head";
 import { useLocale } from "#/lib/use-locale";
 import appCss from "../styles.css?url";
 
@@ -35,10 +37,19 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
 	const locale = useLocale();
+	const analytics = useAnalyticsConfig();
 	return (
 		<html lang={locale}>
 			<head>
 				<HeadContent />
+				{analytics && (
+					<>
+						{/* Inline, so it is set before the tracker runs. */}
+						{/* biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant */}
+						<script dangerouslySetInnerHTML={{ __html: UMAMI_CONFIG_SCRIPT }} />
+						<script {...trackerAttributes(analytics)} />
+					</>
+				)}
 			</head>
 			<body className="flex min-h-dvh flex-col">
 				{children}
@@ -47,3 +58,17 @@ function RootDocument({ children }: { children: ReactNode }) {
 		</html>
 	);
 }
+
+/**
+ * Umami's settings from the locale layout's data (`server/analytics.server.ts`). Pages outside a
+ * locale (the root 404) have none and load no tracker. Selected as strings, so a new layout
+ * object after a client-side navigation doesn't re-render the tags.
+ */
+function useAnalyticsConfig(): AnalyticsConfig | null {
+	const websiteId = useRouterState({ select: (state) => layoutAnalytics(state)?.websiteId });
+	const domain = useRouterState({ select: (state) => layoutAnalytics(state)?.domain ?? null });
+	return websiteId ? { websiteId, domain } : null;
+}
+
+const layoutAnalytics = (state: { matches: { routeId: unknown; loaderData?: unknown }[] }) =>
+	(layoutData(state.matches) ?? null)?.analytics;

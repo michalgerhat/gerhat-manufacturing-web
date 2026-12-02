@@ -30,9 +30,9 @@ const headingClass = "mt-10 text-xl font-semibold tracking-tight";
 const textClass = "mt-3 text-pretty text-ink-muted";
 
 /**
- * Linked from the footer. It describes what the code does (the one cookie, the video façade), so
- * its text lives with the code in the UI messages rather than in the CMS. The contact section is
- * left out without a contact email.
+ * Linked from the footer. It describes what the code does (the one cookie, the visit statistics,
+ * the video façade), so its text lives with the code in the UI messages rather than in the CMS.
+ * The contact section is left out without a contact email.
  */
 function Privacy() {
 	const locale = Route.useParams().locale as Locale;
@@ -47,6 +47,10 @@ function Privacy() {
 
 				<h2 className={headingClass}>{m.privacy_cookies_heading({}, { locale })}</h2>
 				<p className={textClass}>{m.privacy_cookies_text({}, { locale })}</p>
+
+				<h2 className={headingClass}>{m.privacy_analytics_heading({}, { locale })}</h2>
+				<p className={textClass}>{m.privacy_analytics_text({}, { locale })}</p>
+				<p className={textClass}>{m.privacy_analytics_events({}, { locale })}</p>
 
 				<h2 className={headingClass}>{m.privacy_videos_heading({}, { locale })}</h2>
 				<p className={textClass}>{m.privacy_videos_text({}, { locale })}</p>

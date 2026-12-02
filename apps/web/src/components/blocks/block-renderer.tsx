@@ -19,6 +19,8 @@ export interface BlockRendererProps {
 	title: string;
 	/** The blocks open the page: the first one's media loads with high priority. */
 	aboveFold?: boolean;
+	/** The design whose page this is (its slug), for the store buttons' analytics event. */
+	design?: string;
 }
 
 /** One block of any type. Every type in `Block` has a case, checked by the compiler. */
@@ -27,11 +29,13 @@ export function BlockView({
 	block,
 	title,
 	priority = false,
+	design,
 }: {
 	locale: Locale;
 	block: Block;
 	title: string;
 	priority?: boolean;
+	design?: string;
 }) {
 	switch (block.type) {
 		case "hero":
@@ -49,7 +53,7 @@ export function BlockView({
 		case "specs":
 			return <SpecsBlock block={block} />;
 		case "store-cta":
-			return <StoreCtaBlock locale={locale} block={block} />;
+			return <StoreCtaBlock locale={locale} block={block} design={design} />;
 		case "large-heading":
 			return <LargeHeadingBlock block={block} />;
 		case "steps":
@@ -65,7 +69,13 @@ export function BlockView({
  * CMS blocks in order, with generous space between them. Blocks the CMS sent that can't render
  * were already left out when the data was loaded (`toBlocks`).
  */
-export function BlockRenderer({ locale, blocks, title, aboveFold = false }: BlockRendererProps) {
+export function BlockRenderer({
+	locale,
+	blocks,
+	title,
+	aboveFold = false,
+	design,
+}: BlockRendererProps) {
 	return (
 		<div className="flex flex-col gap-16 sm:gap-20">
 			{blocks.map((block, index) => (
@@ -75,6 +85,7 @@ export function BlockRenderer({ locale, blocks, title, aboveFold = false }: Bloc
 					block={block}
 					title={title}
 					priority={aboveFold && index === 0}
+					design={design}
 				/>
 			))}
 		</div>

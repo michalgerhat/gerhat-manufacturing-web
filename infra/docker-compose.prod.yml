@@ -39,6 +39,7 @@ services:
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:?}
       CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
     networks: [edge]
     logging: *logging
 
@@ -98,7 +99,8 @@ services:
     networks: [db]
     logging: *logging
 
-  # Cookieless analytics at stats.<domain>; the site starts sending page views in increment 11.
+  # Cookieless analytics: dashboard at stats.<domain>; the site's pages send to it through
+  # <domain>/_s/ (Caddyfile).
   umami:
     image: ghcr.io/umami-software/umami:3.5.0
     restart: unless-stopped

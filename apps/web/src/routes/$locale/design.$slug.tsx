@@ -104,7 +104,7 @@ function DesignPage() {
 								<h2 id="design-get" className="mb-3 text-sm font-semibold text-ink-muted">
 									{m.design_get({}, { locale })}
 								</h2>
-								<StoreLinks locale={locale} links={design.storeLinks} />
+								<StoreLinks locale={locale} links={design.storeLinks} design={design.slug} />
 							</section>
 						)}
 						{design.specs.length > 0 && (
@@ -128,7 +128,12 @@ function DesignPage() {
 
 				{design.blocks.length > 0 ? (
 					<div className="mt-14 sm:mt-16">
-						<BlockRenderer locale={locale} blocks={design.blocks} title={design.title} />
+						<BlockRenderer
+							locale={locale}
+							blocks={design.blocks}
+							title={design.title}
+							design={design.slug}
+						/>
 					</div>
 				) : (
 					design.description && (
