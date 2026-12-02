@@ -9,7 +9,7 @@ const meta = preview.meta({
 	title: "Layout/SiteFooter",
 	component: SiteFooter,
 	parameters: { layout: "fullscreen" },
-	args: { ...en, year: 2026 },
+	args: { ...en, hasAbout: true, year: 2026 },
 });
 
 export const English = meta.story({});
@@ -17,7 +17,7 @@ export const English = meta.story({});
 export const Czech = meta.story({ args: cs });
 
 export const Minimal = meta.story({
-	args: { tagline: null, contactEmail: null, socials: [], menu: [] },
+	args: { tagline: null, contactEmail: null, socials: [], menu: [], hasAbout: false },
 });
 
 export const Mobile = meta.story({

@@ -4,6 +4,7 @@ import {
 	createFileRoute,
 	notFound,
 	Outlet,
+	redirect,
 	rootRouteId,
 	useRouterState,
 } from "@tanstack/react-router";
@@ -11,17 +12,28 @@ import type { ReactNode } from "react";
 import { SiteFooter } from "#/components/layout/site-footer";
 import { SiteHeader } from "#/components/layout/site-header";
 import { StatusPage } from "#/components/layout/status-page";
-import { isLocale, type Locale } from "#/lib/i18n";
+import { isLocale, type Locale, looksLikeLocale, withLocalePrefix } from "#/lib/i18n";
 import { useActiveCategories } from "#/lib/use-active-categories";
 import { useLanguageHrefs } from "#/lib/use-language-hrefs";
+import { markVisitorRedirect, visitorLocale } from "#/lib/visitor-locale";
 import { m } from "#/paraglide/messages";
-import { getLayoutData } from "#/server/layout";
+import { getLayoutData, type LayoutData } from "#/server/layout";
 
 /** Every page lives under a locale prefix: `/en/…`, `/cs/…`. */
 export const Route = createFileRoute("/$locale")({
-	beforeLoad: ({ params }) => {
-		// The root renders this 404: there is no locale layout without a valid locale.
-		if (!isLocale(params.locale)) throw notFound({ routeId: rootRouteId });
+	beforeLoad: ({ params, location }) => {
+		if (!isLocale(params.locale)) {
+			// An unsupported language (`/de/…`) is a 404, rendered by the root: there is no locale
+			// layout without a valid locale.
+			if (looksLikeLocale(params.locale)) throw notFound({ routeId: rootRouteId });
+			// Anything else is a page without its prefix (`/about`): send the visitor to it in their
+			// language, picked like `/` does.
+			markVisitorRedirect();
+			throw redirect({
+				href: withLocalePrefix(location.pathname + location.searchStr, visitorLocale()),
+				statusCode: 302,
+			});
+		}
 		return { locale: params.locale };
 	},
 	loader: ({ context }) => getLayoutData({ data: context.locale }),
@@ -44,7 +56,12 @@ export const Route = createFileRoute("/$locale")({
 	),
 	// Unknown paths inside a locale: the layout above stays and this fills its outlet.
 	notFoundComponent: () => (
-		<StatusPage locale={Route.useParams().locale as Locale} kind="not-found" />
+		<StatusPage
+			locale={Route.useParams().locale as Locale}
+			kind="not-found"
+			// Undefined while the layout's own data failed to load.
+			categories={(Route.useLoaderData() as LayoutData | undefined)?.menu ?? []}
+		/>
 	),
 });
 
@@ -71,8 +88,10 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				currentPath={currentPath}
 				activeCategories={activeCategories}
 				languageHrefs={languageHrefs}
+				hasAbout={data.hasAbout}
 			/>
-			<main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
+			{/* A size container: project lanes measure the page's width in `cqw` to reach its edges. */}
+			<main id="main" tabIndex={-1} className="@container flex-1 focus:outline-none">
 				{children}
 			</main>
 			<SiteFooter
@@ -82,6 +101,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				contactEmail={data.contactEmail}
 				socials={data.socials}
 				menu={data.menu}
+				hasAbout={data.hasAbout}
 				year={new Date().getFullYear()}
 			/>
 		</>

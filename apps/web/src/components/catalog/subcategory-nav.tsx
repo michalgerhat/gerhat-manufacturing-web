@@ -6,13 +6,15 @@ import type { CategoryLink } from "#/server/catalog";
 export interface SubcategoryNavProps {
 	locale: Locale;
 	subcategories: CategoryLink[];
+	/** The navigation's accessible name; "Subcategories" by default. */
+	label?: string;
 }
 
 /** Links to a category's direct sub-categories, as chips. Renders nothing without any. */
-export function SubcategoryNav({ locale, subcategories }: SubcategoryNavProps) {
+export function SubcategoryNav({ locale, subcategories, label }: SubcategoryNavProps) {
 	if (subcategories.length === 0) return null;
 	return (
-		<nav aria-label={m.category_subcategories({}, { locale })}>
+		<nav aria-label={label ?? m.category_subcategories({}, { locale })}>
 			<ul className="flex flex-wrap gap-2">
 				{subcategories.map((category) => (
 					<li key={category.slug}>

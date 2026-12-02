@@ -10,6 +10,32 @@ const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
+/** Below `sm` a project lane is a column instead of a scrolling row. */
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
+
+const featuredLane = (page: Page) =>
+	page.getByRole("region", { name: "[en] Featured designs" }).getByRole("list");
+
+/** Whether a lane is still moving (two frames apart). */
+const isScrolling = (lane: Locator) =>
+	lane.evaluate(
+		(list) =>
+			new Promise<boolean>((resolve) => {
+				const before = list.scrollLeft;
+				requestAnimationFrame(() =>
+					requestAnimationFrame(() => resolve(list.scrollLeft !== before)),
+				);
+			}),
+	);
+
+/** Whether a lane's card (by index, negative from the end) is wholly inside the lane's box. */
+const cardInView = (lane: Locator, index: number) =>
+	lane.evaluate((list, at) => {
+		const card = list.children[at < 0 ? list.children.length + at : at]?.getBoundingClientRect();
+		const box = list.getBoundingClientRect();
+		return !!card && card.left >= box.left - 1 && card.right <= box.right + 1;
+	}, index);
+
 /**
  * A real touch swipe from right to left across `target`, through CDP. The finger travels the
  * full width: headless Chromium doesn't run the snap animation after the finger lifts, so a
@@ -43,7 +69,7 @@ test.describe("header", () => {
 		await page.goto("/en/category/category-a");
 		await page.getByRole("banner").getByRole("link", { name: "Gerhat Manufacturing home" }).click();
 		await expect(page).toHaveURL(/\/en$/);
-		await expect(h1(page)).toHaveText("Gerhat Manufacturing");
+		await expect(h1(page)).toHaveText("[en] Home hero heading");
 	});
 
 	test("a top-level link without a dropdown navigates", async ({ page }) => {
@@ -101,6 +127,40 @@ test.describe("header", () => {
 		await expect(page).toHaveURL(/\/en\/category\/category-a1$/);
 		await expect(h1(page)).toHaveText("[en] Category A1");
 	});
+
+	test("the About link opens the About page", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/cs/category/category-a");
+		const header = page.getByRole("banner");
+		await header.getByRole("link", { name: "O mně" }).click();
+		await expect(page).toHaveURL(/\/cs\/about$/);
+		await expect(h1(page)).toHaveText("[cs] Hero heading");
+		await expect(header.getByRole("link", { name: "O mně" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+	});
+
+	test("the About link works with the keyboard", async ({ page }) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		await page.getByRole("banner").getByRole("link", { name: "About me" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(h1(page)).toHaveText("[en] Hero heading");
+	});
+
+	test("the drawer's About link opens the About page", async ({ page }) => {
+		test.skip(!isMobile(page), "mobile navigation");
+		await page.goto("/en");
+		await page.getByRole("button", { name: "Menu" }).click();
+		await page
+			.getByRole("dialog", { name: "Menu" })
+			.getByRole("link", { name: "About me" })
+			.click();
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(h1(page)).toHaveText("[en] Hero heading");
+	});
 });
 
 test("a footer category link navigates", async ({ page }) => {
@@ -108,6 +168,206 @@ test("a footer category link navigates", async ({ page }) => {
 	await page.getByRole("contentinfo").getByRole("link", { name: "[cs] Category B" }).click();
 	await expect(page).toHaveURL(/\/cs\/category\/category-b$/);
 	await expect(h1(page)).toHaveText("[cs] Category B");
+});
+
+test.describe("footer", () => {
+	test("the About link opens the About page", async ({ page }) => {
+		await page.goto("/en/category/category-a");
+		await page.getByRole("contentinfo").getByRole("link", { name: "About me" }).click();
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(h1(page)).toHaveText("[en] Hero heading");
+	});
+
+	test("the Privacy link opens the privacy note", async ({ page }) => {
+		await page.goto("/cs");
+		await page.getByRole("contentinfo").getByRole("link", { name: "Soukromí" }).click();
+		await expect(page).toHaveURL(/\/cs\/privacy$/);
+		await expect(h1(page)).toHaveText("Ochrana soukromí");
+	});
+
+	test("the footer links work with the keyboard", async ({ page }) => {
+		await page.goto("/en");
+		await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/privacy$/);
+		await expect(h1(page)).toHaveText("Privacy");
+	});
+});
+
+test.describe("home page", () => {
+	test("the hero's call to action navigates", async ({ page }) => {
+		await page.goto("/en");
+		await page.getByRole("main").getByRole("link", { name: "[en] Hero action" }).click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a$/);
+		await expect(h1(page)).toHaveText("[en] Category A");
+	});
+
+	test("clicking a featured design card opens the design", async ({ page }) => {
+		await page.goto("/en");
+		const section = page.getByRole("region", { name: "[en] Featured designs" });
+		// A point on the cover, not the title: the title link's overlay covers the whole card.
+		await section
+			.getByRole("article")
+			.nth(2)
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/en\/design\/standard-project-2$/);
+		await expect(h1(page)).toHaveText("[en] Standard project 2");
+	});
+
+	test("a lane scrolls sideways with the mouse wheel to a card that was out of view", async ({
+		page,
+	}) => {
+		test.skip(isPhone(page), "phones show a column");
+		await page.goto("/en");
+		const lane = featuredLane(page);
+		expect(await cardInView(lane, -1)).toBe(false);
+		// Shift + wheel is how a mouse without a horizontal wheel scrolls sideways.
+		await lane.hover();
+		await page.keyboard.down("Shift");
+		for (let step = 0; step < 10; step++) await page.mouse.wheel(0, 400);
+		await page.keyboard.up("Shift");
+		await expect.poll(() => cardInView(lane, -1)).toBe(true);
+		await lane
+			.getByRole("article")
+			.last()
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/en\/design\/standard-project-5$/);
+		await expect(h1(page)).toHaveText("[en] Standard project 5");
+	});
+
+	test("a lane's next and previous buttons page through it and wrap around", async ({ page }) => {
+		test.skip(isMobile(page), "mouse");
+		await page.goto("/en");
+		const lane = featuredLane(page);
+		const next = page.getByRole("button", { name: "Next designs" });
+		const previous = page.getByRole("button", { name: "Previous designs" });
+		await lane.hover();
+		// The card peeking in at the end starts the next screenful.
+		expect(await cardInView(lane, 4)).toBe(false);
+		await next.click();
+		await expect.poll(() => cardInView(lane, 4)).toBe(true);
+		await expect.poll(() => cardInView(lane, 0)).toBe(false);
+		// Next until the end, where it starts over.
+		for (let press = 0; press < 3 && !(await cardInView(lane, -1)); press++) {
+			await next.click();
+			await expect.poll(() => isScrolling(lane)).toBe(false);
+		}
+		expect(await cardInView(lane, -1)).toBe(true);
+		await next.click();
+		await expect.poll(() => cardInView(lane, 0)).toBe(true);
+		// Previous from the start jumps to the end.
+		await previous.click();
+		await expect.poll(() => cardInView(lane, -1)).toBe(true);
+		await lane
+			.getByRole("article")
+			.last()
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/en\/design\/standard-project-5$/);
+	});
+
+	test("a lane shows a fade at each edge it can scroll towards", async ({ page }) => {
+		test.skip(isPhone(page), "phones show a column");
+		await page.goto("/en");
+		const frame = featuredLane(page).locator("..");
+		const [start, end] = [
+			frame.locator("[aria-hidden]").first(),
+			frame.locator("[aria-hidden]").last(),
+		];
+		await expect(start).toHaveCSS("opacity", "0");
+		await expect(end).toHaveCSS("opacity", "1");
+		await featuredLane(page).evaluate((list) =>
+			list.scrollTo({ left: list.scrollWidth, behavior: "instant" }),
+		);
+		await expect(start).toHaveCSS("opacity", "1");
+		await expect(end).toHaveCSS("opacity", "0");
+	});
+
+	test("a lane reaches the screen's edges, its first card in the page column", async ({ page }) => {
+		test.skip(isPhone(page), "phones show a column");
+		await page.setViewportSize({ width: 1600, height: 900 });
+		await page.goto("/en");
+		const lane = featuredLane(page);
+		const laneBox = await lane.boundingBox();
+		const headingBox = await page
+			.getByRole("heading", { name: "[en] Featured designs" })
+			.boundingBox();
+		const firstCard = await lane.getByRole("article").first().boundingBox();
+		expect(laneBox?.x).toBe(0);
+		expect(Math.round(laneBox?.width ?? 0)).toBe(
+			await page.evaluate(() => document.documentElement.clientWidth),
+		);
+		expect(Math.abs((firstCard?.x ?? 0) - (headingBox?.x ?? 0))).toBeLessThanOrEqual(1);
+	});
+
+	test("a lane's buttons work with the keyboard", async ({ page }) => {
+		test.skip(isMobile(page), "mouse and keyboard");
+		await page.goto("/en");
+		const lane = featuredLane(page);
+		await page.getByRole("button", { name: "Next designs" }).focus();
+		await page.keyboard.press("Enter");
+		await expect.poll(() => cardInView(lane, 4)).toBe(true);
+	});
+
+	test("a short lane and touch screens get no lane buttons", async ({ page }) => {
+		await page.goto("/en");
+		await expect(
+			page.getByRole("region", { name: "[en] New designs" }).getByRole("button"),
+		).toHaveCount(0);
+		if (isMobile(page)) {
+			await expect(page.getByRole("button", { name: "Next designs" })).toBeHidden();
+		}
+	});
+
+	test("tabbing through a lane brings each card into view", async ({ page }) => {
+		test.skip(isMobile(page), "desktop keyboard");
+		await page.goto("/en");
+		const lane = featuredLane(page);
+		const link = lane.getByRole("link", { name: "[en] Standard project 5" });
+		await link.focus();
+		await expect.poll(() => cardInView(lane, -1)).toBe(true);
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/design\/standard-project-5$/);
+	});
+
+	test("clicking a category card opens the category", async ({ page }) => {
+		await page.goto("/cs");
+		const section = page.getByRole("region", { name: "Procházet podle kategorií" });
+		await section
+			.getByRole("article")
+			.first()
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/cs\/category\/category-d$/);
+		await expect(h1(page)).toHaveText("[cs] Category D with a longer name");
+	});
+
+	test("a category card opens with the keyboard", async ({ page }) => {
+		await page.goto("/en");
+		await page
+			.getByRole("region", { name: "Browse by category" })
+			.getByRole("link", { name: "[en] Category B", exact: true })
+			.focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/category\/category-b$/);
+		await expect(h1(page)).toHaveText("[en] Category B");
+	});
+});
+
+test("a category link on the 404 page navigates", async ({ page }) => {
+	await page.goto("/en/does-not-exist");
+	await page
+		.getByRole("navigation", { name: "Browse the categories" })
+		.getByRole("link", { name: "[en] Category B" })
+		.click();
+	await expect(page).toHaveURL(/\/en\/category\/category-b$/);
+	await expect(h1(page)).toHaveText("[en] Category B");
+});
+
+test("the privacy note's e-mail link writes to the contact address", async ({ page }) => {
+	await page.goto("/en/privacy");
+	// A mailto: link hands over to the mail app, which a browser test can't follow.
+	await expect(
+		page.getByRole("main").getByRole("link", { name: "hello@example.com" }),
+	).toHaveAttribute("href", "mailto:hello@example.com");
 });
 
 test.describe("category page", () => {

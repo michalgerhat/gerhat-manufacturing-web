@@ -19,6 +19,43 @@ async function expectNoHorizontalOverflow(page: Page) {
 	expect(overflow).toBeLessThanOrEqual(0);
 }
 
+test.describe("paths without a locale", () => {
+	test("redirect to the same page in the visitor's language", async ({ request }) => {
+		const response = await request.get("/about?ref=x", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "de" },
+		});
+		expect(response.status()).toBe(302);
+		expect(response.headers().location).toBe("/en/about?ref=x");
+		expect(response.headers()["cache-control"]).toContain("no-store");
+		expect(response.headers().vary).toContain("Cookie");
+	});
+
+	test("follow the lang cookie, then Accept-Language", async ({ request }) => {
+		const byCookie = await request.get("/design/standard-project-1", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "en", Cookie: "lang=cs" },
+		});
+		expect(byCookie.headers().location).toBe("/cs/design/standard-project-1");
+		const byHeader = await request.get("/privacy", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "cs-CZ,cs;q=0.9" },
+		});
+		expect(byHeader.headers().location).toBe("/cs/privacy");
+	});
+
+	test("open the page in the browser", async ({ page }) => {
+		await page.goto("/about");
+		await expect(page).toHaveURL(/\/en\/about$/);
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText("[en] Hero heading");
+	});
+
+	test("an unsupported language stays a 404", async ({ request }) => {
+		const response = await request.get("/de/about", { maxRedirects: 0 });
+		expect(response.status()).toBe(404);
+	});
+});
+
 test.describe("/ redirect", () => {
 	test("defaults to English", async ({ request }) => {
 		const response = await request.get("/", {
@@ -72,7 +109,9 @@ for (const locale of ["en", "cs"] as const) {
 			expect(response?.status()).toBe(200);
 			await expect(page.locator("html")).toHaveAttribute("lang", locale);
 			await expect(page).toHaveTitle("Gerhat Manufacturing");
-			await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gerhat Manufacturing");
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+				`[${locale}] Home hero heading`,
+			);
 			const footer = page.getByRole("contentinfo");
 			await expect(footer.getByRole("link", { name: `[${locale}] Category A` })).toHaveAttribute(
 				"href",
@@ -217,6 +256,19 @@ test("unknown pages are 404 in the visitor's language", async ({ page }) => {
 	expect(response?.status()).toBe(404);
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stránka nenalezena");
 	await expect(page.getByRole("banner")).toBeVisible();
+	await expect(
+		page
+			.getByRole("navigation", { name: "Procházet kategorie" })
+			.getByRole("link", { name: "[cs] Category A" }),
+	).toHaveAttribute("href", "/cs/category/category-a");
+});
+
+test("the 404 page has no accessibility violations", async ({ page }) => {
+	await page.goto("/en/does-not-exist");
+	const results = await new AxeBuilder({ page })
+		.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+		.analyze();
+	expect(results.violations).toEqual([]);
 });
 
 test("an unsupported locale is a 404", async ({ page }) => {

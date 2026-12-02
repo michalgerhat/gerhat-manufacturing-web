@@ -152,11 +152,14 @@ export function Arrows({
 	locale,
 	awake,
 	onStep,
+	labels,
 	className,
 }: {
 	locale: Locale;
 	awake: boolean;
 	onStep: (delta: number) => void;
+	/** Accessible names of the buttons; "Previous item" / "Next item" by default. */
+	labels?: { previous: string; next: string };
 	className?: string;
 }) {
 	const idle =
@@ -172,7 +175,7 @@ export function Arrows({
 			<button
 				type="button"
 				onClick={() => onStep(-1)}
-				aria-label={m.gallery_previous({}, { locale })}
+				aria-label={labels?.previous ?? m.gallery_previous({}, { locale })}
 				className={cn(arrowClass, idle)}
 			>
 				<ChevronLeftIcon />
@@ -180,7 +183,7 @@ export function Arrows({
 			<button
 				type="button"
 				onClick={() => onStep(1)}
-				aria-label={m.gallery_next({}, { locale })}
+				aria-label={labels?.next ?? m.gallery_next({}, { locale })}
 				className={cn(arrowClass, idle)}
 			>
 				<ChevronRightIcon />

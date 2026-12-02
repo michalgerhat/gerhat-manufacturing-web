@@ -104,6 +104,19 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
   };
 }
 
+export interface BlocksProjectLane extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_project_lanes';
+  info: {
+    description: 'A titled row of hand-picked designs. Add as many as you like.';
+    displayName: 'Project lane';
+    icon: 'apps';
+  };
+  attributes: {
+    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    projects: Schema.Attribute.Relation<'oneToMany', 'api::project.project'>;
+  };
+}
+
 export interface BlocksRichText extends Struct.ComponentSchema {
   collectionName: 'components_blocks_rich_text';
   info: {
@@ -306,6 +319,7 @@ declare module '@strapi/strapi' {
       'blocks.hero': BlocksHero;
       'blocks.large-heading': BlocksLargeHeading;
       'blocks.media-text': BlocksMediaText;
+      'blocks.project-lane': BlocksProjectLane;
       'blocks.rich-text': BlocksRichText;
       'blocks.specs': BlocksSpecs;
       'blocks.step': BlocksStep;

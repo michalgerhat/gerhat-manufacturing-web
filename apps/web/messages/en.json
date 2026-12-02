@@ -71,5 +71,20 @@
 	"block_video_source": "Playing loads the video from {provider}.",
 	"block_video_title": "Video",
 	"block_steps_step": "Step {index}",
-	"lightbox_open": "Open image full size"
+	"lightbox_open": "Open image full size",
+	"home_featured_categories": "Browse by category",
+	"about_link": "About me",
+	"privacy_link": "Privacy",
+	"footer_site": "About this site",
+	"not_found_browse": "Browse the categories",
+	"privacy_title": "Privacy",
+	"privacy_intro": "This site has no accounts or forms, and it doesn't track you.",
+	"privacy_cookies_heading": "Cookies",
+	"privacy_cookies_text": "The site sets one cookie, and only when you pick a language in the language switch. The cookie, named \"lang\", remembers your choice (en or cs), so the site's main address opens in that language next time. It holds no identifier, is never shared with anyone and expires after a year.",
+	"privacy_videos_heading": "Videos",
+	"privacy_videos_text": "Some pages show videos from YouTube or Vimeo. Nothing is loaded from those services until you press play. The video then plays in YouTube's privacy-enhanced mode (youtube-nocookie.com) or from Vimeo with tracking turned off, and their own privacy policies apply.",
+	"privacy_contact_heading": "Questions",
+	"privacy_contact_text": "If you have a question about your privacy on this site, write to:",
+	"lane_previous": "Previous designs",
+	"lane_next": "Next designs"
 }

@@ -4,6 +4,7 @@ import { buildMenu, type MenuItem } from "#/lib/menu";
 import { cached } from "./cache.server";
 import { loadCategoryNames, loadCategoryStructure } from "./catalog.server";
 import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { loadAboutLocales } from "./pages.server";
 
 export interface LayoutData {
 	siteName: string;
@@ -12,12 +13,23 @@ export interface LayoutData {
 	contactEmail: string | null;
 	socials: Pick<SharedSocialLink, "id" | "platform" | "url">[];
 	menu: MenuItem[];
+	/** Whether the About page is published in this locale (the footer links to it). */
+	hasAbout: boolean;
 }
 
 const TTL_MS = 60_000;
 
-/** Header and footer data for one locale: global settings and the category menu. */
-export function loadLayoutData(locale: Locale): Promise<LayoutData> {
+/**
+ * Header and footer data for one locale: global settings, the category menu, and whether About
+ * exists. `hasAbout` is read outside the layout cache, so the footer link and the About page
+ * always agree.
+ */
+export async function loadLayoutData(locale: Locale): Promise<LayoutData> {
+	const [layout, aboutLocales] = await Promise.all([loadCachedLayout(locale), loadAboutLocales()]);
+	return { ...layout, hasAbout: aboutLocales.includes(locale) };
+}
+
+function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">> {
 	return cached(`layout:${locale}`, TTL_MS, async () => {
 		const [structure, names, global] = await Promise.all([
 			loadCategoryStructure(),

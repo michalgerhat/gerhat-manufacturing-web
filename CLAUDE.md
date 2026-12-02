@@ -26,7 +26,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 ## CMS rules
 
 - Every content type is localized (en default, cs). `slug` and structural fields are non-localized and shared by all locales.
-- Strapi syncs non-localized scalars/components across locales itself, but **not relations**. `apps/cms/src/locale-sync.ts` copies shared relations to the other locales' drafts. **The web app must read relations (categories, tags, parent, featured items) from the default-locale (en) published version** and only localized fields from the requested locale.
+- Strapi syncs non-localized scalars/components across locales itself, but **not relations**. `apps/cms/src/locale-sync.ts` copies shared relations to the other locales' drafts. **The web app must read relations (categories, tags, parent, featured categories) from the default-locale (en) published version** and only localized fields from the requested locale. Exception: relations inside localized dynamic-zone blocks (Home's project lanes) are localized with the block and read from the requested locale.
 - After changing a schema: restart Strapi, run `pnpm cms:types`, commit the schema, Strapi's `types/generated` and `packages/cms-types/src/cms.gen.ts` together.
 - Renaming or deleting a field drops its data on deploy. Call it out in the PR.
 - The web app reads Strapi with a read-only API token, server-side only. The Public role has no permissions.
@@ -48,6 +48,6 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 
 - One branch + one PR per increment (`feat/NN-name`), never commit to `main`.
 - Before opening a PR: lint, typecheck, tests, build, e2e pass; check the UI on localhost at 1280/1024/768/375 in both locales, and click through every new or changed interactive element (mouse and keyboard, desktop and mobile layout).
-- Order per increment: implement → self-review (`/code-review` at medium, fix what it finds) → open the PR **without reviewers** and stop for the owner's review → address the owner's feedback → only after the owner says so, request Copilot (LITE effort) and address its comments until it has none. The owner approves and merges; never merge or approve.
+- Order per increment: implement → self-review (`/code-review` at medium, fix what it finds) → open the PR **without reviewers** and stop for the owner's review → address the owner's feedback → only after the owner says so, request Copilot (LITE effort) and address its comments until it has none. Each Copilot review costs 13 premium requests: wait for the review to finish, handle **all** of its comments (fix or reply), push them together, then re-request **once**. Never re-request after each push or per comment. **At most 2 Copilot reviews per PR** (the first request plus one re-request): handle the second review's comments, push, and stop without re-requesting; tell the owner what was left open. The owner approves and merges; never merge or approve.
 - Tick the increment in `docs/PLAN.md` in its PR.
 - **No AI attribution**: no `Co-Authored-By` trailers in commits, no "Generated with …" lines in PRs or comments.

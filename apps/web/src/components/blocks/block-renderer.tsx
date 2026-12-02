@@ -5,6 +5,7 @@ import { GalleryBlock } from "./gallery-block";
 import { HeroBlock } from "./hero-block";
 import { LargeHeadingBlock } from "./large-heading-block";
 import { MediaTextBlock } from "./media-text-block";
+import { ProjectLaneBlock } from "./project-lane-block";
 import { RichTextBlock } from "./rich-text-block";
 import { SpecsBlock } from "./specs-block";
 import { StepsBlock } from "./steps-block";
@@ -53,6 +54,8 @@ export function BlockView({
 			return <LargeHeadingBlock block={block} />;
 		case "steps":
 			return <StepsBlock locale={locale} block={block} />;
+		case "project-lane":
+			return <ProjectLaneBlock locale={locale} block={block} priority={priority} />;
 		default:
 			return block satisfies never;
 	}

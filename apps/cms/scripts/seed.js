@@ -140,7 +140,6 @@ async function seedBulk(app, cover) {
 				cover,
 				categories: [categoryD],
 				primaryCategory: categoryD,
-				featured: false,
 			},
 			(locale) => ({ title: t(locale, `Item ${n}`), excerpt: t(locale, "Placeholder excerpt.") }),
 		);
@@ -217,11 +216,11 @@ async function seed(app) {
 
 	// Standard projects: varied sortIndex (incl. empty), one item in two branches of the tree.
 	const standard = [
-		{ n: 1, cats: [cat.A1], primary: cat.A1, sortIndex: 2, tags: [tag["1"]], featured: true },
+		{ n: 1, cats: [cat.A1], primary: cat.A1, sortIndex: 2, tags: [tag["1"]] },
 		{ n: 2, cats: [cat.A1, cat.B1], primary: cat.A1, sortIndex: 1, tags: [tag["1"], tag["2"]] },
 		{ n: 3, cats: [cat.A2a], primary: cat.A2a, sortIndex: 3, tags: [tag["3"]] },
 		{ n: 4, cats: [cat.A2], primary: cat.A2, sortIndex: null, tags: [] },
-		{ n: 5, cats: [cat.B1], primary: cat.B1, sortIndex: 5, tags: [tag["2"]], featured: true },
+		{ n: 5, cats: [cat.B1], primary: cat.B1, sortIndex: 5, tags: [tag["2"]] },
 		{ n: 6, cats: [cat.B], primary: cat.B, sortIndex: 10, tags: [] },
 	];
 	const projects = [];
@@ -240,7 +239,6 @@ async function seed(app) {
 					sortIndex: p.sortIndex,
 					tags: p.tags,
 					storeLinks,
-					featured: Boolean(p.featured),
 				},
 				(locale) => ({
 					title: t(locale, `Standard project ${p.n}`),
@@ -321,7 +319,6 @@ async function seed(app) {
 				sortIndex: 0,
 				tags: [tag["1"], tag["3"]],
 				storeLinks,
-				featured: true,
 			},
 			(locale) => ({
 				title: t(locale, "Halo project"),
@@ -346,14 +343,27 @@ async function seed(app) {
 	await createLocalized(
 		app,
 		"api::home.home",
-		{ featuredProjects: projects.slice(-3), featuredCategories: [cat.A, cat.B] },
+		{ featuredCategories: [cat.A, cat.B] },
 		(locale) => ({
 			hero: {
 				heading: t(locale, "Home hero heading"),
 				text: t(locale, "Home hero text."),
 				media: img.wide,
 			},
-			blocks: [{ __component: "blocks.rich-text", body: markdown(locale) }],
+			// Project lanes are localized with the blocks: each locale picks its own designs.
+			blocks: [
+				{
+					__component: "blocks.project-lane",
+					heading: t(locale, "Featured designs"),
+					projects: [projects.at(-1), ...projects.slice(0, 5)],
+				},
+				{
+					__component: "blocks.project-lane",
+					heading: t(locale, "New designs"),
+					projects: projects.slice(3, 6),
+				},
+				{ __component: "blocks.rich-text", body: markdown(locale) },
+			],
 		}),
 	);
 	await createLocalized(app, "api::about.about", {}, (locale) => ({

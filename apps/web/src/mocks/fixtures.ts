@@ -1,7 +1,9 @@
 import {
+	type About,
 	type Category,
 	DEFAULT_LOCALE,
 	type Global,
+	type Home,
 	type Locale,
 	type Media,
 	type Project,
@@ -119,6 +121,10 @@ export function categories(locale: Locale): Category[] {
 						: null,
 				order: fixture.order,
 				showInMenu: fixture.showInMenu,
+				cover:
+					fixture.parent === null && fixture.documentId !== "cat-b"
+						? placeholderMedia(fixture.slug)
+						: null,
 				parent: parent
 					? ({ ...meta(parent.documentId, locale), slug: parent.slug } as Category)
 					: null,
@@ -428,7 +434,6 @@ export function projects(locale: Locale): Project[] {
 						]
 					: [],
 				sortIndex: fixture.sortIndex,
-				featured: false,
 				body: fixture.kind === "halo" ? haloBody(locale) : [],
 			},
 		];
@@ -453,5 +458,65 @@ export function global(locale: Locale): Global {
 			{ id: 1, platform: "instagram", url: "https://example.com/instagram" },
 			{ id: 2, platform: "printables", url: "https://example.com/printables" },
 		],
+	};
+}
+
+/** Documents of a fixture function in the given order; unknown or unpublished ones are left out. */
+function inOrder<T extends { documentId: string }>(items: T[], documentIds: string[]): T[] {
+	return documentIds.flatMap((id) => items.filter((item) => item.documentId === id));
+}
+
+/**
+ * The Home single type. Featured categories are read from the default locale, so they include
+ * one without a Czech translation (left out on the Czech page). Project lanes are localized with
+ * the blocks: each locale's lanes hold that locale's designs, as Strapi's admin picks them.
+ */
+export function home(locale: Locale): Home {
+	return {
+		...meta("home", locale),
+		hero: {
+			id: 1,
+			heading: t(locale, "Home hero heading"),
+			text: t(locale, "Home hero text."),
+			media: placeholderMedia("home-hero", 1920, 1080),
+			ctaLabel: t(locale, "Hero action"),
+			ctaUrl: `/${locale}/category/category-a`,
+		},
+		featuredCategories: inOrder(categories(DEFAULT_LOCALE), ["cat-d", "cat-b1", "cat-a", "cat-b"]),
+		blocks: [
+			{
+				__component: "blocks.project-lane",
+				id: 1,
+				heading: t(locale, "Featured designs"),
+				// More than fit a row, and more than the four a phone shows.
+				projects: inOrder(projects(locale), [
+					"proj-halo",
+					"proj-7",
+					"proj-2",
+					"proj-1",
+					"proj-3",
+					"proj-4",
+					"proj-5",
+				]),
+			},
+			{
+				__component: "blocks.project-lane",
+				id: 2,
+				heading: t(locale, "New designs"),
+				projects: inOrder(projects(locale), ["proj-6", "proj-5"]),
+			},
+			{ __component: "blocks.rich-text", id: 3, body: placeholderMarkdown(locale) },
+		],
+		seo: null,
+	};
+}
+
+/** The About single type: a title and a few blocks. */
+export function about(locale: Locale): About {
+	return {
+		...meta("about", locale),
+		title: t(locale, "About"),
+		blocks: haloBody(locale).slice(0, 3),
+		seo: null,
 	};
 }
