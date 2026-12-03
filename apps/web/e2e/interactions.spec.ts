@@ -261,12 +261,24 @@ test.describe("footer", () => {
 		await expect(h1(page)).toHaveText("Ochrana soukromí");
 	});
 
+	test("the AI disclosure link opens the disclosure", async ({ page }) => {
+		await page.goto("/en/category/category-a");
+		await page.getByRole("contentinfo").getByRole("link", { name: "AI disclosure" }).click();
+		await expect(page).toHaveURL(/\/en\/ai-disclosure$/);
+		await expect(h1(page)).toHaveText("AI disclosure");
+	});
+
 	test("the footer links work with the keyboard", async ({ page }) => {
 		await page.goto("/en");
 		await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page).toHaveURL(/\/en\/privacy$/);
 		await expect(h1(page)).toHaveText("Privacy");
+
+		await page.getByRole("contentinfo").getByRole("link", { name: "AI disclosure" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/ai-disclosure$/);
+		await expect(h1(page)).toHaveText("AI disclosure");
 	});
 });
 
@@ -444,6 +456,17 @@ test("the privacy note's e-mail link writes to the contact address", async ({ pa
 	await expect(
 		page.getByRole("main").getByRole("link", { name: "hello@example.com" }),
 	).toHaveAttribute("href", "mailto:hello@example.com");
+});
+
+test("the AI disclosure's GitHub link opens the source code", async ({ page }) => {
+	// GitHub itself isn't reachable from the tests: answer for it and check the visitor lands there.
+	const source = "https://github.com/michalgerhat/gerhat-manufacturing-web";
+	await page.route(source, (route) =>
+		route.fulfill({ contentType: "text/html", body: "<title>Source</title>" }),
+	);
+	await page.goto("/cs/ai-disclosure");
+	await page.getByRole("main").getByRole("link", { name: "GitHubu" }).click();
+	await expect(page).toHaveURL(source);
 });
 
 test.describe("category page", () => {
