@@ -139,6 +139,24 @@ test.describe("about page", () => {
 	});
 });
 
+test.describe("AI disclosure", () => {
+	for (const locale of ["en", "cs"] as const) {
+		test(`says what is built with AI and what is made by hand in ${locale}`, async ({ page }) => {
+			const response = await page.goto(`/${locale}/ai`);
+			expect(response?.status()).toBe(200);
+			const main = page.getByRole("main");
+			await expect(main.getByRole("heading", { level: 2 })).toHaveText(
+				locale === "en"
+					? ["How this site was built", "What's made by hand"]
+					: ["Jak tento web vznikl", "Co je ruční práce"],
+			);
+			await expect(main).toContainText("Printables");
+			await expectNoHorizontalOverflow(page);
+			await expectNoA11yViolations(page);
+		});
+	}
+});
+
 test.describe("privacy note", () => {
 	for (const locale of ["en", "cs"] as const) {
 		test(`describes the cookie and videos in ${locale}`, async ({ page }) => {

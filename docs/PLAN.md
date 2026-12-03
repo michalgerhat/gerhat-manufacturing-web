@@ -18,6 +18,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [ ] 12 QA + launch
 - [x] 13 CMS editing: shared slug/relations, locale copies, design video, hero media position, media hints
 - [x] 14 Vertical videos: orientation toggle for YouTube/Vimeo, portrait uploads at the narrow width
+- [x] 15 AI disclosure: footer-linked page next to Privacy (what's built with AI, what's made by hand)
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.

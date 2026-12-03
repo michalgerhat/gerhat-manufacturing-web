@@ -33,6 +33,7 @@ export const paths = {
 	home: (locale: Locale) => `/${locale}`,
 	about: (locale: Locale) => `/${locale}/about`,
 	privacy: (locale: Locale) => `/${locale}/privacy`,
+	ai: (locale: Locale) => `/${locale}/ai`,
 	category: (locale: Locale, slug: string, search?: ListingSearch) =>
 		`/${locale}/category/${encodeURIComponent(slug)}${listingQuery(search)}`,
 	design: (locale: Locale, slug: string) => `/${locale}/design/${encodeURIComponent(slug)}`,

@@ -113,6 +113,11 @@ export function SiteFooter({
 									{m.privacy_link({}, { locale })}
 								</a>
 							</li>
+							<li>
+								<a href={paths.ai(locale)} className={linkClass}>
+									{m.ai_title({}, { locale })}
+								</a>
+							</li>
 						</ul>
 					</nav>
 				</div>

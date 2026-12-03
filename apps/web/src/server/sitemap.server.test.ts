@@ -23,7 +23,7 @@ const pathsOf = async () =>
 	(await loadSitemapPages()).flatMap((page) => Object.values(page).map((version) => version.path));
 
 describe("loadSitemapPages", () => {
-	it("lists home, About, privacy, categories and designs in both locales", async () => {
+	it("lists home, About, privacy, AI disclosure, categories and designs in both locales", async () => {
 		const pages = await loadSitemapPages();
 		expect(pages[0]).toEqual({
 			en: { path: "/en", lastmod: "2026-01-01T00:00:00.000Z" },
@@ -36,6 +36,8 @@ describe("loadSitemapPages", () => {
 				"/cs/about",
 				"/en/privacy",
 				"/cs/privacy",
+				"/en/ai",
+				"/cs/ai",
 				"/en/category/category-a",
 				"/cs/category/category-a",
 				"/en/design/standard-design-1",
