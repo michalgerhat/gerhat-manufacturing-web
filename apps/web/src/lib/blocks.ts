@@ -6,7 +6,7 @@ import { type StoreLink, storeLinks } from "./store-links";
 
 /**
  * A block of a dynamic zone as Strapi returns it. Home's zone has every type (designs and About
- * share all but the design lane).
+ * share all but the design lanes).
  */
 export type CmsBlock = NonNullable<Home["blocks"]>[number];
 
@@ -85,6 +85,18 @@ export type Block = { key: string } & (
 	| { type: "large-heading"; above: string | null; heading: string; below: string | null }
 	| { type: "steps"; heading: string | null; items: StepItem[] }
 	| { type: "design-lane"; heading: string; designs: DesignCardData[] }
+	| {
+			type: "rich-design-lane";
+			heading: string;
+			text: string | null;
+			/** The image or video beside the cards (a banner above them on phones). */
+			media: GalleryItem | null;
+			/** Which side of the cards the media is on from `md` up. */
+			mediaPosition: "left" | "right";
+			designs: DesignCardData[];
+			/** A button below the lane. */
+			cta: { label: string; url: string } | null;
+	  }
 );
 
 export interface BlockOptions {
@@ -94,7 +106,7 @@ export interface BlockOptions {
 	fallbackStoreLinks?: StoreLink[];
 	/**
 	 * Cards of the published designs with these documentIds that have a translation in the page's
-	 * locale, in the given order. Without it, design lanes are left out.
+	 * locale, in the given order. Without it, design lanes (plain and rich) are left out.
 	 */
 	resolveDesigns?: (documentIds: string[]) => DesignCardData[];
 	/** Called for every block left out, with the reason; the page renders without it. */
@@ -334,6 +346,27 @@ export function toBlocks(
 					resolveDesigns?.((block.designs ?? []).map((design) => design.documentId)) ?? [];
 				if (designs.length === 0) return skip("no published designs");
 				return [{ key, type: "design-lane", heading, designs }];
+			}
+			case "blocks.rich-design-lane": {
+				const heading = text(block.heading);
+				if (!heading) return skip("no heading");
+				const designs =
+					resolveDesigns?.((block.designs ?? []).map((design) => design.documentId)) ?? [];
+				if (designs.length === 0) return skip("no published designs");
+				const label = text(block.ctaLabel);
+				const url = text(block.ctaUrl);
+				return [
+					{
+						key,
+						type: "rich-design-lane",
+						heading,
+						text: text(block.text),
+						media: media(block.media),
+						mediaPosition: block.mediaPosition === "right" ? "right" : "left",
+						designs,
+						cta: label && url && isSafeHref(url) ? { label, url } : null,
+					},
+				];
 			}
 			default:
 				return skip("unknown block type");

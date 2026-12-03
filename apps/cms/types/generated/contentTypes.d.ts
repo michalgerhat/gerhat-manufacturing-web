@@ -874,6 +874,7 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
     blocks: Schema.Attribute.DynamicZone<
       [
         'blocks.design-lane',
+        'blocks.rich-design-lane',
         'blocks.hero',
         'blocks.rich-text',
         'blocks.media-text',

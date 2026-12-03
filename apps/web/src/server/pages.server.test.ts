@@ -17,6 +17,7 @@ beforeEach(() => {
 afterEach(() => {
 	server.resetHandlers();
 	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
 });
 afterAll(() => server.close());
 
@@ -133,6 +134,48 @@ describe("loadHomePage", () => {
 		);
 	});
 
+	it("maps a rich design lane with its text, media and the locale's designs", async () => {
+		const rich = (await loadHomePage("cs")).blocks.find(
+			(block) => block.type === "rich-design-lane",
+		);
+		expect(rich).toMatchObject({
+			heading: "[cs] Rich lane heading",
+			text: "[cs] Rich lane text.",
+			media: { type: "image", image: { alt: "Placeholder rich-lane" } },
+			cta: { label: "[cs] Rich lane action", url: "/cs/category/category-a" },
+		});
+		expect(rich?.type === "rich-design-lane" && rich.designs.map((d) => d.slug)).toEqual([
+			"standard-design-1",
+			"standard-design-2",
+			"standard-design-3",
+			"standard-design-4",
+			"standard-design-5",
+			"standard-design-6",
+		]);
+	});
+
+	it("loads the home without rich lanes from a CMS that doesn't have them yet", async () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		// Strapi rejects a populate of a component it doesn't know.
+		server.use(
+			http.get("*/api/home", ({ request }) => {
+				if (!decodeURIComponent(request.url).includes("blocks.rich-design-lane")) return undefined;
+				return HttpResponse.json(
+					{ data: null, error: { status: 400, name: "ValidationError" } },
+					{ status: 400 },
+				);
+			}),
+		);
+		const en = await loadHomePage("en");
+		expect(lanes(en).map((lane) => lane.heading)).toEqual([
+			"[en] Featured designs",
+			"[en] New designs",
+		]);
+		expect(console.warn).toHaveBeenCalledWith(
+			"Home (en): the CMS rejected the rich design lane; loaded without it",
+		);
+	});
+
 	it("maps the localized hero, the other blocks and the category covers", async () => {
 		const cs = await loadHomePage("cs");
 		expect(cs.hero).toMatchObject({
@@ -143,6 +186,8 @@ describe("loadHomePage", () => {
 		expect(cs.blocks.map((block) => block.type)).toEqual([
 			"design-lane",
 			"design-lane",
+			"rich-design-lane",
+			"rich-design-lane",
 			"rich-text",
 		]);
 		expect(cs.featuredCategories.find((c) => c.slug === "category-a")?.image).not.toBeNull();

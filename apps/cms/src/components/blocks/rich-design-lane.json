@@ -1,0 +1,45 @@
+{
+  "collectionName": "components_blocks_rich_design_lanes",
+  "info": {
+    "displayName": "Rich design lane",
+    "icon": "apps",
+    "description": "A design lane with a title, text and an image or video beside it."
+  },
+  "attributes": {
+    "heading": {
+      "type": "string",
+      "required": true
+    },
+    "text": {
+      "type": "text"
+    },
+    "media": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
+    },
+    "mediaPosition": {
+      "type": "enumeration",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "default": "left",
+      "required": true
+    },
+    "designs": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::design.design"
+    },
+    "ctaLabel": {
+      "type": "string"
+    },
+    "ctaUrl": {
+      "type": "string"
+    }
+  }
+}

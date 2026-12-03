@@ -11,7 +11,7 @@ import {
 	toCard,
 	withTexts,
 } from "./catalog.server";
-import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { CmsError, cmsGetSingle, cmsMediaUrl } from "./cms.server";
 import { blocksPopulate } from "./design.server";
 import { indexableSingleLocales } from "./indexable.server";
 import { seoPopulate, toSeo } from "./seo.server";
@@ -36,13 +36,19 @@ function mapBlocks(
 }
 
 /**
- * Home's blocks: every design block, plus design lanes with their designs' documentIds. A lane
- * is localized with the rest of the blocks, so each locale picks its own designs.
+ * Home's blocks: every design block, plus design lanes (plain and rich) with their designs'
+ * documentIds. A lane is localized with the rest of the blocks, so each locale picks its own designs.
  */
 const homeBlocksPopulate = {
 	on: {
 		...blocksPopulate.on,
 		"blocks.design-lane": { populate: { designs: { fields: ["slug"] } } },
+		"blocks.rich-design-lane": {
+			populate: {
+				designs: { fields: ["slug"] },
+				media: { fields: [...coverFields, "mime"] },
+			},
+		},
 	},
 };
 
@@ -72,6 +78,35 @@ function loadSharedHome(): Promise<SharedHome | null> {
 
 type LocalizedHome = Pick<Home, "hero" | "blocks"> & { seo?: RawSeo };
 
+/**
+ * The Home's localized fields. A CMS that doesn't have the rich design lane yet (the web
+ * deployed before it) rejects its populate with a 400: then the home loads without rich lanes,
+ * which that CMS can't hold anyway, rather than failing.
+ */
+async function loadLocalizedHome(locale: Locale): Promise<LocalizedHome | null> {
+	const load = (blocks: typeof homeBlocksPopulate) =>
+		cmsGetSingle<LocalizedHome>("/home", {
+			locale,
+			populate: {
+				hero: { populate: { media: { fields: [...coverFields, "mime"] } } },
+				blocks,
+				seo: seoPopulate,
+			},
+		});
+	try {
+		return await load(homeBlocksPopulate);
+	} catch (error) {
+		if (!(error instanceof CmsError) || error.status !== 400) throw error;
+		const { "blocks.rich-design-lane": _, ...on } = homeBlocksPopulate.on;
+		// Another bad query fails again without the lane: then the first error is the one to see.
+		const home = await load({ on } as typeof homeBlocksPopulate).catch(() => {
+			throw error;
+		});
+		console.warn(`Home (${locale}): the CMS rejected the rich design lane; loaded without it`);
+		return home;
+	}
+}
+
 export interface HomePageData {
 	/** The hero, whose heading is the page's `h1`; `null` without one (the site name is used). */
 	hero: Extract<Block, { type: "hero" }> | null;
@@ -94,14 +129,7 @@ export function loadHomePage(locale: Locale): Promise<HomePageData> {
 	return cached(`home:page:${locale}`, TTL_MS, async () => {
 		const [shared, localized, index, texts, categoryNames, alternateLocales] = await Promise.all([
 			loadSharedHome(),
-			cmsGetSingle<LocalizedHome>("/home", {
-				locale,
-				populate: {
-					hero: { populate: { media: { fields: [...coverFields, "mime"] } } },
-					blocks: homeBlocksPopulate,
-					seo: seoPopulate,
-				},
-			}),
+			loadLocalizedHome(locale),
 			loadDesignIndex(),
 			loadDesignTexts(locale),
 			loadCategoryNames(locale),

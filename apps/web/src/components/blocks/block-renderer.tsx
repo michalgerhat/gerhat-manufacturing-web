@@ -6,6 +6,7 @@ import { GalleryBlock } from "./gallery-block";
 import { HeroBlock } from "./hero-block";
 import { LargeHeadingBlock } from "./large-heading-block";
 import { MediaTextBlock } from "./media-text-block";
+import { RichDesignLaneBlock } from "./rich-design-lane-block";
 import { RichTextBlock } from "./rich-text-block";
 import { SpecsBlock } from "./specs-block";
 import { StepsBlock } from "./steps-block";
@@ -60,6 +61,8 @@ export function BlockView({
 			return <StepsBlock locale={locale} block={block} />;
 		case "design-lane":
 			return <DesignLaneBlock locale={locale} block={block} priority={priority} />;
+		case "rich-design-lane":
+			return <RichDesignLaneBlock locale={locale} block={block} priority={priority} />;
 		default:
 			return block satisfies never;
 	}
@@ -68,6 +71,11 @@ export function BlockView({
 /**
  * CMS blocks in order, with generous space between them. Blocks the CMS sent that can't render
  * were already left out when the data was loaded (`toBlocks`).
+ *
+ * The space is each block's own: half of it (`--block-space`) above and below every block, so a
+ * block can fill its share, as a rich lane's background does (two in a row then meet with no gap).
+ * The list's negative margin takes back the halves at its ends, so its outer spacing is the
+ * parent's.
  */
 export function BlockRenderer({
 	locale,
@@ -77,16 +85,17 @@ export function BlockRenderer({
 	design,
 }: BlockRendererProps) {
 	return (
-		<div className="flex flex-col gap-16 sm:gap-20">
+		<div className="-my-(--block-space) [--block-space:2rem] sm:[--block-space:2.5rem]">
 			{blocks.map((block, index) => (
-				<BlockView
-					key={block.key}
-					locale={locale}
-					block={block}
-					title={title}
-					priority={aboveFold && index === 0}
-					design={design}
-				/>
+				<div key={block.key} className="py-(--block-space)">
+					<BlockView
+						locale={locale}
+						block={block}
+						title={title}
+						priority={aboveFold && index === 0}
+						design={design}
+					/>
+				</div>
 			))}
 		</div>
 	);

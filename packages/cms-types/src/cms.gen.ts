@@ -61,6 +61,18 @@ export interface BlocksMediaText {
 	mediaPosition: "left" | "right" | null;
 }
 
+/** Rich design lane · A design lane with a title, text and an image or video beside it. · Source: components/blocks/rich-design-lane.json */
+export interface BlocksRichDesignLane {
+	id: number;
+	heading: string;
+	text: string | null;
+	media?: Media | null;
+	mediaPosition: "left" | "right";
+	designs?: Design[];
+	ctaLabel: string | null;
+	ctaUrl: string | null;
+}
+
 /** Rich text · Markdown · Source: components/blocks/rich-text.json */
 export interface BlocksRichText {
 	id: number;
@@ -205,7 +217,7 @@ export interface Global extends DocumentMeta {
 export interface Home extends DocumentMeta {
 	hero?: BlocksHero | null;
 	featuredCategories?: Category[];
-	blocks?: (DynamicZoneItem<"blocks.design-lane", BlocksDesignLane> | DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	blocks?: (DynamicZoneItem<"blocks.design-lane", BlocksDesignLane> | DynamicZoneItem<"blocks.rich-design-lane", BlocksRichDesignLane> | DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
 	seo?: SharedSeo | null;
 }
 

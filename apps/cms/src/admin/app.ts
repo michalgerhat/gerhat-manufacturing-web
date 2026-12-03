@@ -36,6 +36,15 @@ const DESIGN_VIDEO_HINT =
 const VIDEO_ORIENTATION_HINT =
 	"For YouTube/Vimeo links: set Vertical for a video filmed upright, so it plays in a 9:16 player. Shorts links are vertical anyway, and uploaded files keep their own shape.";
 
+const RICH_LANE_MEDIA_POSITION_HINT =
+	"Which side of the lane the image or video is on. The title and text are centred above the designs beside it. On phones it is always a banner above them.";
+
+const RICH_LANE_MEDIA_HINT =
+	"Shown in a column beside the designs, a little taller than the lane and cropped to fill it, fading into white towards the designs: keep the subject on the side away from them. Videos play by themselves, silent and on an endless loop. On phones it is a banner above the title, fading into white at the bottom.";
+
+const RICH_LANE_CTA_URL_HINT =
+	"Where the button below the designs leads: a page of this site (e.g. /en/category/…) or a full https:// link. The button shows only with both a label and a link.";
+
 /** The design's own video (a Video block as a field; only designs have one). */
 const isDesignVideo = (field: Field) =>
 	field.name === "video" && field.attribute.component === "blocks.video";
@@ -61,7 +70,8 @@ function withHint(field: Field, hint: string): Field {
  *   `src/locale-sync.ts` copies them from. Not on a create page, where a document that only
  *   exists in another locale needs them filled in;
  * - media fields say which formats they take and how to reorder several files;
- * - the design's video says where it shows, and a video's orientation what it is for.
+ * - the design's video says where it shows, a video's orientation what it is for, and a rich
+ *   lane's media how it is cropped, where it sits, and what its text colour applies to.
  */
 function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 	const locale = query.plugins?.i18n?.locale;
@@ -102,7 +112,13 @@ function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 							row.map((field) =>
 								uid === "blocks.video" && field.name === "orientation"
 									? withHint(field, VIDEO_ORIENTATION_HINT)
-									: mediaField(field),
+									: uid === "blocks.rich-design-lane" && field.name === "media"
+										? withHint(mediaField(field), RICH_LANE_MEDIA_HINT)
+										: uid === "blocks.rich-design-lane" && field.name === "mediaPosition"
+											? withHint(field, RICH_LANE_MEDIA_POSITION_HINT)
+											: uid === "blocks.rich-design-lane" && field.name === "ctaUrl"
+												? withHint(field, RICH_LANE_CTA_URL_HINT)
+												: mediaField(field),
 							),
 						),
 					},
