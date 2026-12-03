@@ -33,8 +33,12 @@ describe("loadDesignPage", () => {
 				{ label: "[cs] Print time", value: "4 h" },
 			],
 			storeLinks: [
-				{ platform: "own-store", url: "https://example.com/store/item", label: null },
-				{ platform: "printables", url: "https://example.com/printables/item", label: null },
+				{
+					platform: "own-store",
+					url: "https://example.com/store/item",
+					price: { amount: 99, currency: "CZK" },
+				},
+				{ platform: "printables", url: "https://example.com/printables/item", price: null },
 			],
 			availableLocales: ["en", "cs"],
 		});
@@ -158,7 +162,7 @@ describe("loadDesignPage", () => {
 				url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
 			},
 		});
-		expect((await loadDesignPage({ locale: "en", slug: "standard-design-2" }))?.video).toBeNull();
+		expect((await loadDesignPage({ locale: "en", slug: "standard-design-3" }))?.video).toBeNull();
 	});
 
 	it("gives halo designs no separate video", async () => {
@@ -238,8 +242,8 @@ describe("loadDesignPage", () => {
 					data: {
 						kind: "standard",
 						storeLinks: [
-							{ platform: "other", url: "javascript:alert(1)", label: "Bad" },
-							{ platform: "etsy", url: "https://example.com/etsy", label: "  " },
+							{ platform: "other", url: "javascript:alert(1)", price: 10, currency: "CZK" },
+							{ platform: "etsy", url: "https://example.com/etsy", price: null, currency: null },
 						],
 					},
 					meta: {},
@@ -248,7 +252,7 @@ describe("loadDesignPage", () => {
 		);
 		const data = await loadDesignPage({ locale: "en", slug: "standard-design-1" });
 		expect(data?.storeLinks).toEqual([
-			{ platform: "etsy", url: "https://example.com/etsy", label: null },
+			{ platform: "etsy", url: "https://example.com/etsy", price: null },
 		]);
 	});
 });

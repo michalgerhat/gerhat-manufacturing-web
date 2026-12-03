@@ -206,7 +206,7 @@ async function seed(app) {
 	}
 
 	const storeLinks = [
-		{ platform: "own-store", url: "https://example.com/store/item" },
+		{ platform: "own-store", url: "https://example.com/store/item", price: 99, currency: "CZK" },
 		{ platform: "printables", url: "https://example.com/printables/item" },
 	];
 	const specs = (locale) => [

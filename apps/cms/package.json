@@ -11,7 +11,8 @@
 		"typecheck": "tsc --noEmit -p tsconfig.json",
 		"seed": "node scripts/seed.js",
 		"ts:generate-types": "strapi ts:generate-types",
-		"check:locale-sync": "node scripts/check-locale-sync.js"
+		"check:locale-sync": "node scripts/check-locale-sync.js",
+		"test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\""
 	},
 	"dependencies": {
 		"@strapi/database": "5.64.0",

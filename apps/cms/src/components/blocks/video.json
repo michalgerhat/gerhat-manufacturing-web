@@ -20,6 +20,14 @@
       "type": "string",
       "regex": "^https://"
     },
+    "orientation": {
+      "type": "enumeration",
+      "enum": [
+        "horizontal",
+        "vertical"
+      ],
+      "default": "horizontal"
+    },
     "poster": {
       "type": "media",
       "multiple": false,

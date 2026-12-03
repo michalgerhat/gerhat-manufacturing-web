@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { blockFixture } from "#/mocks/blocks";
 import preview from "../../../.storybook/preview";
 import { VideoBlock } from "./video-block";
@@ -58,10 +58,91 @@ export const UploadedFile = meta.story({
 				mime: "video/mp4",
 				width: 1920,
 				height: 1080,
+				orientation: "horizontal",
 				poster: block.video.poster,
 				label: "",
 			},
 		},
+	},
+});
+
+/** A vertical YouTube video (a Short): a narrower 9:16 player. */
+export const VerticalEmbed = meta.story({
+	args: {
+		block: {
+			...block,
+			video: { ...block.video, orientation: "vertical" } as typeof block.video,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const play = within(canvasElement).getByRole("link", { name: /Play video/ });
+		const { width, height } = play.getBoundingClientRect();
+		await expect(Math.round((width / height) * 16)).toBe(9);
+		await expect(width).toBeLessThanOrEqual(384);
+	},
+});
+
+/** A vertical upload: its size (read by the CMS on upload) gives its shape from the start. */
+export const VerticalUploadedFile = meta.story({
+	args: {
+		block: {
+			...block,
+			video: {
+				type: "file",
+				src: "/placeholder.mp4",
+				mime: "video/mp4",
+				width: 1080,
+				height: 1920,
+				orientation: "vertical",
+				poster: null,
+				label: "",
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const video = canvasElement.querySelector("video");
+		const box = video?.getBoundingClientRect();
+		await expect(box?.width).toBeLessThanOrEqual(384);
+		await expect(Math.round(((box?.width ?? 0) / (box?.height ?? 1)) * 16)).toBe(9);
+	},
+});
+
+/** An upload keeps its own shape (here 4:3) once its metadata loads, within the height cap. */
+export const UploadedFileOwnShape = meta.story({
+	args: {
+		block: {
+			...block,
+			video: {
+				type: "file",
+				src: "/placeholder.mp4",
+				mime: "video/mp4",
+				width: null,
+				height: null,
+				orientation: "horizontal",
+				poster: null,
+				label: "",
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const video = canvasElement.querySelector("video");
+		if (!video) throw new Error("no video");
+		// What the browser reports for a 4:3 file.
+		Object.defineProperty(video, "videoWidth", { value: 1440 });
+		Object.defineProperty(video, "videoHeight", { value: 1080 });
+		video.dispatchEvent(new Event("loadedmetadata"));
+		await waitFor(() => {
+			const box = video.getBoundingClientRect();
+			expect(Math.round((box.width / box.height) * 3)).toBe(4);
+		});
+		// The height cap, resolved by an element as tall as it.
+		const probe = document.createElement("div");
+		probe.style.height = "var(--video-max-height)";
+		document.body.append(probe);
+		const cap = probe.getBoundingClientRect().height;
+		probe.remove();
+		await expect(cap).toBeGreaterThan(0);
+		await expect(video.getBoundingClientRect().height).toBeLessThanOrEqual(cap + 1);
 	},
 });
 

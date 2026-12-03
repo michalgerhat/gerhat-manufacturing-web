@@ -15,7 +15,7 @@ const meta = preview.meta({
 export const Default = meta.story({
 	play: async ({ canvasElement }) => {
 		const region = within(canvasElement).getByRole("region", { name: "[en] Get it" });
-		await expect(within(region).getByRole("link", { name: "Our store" })).toBeVisible();
+		await expect(within(region).getByRole("link", { name: "99 CZK – Our store" })).toBeVisible();
 	},
 });
 

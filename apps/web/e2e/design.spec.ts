@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { hydrated } from "./hydrated";
 import { openLanguageSwitch } from "./language-switch";
 
 function collectErrors(page: Page) {
@@ -29,12 +30,15 @@ for (const locale of ["en", "cs"] as const) {
 			);
 
 			const trail = page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ });
-			await expect(trail.getByRole("link")).toHaveText([
+			// The home page is the logo, named for screen readers; the design itself is its title.
+			await expect(trail.getByRole("link").first()).toHaveAccessibleName(
 				locale === "en" ? "Home" : "Úvod",
+			);
+			await expect(trail.getByRole("link")).toHaveText([
+				"",
 				`[${locale}] Category A`,
 				`[${locale}] Category A2`,
 				`[${locale}] Category A2a`,
-				`[${locale}] Standard design 3`,
 			]);
 
 			const gallery = page.getByRole("region", { name: /Standard design 3/ });
@@ -71,6 +75,7 @@ for (const locale of ["en", "cs"] as const) {
 
 		test("has no accessibility violations with the lightbox open", async ({ page }) => {
 			await page.goto(`/${locale}/design/standard-design-1`);
+			await hydrated(page);
 			await page.getByRole("button", { name: /^(Open image|Otevřít obrázek) 1/ }).click();
 			await expect(page.getByRole("dialog")).toBeVisible();
 			const results = await new AxeBuilder({ page })
@@ -91,11 +96,7 @@ for (const locale of ["en", "cs"] as const) {
 			await expect(page).toHaveTitle(`[${locale}] Halo design | Gerhat Manufacturing`);
 			await expect(
 				page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ }).getByRole("link"),
-			).toHaveText([
-				locale === "en" ? "Home" : "Úvod",
-				`[${locale}] Category A`,
-				`[${locale}] Halo design`,
-			]);
+			).toHaveText(["", `[${locale}] Category A`]);
 
 			// The standard top: gallery, store links, specs and tags.
 			const main = page.getByRole("main");
@@ -218,6 +219,60 @@ test.describe("without JavaScript", () => {
 			description.boundingBox(),
 		]);
 		expect(videoBox && descriptionBox && videoBox.y < descriptionBox.y).toBe(true);
+	});
+
+	test("a standard design's specs sit beside the description on a wide screen, else below it", async ({
+		page,
+	}) => {
+		await page.goto("/en/design/standard-design-1");
+		const description = page.getByRole("region", { name: "Description" });
+		const specs = page.getByRole("region", { name: "Specifications" });
+		await expect(specs.getByRole("definition")).toHaveText(["PLA", "4 h"]);
+		const [d, s] = await Promise.all([description.boundingBox(), specs.boundingBox()]);
+		if (!d || !s) throw new Error("missing description or specs");
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		if (width >= 1280) {
+			expect(Math.abs(s.y - d.y)).toBeLessThan(2);
+			expect(s.x).toBeGreaterThan(d.x + d.width);
+			// The pair is centred.
+			expect(Math.abs(d.x + (s.x + s.width - d.x) / 2 - width / 2)).toBeLessThan(2);
+		} else {
+			expect(s.y).toBeGreaterThan(d.y + d.height);
+			for (const box of [d, s]) {
+				expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(2);
+			}
+			// Under it, the specs are as wide as the description.
+			expect(Math.abs(s.width - d.width)).toBeLessThan(2);
+		}
+	});
+
+	test("the breadcrumbs sit above the title, beside the gallery on a wide screen", async ({
+		page,
+	}) => {
+		await page.goto("/en/design/standard-design-1");
+		const [crumbs, title, gallery] = await Promise.all([
+			page.getByRole("navigation", { name: "Breadcrumbs" }).boundingBox(),
+			page.getByRole("heading", { level: 1 }).boundingBox(),
+			page
+				.getByRole("region", { name: /Standard design 1/ })
+				.first()
+				.boundingBox(),
+		]);
+		if (!crumbs || !title || !gallery) throw new Error("missing breadcrumbs, title or gallery");
+		expect(crumbs.y + crumbs.height).toBeLessThanOrEqual(title.y);
+		expect(Math.abs(crumbs.x - title.x)).toBeLessThan(2);
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		if (width >= 1024) {
+			expect(crumbs.x).toBeGreaterThan(gallery.x + gallery.width);
+			expect(Math.abs(crumbs.y - gallery.y)).toBeLessThan(2);
+		} else {
+			expect(gallery.y).toBeGreaterThan(title.y + title.height);
+		}
+	});
+
+	test("a halo design keeps its specs beside the gallery", async ({ page }) => {
+		await page.goto("/en/design/halo-design");
+		await expect(page.getByRole("heading", { level: 2, name: "Specifications" })).toBeVisible();
 	});
 
 	test("the video façade links to the video", async ({ page }) => {

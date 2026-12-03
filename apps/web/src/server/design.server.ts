@@ -35,7 +35,7 @@ interface SharedDesign {
 	kind: Design["kind"];
 	cover?: MediaFields | null;
 	gallery?: MediaFields[];
-	storeLinks?: Pick<SharedStoreLink, "platform" | "url" | "label">[];
+	storeLinks?: Pick<SharedStoreLink, "platform" | "url" | "price" | "currency">[];
 	tags?: Pick<Tag, "documentId">[];
 }
 

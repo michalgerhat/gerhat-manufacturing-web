@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { hydrated } from "./hydrated";
 import { openLanguageSwitch } from "./language-switch";
 
 /**
@@ -104,6 +105,29 @@ test.describe("header", () => {
 		await link.click();
 		await expect(page).toHaveURL(/\/en\/category\/category-b$/);
 		await expect(h1(page)).toHaveText("[en] Category B");
+	});
+
+	test("moving the pointer slowly down from a category into its list keeps it open", async ({
+		page,
+	}) => {
+		test.skip(isMobile(page), "desktop navigation");
+		await page.goto("/en");
+		const nav = page.getByRole("navigation", { name: "Main navigation" });
+		const link = nav.getByRole("link", { name: "[en] Category A", exact: true });
+		const child = nav.getByRole("link", { name: "[en] Category A1" });
+		await link.hover();
+		await expect(child).toBeVisible();
+		// Pixel by pixel across the gap between the item and its list (once, a 1px row closed it).
+		const from = await link.boundingBox();
+		const to = await child.boundingBox();
+		if (!from || !to) throw new Error("missing link or list");
+		const x = from.x + 20;
+		for (let y = from.y + from.height / 2; y <= to.y + to.height / 2; y += 1) {
+			await page.mouse.move(x, y);
+		}
+		await expect(child).toBeVisible();
+		await page.mouse.click(x, to.y + to.height / 2);
+		await expect(page).toHaveURL(/\/en\/category\/category-a1$/);
 	});
 
 	test("a hover-opened dropdown closes when the pointer leaves", async ({ page }) => {
@@ -423,6 +447,16 @@ test("the privacy note's e-mail link writes to the contact address", async ({ pa
 });
 
 test.describe("category page", () => {
+	test("the breadcrumbs' logo goes to the home page", async ({ page }) => {
+		await page.goto("/cs/category/category-a2");
+		await page
+			.getByRole("navigation", { name: "Drobečková navigace" })
+			.getByRole("link", { name: "Úvod" })
+			.click();
+		await expect(page).toHaveURL(/\/cs$/);
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	});
+
 	test("a breadcrumb link navigates to the ancestor", async ({ page }) => {
 		await page.goto("/en/category/category-a2a");
 		await page
@@ -488,19 +522,25 @@ test.describe("design page", () => {
 		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
-	test("a store link opens the store", async ({ page }) => {
-		await page.route("https://example.com/**", (route) =>
-			route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
-		);
+	test("a store link opens the store in a new tab", async ({ page }) => {
+		await page
+			.context()
+			.route("https://example.com/**", (route) =>
+				route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
+			);
 		await page.goto("/en/design/standard-design-1");
+		const tab = page.context().waitForEvent("page");
 		await page.getByRole("main").getByRole("link", { name: "Printables" }).click();
-		await expect(page).toHaveURL("https://example.com/printables/item");
-		await expect(page).toHaveTitle("Store");
+		const store = await tab;
+		await expect(store).toHaveURL("https://example.com/printables/item");
+		await expect(store).toHaveTitle("Store");
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-1$/);
 	});
 
 	test("next and previous buttons move the gallery and wrap around", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens swipe instead");
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("region", { name: /Standard design 1/ }).hover();
 		await page.getByRole("button", { name: "Next item" }).click();
 		await expect(status(page)).toHaveText("Image 2 of 4");
@@ -518,6 +558,7 @@ test.describe("design page", () => {
 	test("the arrows fade out while the mouse rests and return when it moves", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens have no arrows");
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		const next = page.getByRole("button", { name: "Next item" });
 		const gallery = page.getByRole("region", { name: /Standard design 1/ });
 		await gallery.hover();
@@ -537,6 +578,7 @@ test.describe("design page", () => {
 
 	test("a thumbnail shows its image", async ({ page }) => {
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await thumbnails(page).getByRole("button", { name: "Show image 3" }).click();
 		await expect(status(page)).toHaveText("Image 3 of 4");
 		await expect(page.getByRole("group", { name: "3 of 4" }).first()).toBeInViewport();
@@ -561,6 +603,7 @@ test.describe("design page", () => {
 	}) => {
 		test.skip(isMobile(page), "touch screens swipe instead");
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("button", { name: "Open image 1 full size" }).click();
 		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
 		await expect(dialog).toBeVisible();
@@ -585,6 +628,7 @@ test.describe("design page", () => {
 	test("the lightbox swipes and closes on touch screens", async ({ page }) => {
 		test.skip(!isMobile(page), "touch");
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("button", { name: "Open image 1 full size" }).tap();
 		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
 		await expect(dialog.getByText("1 / 4")).toBeVisible();
@@ -597,6 +641,7 @@ test.describe("design page", () => {
 
 	test("the lightbox opens, browses and closes with the keyboard", async ({ page }) => {
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("button", { name: "Open image 1 full size" }).focus();
 		await page.keyboard.press("Enter");
 		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
@@ -619,6 +664,7 @@ test.describe("standard design video", () => {
 			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
 		);
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Design video caption" }).click();
 		const player = page.locator('iframe[title="[en] Design video caption"]');
 		await expect(player).toBeFocused();
@@ -631,17 +677,98 @@ test.describe("standard design video", () => {
 			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
 		);
 		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Design video caption" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.locator('iframe[title="[en] Design video caption"]')).toBeFocused();
+	});
+
+	test("a vertical video plays in a centred 9:16 player that fits the screen", async ({ page }) => {
+		await page.route("https://www.youtube-nocookie.com/**", (route) =>
+			route.fulfill({ contentType: "text/html", body: "<p>Player</p>" }),
+		);
+		await page.goto("/cs/design/standard-design-2");
+		await hydrated(page);
+		await page.getByRole("link", { name: "Přehrát video: [cs] Vertical video caption" }).click();
+		const player = page.locator('iframe[title="[cs] Vertical video caption"]');
+		await expect(player).toHaveAttribute(
+			"src",
+			"https://www.youtube-nocookie.com/embed/mOFw8Q8zpjs?autoplay=1&rel=0",
+		);
+		await expect(player).toBeFocused();
+		await expect(player.contentFrame().getByText("Player")).toBeVisible();
+		const box = await player.boundingBox();
+		expect(box && Math.round((box.width / box.height) * 16)).toBe(9);
+		// 40rem tall, or 80% of a shorter screen; centred in the page.
+		const limit = Math.min(640, (page.viewportSize()?.height ?? 0) * 0.8);
+		expect(Math.abs((box?.height ?? 0) - limit)).toBeLessThan(2);
+		const pageWidth = await page.evaluate(() => document.documentElement.clientWidth);
+		expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - pageWidth / 2)).toBeLessThan(2);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+			page.viewportSize()?.width,
+		);
+	});
+});
+
+test.describe("uploaded design video", () => {
+	// Nothing serves the file: the test is about the button, and the shape reserved before the
+	// file loads (from the size the CMS read from it), which is what keeps the page from jumping.
+	const fakeFile = (page: Page) =>
+		page.route("https://media.example/**", (route) => route.fulfill({ status: 404 }));
+
+	test("starts as a portrait player with a play button over it", async ({ page }) => {
+		await fakeFile(page);
+		await page.goto("/en/design/standard-design-4");
+		await hydrated(page);
+		const play = page.getByRole("button", { name: "Play video: [en] Uploaded video caption" });
+		await expect(play).toBeVisible();
+		const video = page.locator("video");
+		await expect(video).not.toHaveAttribute("controls");
+		const box = await video.boundingBox();
+		expect(box && Math.round((box.width / box.height) * 16)).toBe(9);
+	});
+
+	test("clicking play hands over to the video's own controls", async ({ page }) => {
+		await fakeFile(page);
+		await page.goto("/en/design/standard-design-4");
+		await hydrated(page);
+		await page.getByRole("button", { name: "Play video: [en] Uploaded video caption" }).click();
+		const video = page.locator("video");
+		await expect(video).toHaveAttribute("controls");
+		await expect(video).toBeFocused();
+		await expect(page.getByRole("button", { name: /^Play video/ })).toHaveCount(0);
+	});
+
+	test("play works with the keyboard", async ({ page }) => {
+		await fakeFile(page);
+		await page.goto("/cs/design/standard-design-4");
+		await hydrated(page);
+		await page.getByRole("button", { name: "Přehrát video: [cs] Uploaded video caption" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page.locator("video")).toHaveAttribute("controls");
+		await expect(page.locator("video")).toBeFocused();
+	});
+
+	test.describe("without JavaScript", () => {
+		test.use({ javaScriptEnabled: false });
+
+		test("the video has its own controls from the start", async ({ page }) => {
+			await fakeFile(page);
+			await page.goto("/en/design/standard-design-4");
+			await expect(page.locator("video")).toHaveAttribute("controls");
+			await expect(page.getByRole("button", { name: /^Play video/ })).toHaveCount(0);
+		});
 	});
 });
 
 test.describe("halo design page", () => {
 	const fakeStore = (page: Page) =>
-		page.route("https://example.com/**", (route) =>
-			route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
-		);
+		// The whole context: store links open in a new tab.
+		page
+			.context()
+			.route("https://example.com/**", (route) =>
+				route.fulfill({ contentType: "text/html", body: "<title>Store</title>" }),
+			);
 	// The player is answered locally, so tests never reach YouTube.
 	const fakePlayer = (page: Page) =>
 		page.route("https://www.youtube-nocookie.com/**", (route) =>
@@ -656,20 +783,23 @@ test.describe("halo design page", () => {
 		await expect(page).toHaveTitle("Store");
 	});
 
-	test("a Store CTA button opens the store", async ({ page }) => {
+	test("a Store CTA button opens the store in a new tab", async ({ page }) => {
 		await fakeStore(page);
 		await page.goto("/en/design/halo-design");
+		const tab = page.context().waitForEvent("page");
 		await page
 			.getByRole("region", { name: "[en] Get it" })
 			.getByRole("link", { name: "Printables" })
 			.click();
-		await expect(page).toHaveURL("https://example.com/printables/item");
-		await expect(page).toHaveTitle("Store");
+		const store = await tab;
+		await expect(store).toHaveURL("https://example.com/printables/item");
+		await expect(store).toHaveTitle("Store");
 	});
 
 	test("clicking play loads the video player in place", async ({ page }) => {
 		await fakePlayer(page);
 		await page.goto("/en/design/halo-design");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Video" }).click();
 		const player = page.locator('iframe[title="[en] Video"]');
 		await expect(player).toHaveAttribute(
@@ -684,6 +814,7 @@ test.describe("halo design page", () => {
 	test("play works with the keyboard", async ({ page }) => {
 		await fakePlayer(page);
 		await page.goto("/en/design/halo-design");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Play video: [en] Video" }).focus();
 		await page.keyboard.press("Enter");
 		await expect(page.locator('iframe[title="[en] Video"]')).toBeFocused();

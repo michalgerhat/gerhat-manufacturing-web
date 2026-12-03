@@ -390,6 +390,7 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 			heading: t(locale, "Video"),
 			file: null,
 			embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+			orientation: "horizontal",
 			poster: placeholderMedia("poster", 1920, 1080),
 			caption: null,
 		},
@@ -460,7 +461,8 @@ export function designs(locale: Locale): Design[] {
 							placeholderMedia(`${fixture.slug}-tall`, 900, 1200),
 						]
 					: [],
-				// One standard design has a video above its description.
+				// Three standard designs have a video above their description: a YouTube one, a vertical
+				// YouTube one, and an upload (portrait, with the size the CMS reads from the file).
 				video:
 					fixture.slug === "standard-design-1"
 						? {
@@ -468,22 +470,55 @@ export function designs(locale: Locale): Design[] {
 								heading: null,
 								file: null,
 								embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+								orientation: "horizontal",
 								poster: placeholderMedia("design-video-poster", 1920, 1080),
 								caption: t(locale, "Design video caption"),
 							}
-						: null,
+						: fixture.slug === "standard-design-2"
+							? {
+									id: 2,
+									heading: null,
+									file: null,
+									embedUrl: "https://www.youtube.com/watch?v=mOFw8Q8zpjs",
+									orientation: "vertical",
+									poster: null,
+									caption: t(locale, "Vertical video caption"),
+								}
+							: fixture.slug === "standard-design-4"
+								? {
+										id: 3,
+										heading: null,
+										file: {
+											...placeholderMedia("design-clip", 1080, 1920),
+											name: "design-clip.mp4",
+											url: "https://media.example/design-clip.mp4",
+											mime: "video/mp4",
+										},
+										embedUrl: null,
+										orientation: "horizontal",
+										poster: null,
+										caption: t(locale, "Uploaded video caption"),
+									}
+								: null,
 				description: fixture.details ? placeholderMarkdown(locale) : null,
 				categories: all.filter((category) => fixture.categories.includes(category.documentId)),
 				primaryCategory: all.find((category) => category.documentId === primaryId) ?? null,
 				tags: allTags.filter((tag) => fixture.tags?.includes(tag.documentId)),
 				storeLinks: fixture.details
 					? [
-							{ id: 1, platform: "own-store", url: "https://example.com/store/item", label: null },
+							{
+								id: 1,
+								platform: "own-store",
+								url: "https://example.com/store/item",
+								price: 99,
+								currency: "CZK",
+							},
 							{
 								id: 2,
 								platform: "printables",
 								url: "https://example.com/printables/item",
-								label: null,
+								price: null,
+								currency: "CZK",
 							},
 						]
 					: [],

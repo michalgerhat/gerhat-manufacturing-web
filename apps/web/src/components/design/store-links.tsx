@@ -3,7 +3,7 @@ import { ExternalLinkIcon } from "#/icons";
 import { trackEvent } from "#/lib/analytics";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
-import type { StoreLink } from "#/lib/store-links";
+import { formatPrice, type StoreLink } from "#/lib/store-links";
 import { m } from "#/paraglide/messages";
 
 export interface StoreLinksProps {
@@ -25,6 +25,17 @@ const platformNames: Record<StoreLink["platform"], (locale: Locale) => string> =
 	other: (locale) => m.store_other({}, { locale }),
 };
 
+/** "Free – Printables", "10 Kč – Náš e-shop": the price (or Free), then the store. */
+export function buttonText(link: StoreLink, locale: Locale): string {
+	return m.store_button(
+		{
+			price: link.price ? formatPrice(link.price, locale) : m.store_free({}, { locale }),
+			store: platformNames[link.platform](locale),
+		},
+		{ locale },
+	);
+}
+
 /** The own store is the site's accent button, any other store an outlined one; platforms have their own colours. */
 const buttonProps = (platform: StoreLink["platform"]) =>
 	platform === "own-store"
@@ -40,7 +51,11 @@ const buttonProps = (platform: StoreLink["platform"]) =>
  */
 export function StoreLinks({ locale, links, design, className }: StoreLinksProps) {
 	const trackStoreClick = (link: StoreLink) =>
-		trackEvent("store_click", { ...(design && { design }), platform: link.platform, locale });
+		trackEvent("store_click", {
+			...(design && { design }),
+			platform: link.platform,
+			locale,
+		});
 	return (
 		<ul className={cn("flex flex-wrap gap-3", className)}>
 			{links.map((link) => (
@@ -48,12 +63,14 @@ export function StoreLinks({ locale, links, design, className }: StoreLinksProps
 					<Button asChild {...buttonProps(link.platform)}>
 						<a
 							href={link.url}
+							target="_blank"
+							rel="noopener noreferrer"
 							data-platform={link.platform}
 							onClick={() => trackStoreClick(link)}
 							// A middle click opens a tab without a `click` event.
 							onAuxClick={(event) => event.button === 1 && trackStoreClick(link)}
 						>
-							{link.label ?? platformNames[link.platform](locale)}
+							{buttonText(link, locale)}
 							<ExternalLinkIcon size={18} />
 						</a>
 					</Button>

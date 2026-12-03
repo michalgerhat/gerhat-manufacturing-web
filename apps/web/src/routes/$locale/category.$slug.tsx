@@ -92,13 +92,12 @@ function CategoryPage() {
 			name: ancestor.name,
 			href: paths.category(locale, ancestor.slug),
 		})),
-		{ name: category.name, href: paths.category(locale, category.slug, { sort, page: data.page }) },
 	];
 
 	return (
 		<div className="page-container py-8 sm:py-10">
-			<Breadcrumbs locale={locale} items={trail} />
-			<h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">{category.name}</h1>
+			<Breadcrumbs locale={locale} items={trail} className="mb-4" />
+			<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{category.name}</h1>
 			{data.description && data.page === 1 && (
 				<Markdown className="mt-4 text-ink-muted" headingLevel={1}>
 					{data.description}

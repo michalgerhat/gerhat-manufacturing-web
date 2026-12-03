@@ -208,6 +208,8 @@ export interface BlocksVideo extends Struct.ComponentSchema {
     embedUrl: Schema.Attribute.String;
     file: Schema.Attribute.Media<'videos'>;
     heading: Schema.Attribute.String;
+    orientation: Schema.Attribute.Enumeration<['horizontal', 'vertical']> &
+      Schema.Attribute.DefaultTo<'horizontal'>;
     poster: Schema.Attribute.Media<'images'>;
   };
 }
@@ -296,7 +298,8 @@ export interface SharedStoreLink extends Struct.ComponentSchema {
     icon: 'shoppingCart';
   };
   attributes: {
-    label: Schema.Attribute.String;
+    currency: Schema.Attribute.Enumeration<['CZK', 'EUR', 'USD']> &
+      Schema.Attribute.DefaultTo<'CZK'>;
     platform: Schema.Attribute.Enumeration<
       [
         'own-store',
@@ -311,6 +314,13 @@ export interface SharedStoreLink extends Struct.ComponentSchema {
     > &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'own-store'>;
+    price: Schema.Attribute.Decimal &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
     url: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }

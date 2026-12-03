@@ -51,6 +51,36 @@
 		0 12px 32px -8px oklch(0.21 0.006 285 / 0.18), 0 2px 6px oklch(0.21 0.006 285 / 0.06);
 }
 
+/*
+ * The tallest a video gets: 40rem, a little taller than the design gallery's carousel on a
+ * desktop, or less on a short screen, so the whole player (with its controls) stays in view.
+ */
+:root {
+	--video-max-height: min(40rem, 80svh);
+}
+
+/*
+ * A video's "cinema" band: light grey across the whole screen, as tall as the player, behind it.
+ * The band is a layer under the player (so the play button's focus ring isn't cut off), widened
+ * by a shadow and cut to the player's height, which never makes the page scroll sideways.
+ */
+@utility cinema {
+	position: relative;
+	isolation: isolate;
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		/* Between the muted surface and the lines: clearly a band, still in the background. */
+		--cinema: oklch(0.935 0.004 286);
+		background: var(--cinema);
+		box-shadow: 0 0 0 100vmax var(--cinema);
+		clip-path: inset(0 -100vmax);
+	}
+}
+
 /* Centred page column with fluid side padding. */
 @utility page-container {
 	inline-size: 100%;
@@ -232,13 +262,17 @@
 	inline-size: max-content;
 	overflow: visible;
 
-	/* Bridge over the gap, so moving the pointer from the item into the list doesn't leave it. */
+	/*
+	 * Bridge over the gap, so moving the pointer from the item into the list doesn't leave it. It
+	 * starts inside the list's border, so it is that much taller (and overlaps the item a little,
+	 * so no pixel row between them is outside both).
+	 */
 	&::before {
 		content: "";
 		position: absolute;
 		inset-inline: 0;
 		inset-block-end: 100%;
-		block-size: 0.5rem;
+		block-size: calc(0.5rem + 2px);
 	}
 
 	&:popover-open {

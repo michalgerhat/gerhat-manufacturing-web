@@ -17,6 +17,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 11 Analytics: PR #16
 - [ ] 12 QA + launch
 - [x] 13 CMS editing: shared slug/relations, locale copies, design video, hero media position, media hints
+- [x] 14 Vertical videos: orientation toggle for YouTube/Vimeo, portrait uploads at the narrow width
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
@@ -27,7 +28,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **02:** dev ports are Postgres **5433** and Strapi **1338**, because 5432 and 1337 are taken by other software on the dev machine. Production ports are unaffected.
 - **02:** media upload goes to local disk for now. The Cloudflare R2 provider is set up with production infra in increment 10.
 - **02:** `packages/cms-types` uses a small generator that reads the schema JSON, instead of Strapi's own generated types, so the web app doesn't depend on `@strapi/strapi`.
-- **02:** store links are **shared** across locales (one URL per platform). Make them localized if the Czech and English stores ever differ.
+- **02:** store links are **shared** across locales (one URL per platform). Make them localized if the Czech and English stores ever differ. *(14: still shared; the label is gone, the site names the platform, and a link has an optional price.)*
 - **03:** the language switch is a plain link to each other locale (with `hreflang`), not a Radix DropdownMenu. With two locales a menu only adds a click, and links work without JS.
 - **03:** UI messages are called with an explicit locale (`m.key(inputs, { locale })`) taken from the route, instead of Paraglide's URL/cookie strategies and server middleware. This keeps the locale out of global state during concurrent SSR requests. The generated `src/paraglide` is git-ignored and compiled by the Vite plugin, or by `pnpm --filter @gerhat/web i18n` before typecheck.
 - **03:** e2e tests run the production build against a small mock Strapi (`apps/web/e2e/strapi-mock.ts`) that answers with the same MSW handlers the unit tests use.
@@ -102,6 +103,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **13:** Strapi 5 treats every `uid` and relation field as per-locale and ignores `localized: false` on them. `locale-sync.ts` now keeps the slug in sync too, and the admin (`src/admin/app.ts`) makes slug and shared relations read-only outside English.
 - **13:** missing locales: saving the English version creates every missing locale as a full copy. A copy whose text still equals the English text follows English (draft and publish) until someone edits it. Publishing English also publishes a locale that has no published version. Existing content is backfilled on startup. The owner chose this over a web-side fallback to English.
 - **13:** uploads are limited to the formats every browser shows (JPG, PNG, WebP, AVIF, GIF, MP4, WebM) plus PDF. HEIC and QuickTime used to upload and then didn't display. Media fields say which formats they take, and how to reorder several files (drag in the picker's "Selected assets" tab, built into Strapi 5.64).
+- **14:** the shared fields (slug, categories, primary category, tags) look like Strapi's own shared fields (kind, cover…): no "localized" icon, and read-only with a lock outside English. Store links have no label any more (the site names the platform) and an optional price with its currency (CZK, EUR, USD), shown in the button ("Free – Printables", "10 Kč – Náš e-shop"). Uploaded videos get their width and height from the file's header (`src/video-size.ts`), as Strapi measures images only.
 - **11:** **live on 2 Dec 2026**: the owner added the site in Umami and put its ID in the VPS `.env` (`UMAMI_WEBSITE_ID`, runbook step 5.4) before approving the deploys. Checked in production: every page loads the tracker from `/_s/script.js` with `data-domains="gerhat.cz"`, `/_s/api/send` reaches Umami, other `/_s/` paths go to the website, and `/api/revalidate` is still 404 from outside. The owner's visit showed in Umami's Realtime view.
 
 ---
@@ -197,7 +199,7 @@ gerhat-manufacturing-web/          pnpm workspaces + Turborepo
 Collection types (localized unless noted; **`slug` is always non-localized**, unique and shared by all language versions):
 - **Category**: name, slug, description (md), cover image, `parent` → Category (self-relation; `children` is the inverse), `order` (sibling order), `showInMenu`, seo. **Nested** with no hard limit, but the header shows 2 levels: top-level categories are the dropdown triggers and their children are the dropdown links. Deeper levels appear as sub-category chips on the category page.
 - **Tag**: name, slug. Flat, cross-cutting attributes such as material, "no supports" or "gift". Shown on the item page and used to rank search results. No tag pages at launch, since they would be thin duplicate content.
-- **Design**: kind (`halo` | `standard`), title, slug, excerpt, cover, gallery (media multi), description (markdown), **categories ↔ (many-to-many)**, **primaryCategory** → Category (for the breadcrumb and JSON-LD), **sortIndex** (integer, the "default" sort; lower comes first, ties fall back to title), tags ↔, storeLinks (repeatable: label, url, platform enum e.g. own store / Printables / MakerWorld), specs (repeatable key/value: material, print time, supports…), seo, **body** (dynamic zone – rendered only for halo).
+- **Design**: kind (`halo` | `standard`), title, slug, excerpt, cover, gallery (media multi), description (markdown), **categories ↔ (many-to-many)**, **primaryCategory** → Category (for the breadcrumb and JSON-LD), **sortIndex** (integer, the "default" sort; lower comes first, ties fall back to title), tags ↔, storeLinks (repeatable: platform enum e.g. own store / Printables / MakerWorld, url, optional price + currency CZK/EUR/USD), specs (repeatable key/value: material, print time, supports…), seo, **body** (dynamic zone – rendered only for halo).
 Single types:
 - **Home** – hero, featured categories ↔, blocks dynamic zone (incl. repeatable design lanes).
 - **About** – blocks dynamic zone.
@@ -299,6 +301,7 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 | 11 | Analytics: Umami, first-party proxy route, `store_click` + `search` events | Events visible in Umami |
 | 12 | QA pass + launch checklist; content entry by you | Lighthouse ≥ 95 all pages |
 | 13 | CMS editing: shared slug/relations locked outside English, locale copies published with English, optional design video, hero media position, media format hints | Owner can edit in English only and translate later |
+| 14 | Vertical videos: a horizontal/vertical toggle on Video (YouTube/Vimeo), uploads taller than wide shown at the same narrow width | A YouTube Short shows as a 9:16 player without black bars |
 
 Increment 10 needs from you: VPS SSH access for a deploy user, Cloudflare account/DNS for gerhat.cz, R2 bucket, and GitHub secrets.
 

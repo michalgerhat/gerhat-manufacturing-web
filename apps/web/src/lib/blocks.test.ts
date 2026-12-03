@@ -4,7 +4,7 @@ import { embedFor, isSafeHref, toBlocks } from "./blocks";
 
 const resolve = (url: string) => (url.startsWith("/") ? `https://cms.test${url}` : url);
 const design = [
-	{ platform: "own-store" as const, url: "https://example.com/store/item", label: null },
+	{ platform: "own-store" as const, url: "https://example.com/store/item", price: null },
 ];
 
 describe("toBlocks", () => {
@@ -108,16 +108,20 @@ describe("toBlocks", () => {
 	});
 
 	it("gives a Store CTA without links the design's store links", () => {
-		const cta = (links: { id: number; platform: "etsy"; url: string; label: null }[]) =>
+		const cta = (
+			links: { id: number; platform: "etsy"; url: string; price: null; currency: null }[],
+		) =>
 			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links }], {
 				resolve,
 				fallbackStoreLinks: design,
 			})[0];
 		expect(cta([])).toMatchObject({ links: design });
 		expect(
-			cta([{ id: 1, platform: "etsy", url: "https://example.com/etsy", label: null }]),
+			cta([
+				{ id: 1, platform: "etsy", url: "https://example.com/etsy", price: null, currency: null },
+			]),
 		).toMatchObject({
-			links: [{ platform: "etsy", url: "https://example.com/etsy", label: null }],
+			links: [{ platform: "etsy", url: "https://example.com/etsy", price: null }],
 		});
 		// No links anywhere: nothing to show.
 		expect(
@@ -141,6 +145,7 @@ describe("toBlocks", () => {
 					heading: null,
 					file,
 					embedUrl: "https://youtu.be/aqz-KE-bpKQ",
+					orientation: null,
 					poster: null,
 					caption: null,
 				},
@@ -152,6 +157,77 @@ describe("toBlocks", () => {
 			video: { type: "file", src: "https://cms.test/uploads/clip.mp4", mime: "video/mp4" },
 		});
 	});
+
+	it.each([
+		["vertical", "vertical"],
+		["horizontal", "horizontal"],
+		[null, "horizontal"],
+		["diagonal", "horizontal"],
+	] as const)("maps an embed's orientation %s to %s", (orientation, expected) => {
+		const [video] = toBlocks(
+			[
+				{
+					__component: "blocks.video",
+					id: 1,
+					heading: null,
+					file: null,
+					embedUrl: "https://www.youtube.com/watch?v=mOFw8Q8zpjs",
+					orientation: orientation as "vertical" | "horizontal" | null,
+					poster: null,
+					caption: null,
+				},
+			],
+			{ resolve },
+		);
+		expect(video).toMatchObject({ type: "video", video: { type: "embed", orientation: expected } });
+	});
+
+	it("makes a YouTube Short vertical whatever the toggle says", () => {
+		const [video] = toBlocks(
+			[
+				{
+					__component: "blocks.video",
+					id: 1,
+					heading: null,
+					file: null,
+					embedUrl: "https://youtube.com/shorts/mOFw8Q8zpjs",
+					orientation: "horizontal",
+					poster: null,
+					caption: null,
+				},
+			],
+			{ resolve },
+		);
+		expect(video).toMatchObject({ video: { type: "embed", orientation: "vertical" } });
+	});
+
+	it.each([
+		[null, null, "vertical", "horizontal"],
+		[null, null, null, "horizontal"],
+		[1080, 1920, "horizontal", "vertical"],
+		[1920, 1080, "vertical", "horizontal"],
+	] as const)(
+		"orients an upload of %sx%s by its size, whatever the toggle (%s): %s",
+		(width, height, orientation, expected) => {
+			const file = { ...placeholderMedia("clip"), mime: "video/mp4", width, height };
+			const [video] = toBlocks(
+				[
+					{
+						__component: "blocks.video",
+						id: 1,
+						heading: null,
+						file: file as typeof file & { width: number; height: number },
+						embedUrl: null,
+						orientation,
+						poster: null,
+						caption: null,
+					},
+				],
+				{ resolve },
+			);
+			expect(video).toMatchObject({ video: { type: "file", orientation: expected } });
+		},
+	);
 
 	it("shows each gallery file once", () => {
 		const [gallery] = toBlocks(

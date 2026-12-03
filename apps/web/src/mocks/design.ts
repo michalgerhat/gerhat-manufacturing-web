@@ -1,6 +1,7 @@
 import { DEFAULT_LOCALE, type Design, type Locale } from "@gerhat/cms-types";
 import { toBlocks } from "#/lib/blocks";
 import { galleryItems } from "#/lib/media";
+import { storeLinks as storeLinksOf } from "#/lib/store-links";
 import type { DesignPageData } from "#/server/design";
 import { designCardsFixture } from "./catalog";
 import { categories, designs, tags } from "./fixtures";
@@ -13,11 +14,7 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 	const names = new Map(categories(locale).map((category) => [category.documentId, category]));
 	const primary = shared.primaryCategory ? names.get(shared.primaryCategory.documentId) : undefined;
 	const tagNames = new Map(tags(locale).map((tag) => [tag.documentId, tag.name]));
-	const storeLinks = (shared.storeLinks ?? []).map(({ platform, url, label }) => ({
-		platform,
-		url,
-		label,
-	}));
+	const storeLinks = storeLinksOf(shared.storeLinks);
 	return {
 		slug: design.slug,
 		kind: design.kind,

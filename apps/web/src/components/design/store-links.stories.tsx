@@ -9,21 +9,44 @@ const meta = preview.meta({
 	args: {
 		locale: "en",
 		links: [
-			{ platform: "own-store", url: "https://example.com/store/item", label: null },
-			{ platform: "printables", url: "https://example.com/printables/item", label: null },
-			{ platform: "other", url: "https://example.com/other", label: "[en] Custom label" },
+			{
+				platform: "own-store",
+				url: "https://example.com/store/item",
+				price: { amount: 99, currency: "CZK" },
+			},
+			{ platform: "printables", url: "https://example.com/printables/item", price: null },
+			{
+				platform: "other",
+				url: "https://example.com/other",
+				price: { amount: 4.99, currency: "EUR" },
+			},
 		],
 	},
 });
 
 export const Default = meta.story({
 	play: async ({ canvasElement }) => {
-		const link = within(canvasElement).getByRole("link", { name: "Printables" });
+		const canvas = within(canvasElement);
+		const link = canvas.getByRole("link", { name: "Free – Printables" });
 		await expect(link).toHaveAttribute("href", "https://example.com/printables/item");
+		await expect(canvas.getByRole("link", { name: "99 CZK – Our store" })).toBeVisible();
+		await expect(canvas.getByRole("link", { name: "4.99 EUR – Store" })).toBeVisible();
 	},
 });
 
 /** A click is counted in Umami as `store_click`, with the design, the platform and the locale. */
+/** Czech writes prices its own way. */
+export const Czech = meta.story({
+	args: { locale: "cs" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// Czech separates a price with a no-break space.
+		await expect(canvas.getByRole("link", { name: /^99\s+Kč – Náš e-shop$/ })).toBeVisible();
+		await expect(canvas.getByRole("link", { name: "Zdarma – Printables" })).toBeVisible();
+		await expect(canvas.getByRole("link", { name: /^4,99\s+€ – Obchod$/ })).toBeVisible();
+	},
+});
+
 export const TracksClicks = meta.story({
 	args: { design: "wall-hook" },
 	play: async ({ canvasElement }) => {
@@ -33,7 +56,7 @@ export const TracksClicks = meta.story({
 		const stay = (event: Event) => event.preventDefault();
 		canvasElement.addEventListener("click", stay);
 		try {
-			await userEvent.click(within(canvasElement).getByRole("link", { name: "Printables" }));
+			await userEvent.click(within(canvasElement).getByRole("link", { name: "Free – Printables" }));
 			await expect(track).toHaveBeenCalledOnce();
 			await expect(track).toHaveBeenCalledWith("store_click", {
 				design: "wall-hook",
@@ -61,15 +84,13 @@ export const AllPlatforms = meta.story({
 				"etsy",
 				"other",
 			] as const
-		).map((platform) => ({ platform, url: `https://example.com/${platform}`, label: null })),
+		).map((platform) => ({ platform, url: `https://example.com/${platform}`, price: null })),
 	},
 	play: async ({ canvasElement }) => {
-		const link = within(canvasElement).getByRole("link", { name: "Thingiverse" });
+		const link = within(canvasElement).getByRole("link", { name: "Free – Thingiverse" });
 		await expect(link).toHaveAttribute("href", "https://example.com/thingiverse");
 	},
 });
-
-export const Czech = meta.story({ args: { locale: "cs" } });
 
 export const Mobile = meta.story({
 	globals: { viewport: { value: "mobile1", isRotated: false } },

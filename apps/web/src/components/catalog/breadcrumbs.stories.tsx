@@ -12,26 +12,26 @@ const meta = preview.meta({
 			{ name: "Home", href: "/en" },
 			{ name: "[en] Category A", href: "/en/category/category-a" },
 			{ name: "[en] Category A2", href: "/en/category/category-a2" },
-			{ name: "[en] Category A2a", href: "/en/category/category-a2a" },
 		],
 	},
 });
 
+/** The ancestors of a page (here a sub-sub-category); the page itself is its title. */
 export const Default = meta.story({
 	play: async ({ canvasElement }) => {
 		const nav = within(canvasElement).getByRole("navigation", { name: "Breadcrumbs" });
-		const current = within(nav).getByRole("link", { name: "[en] Category A2a" });
-		await expect(current).toHaveAttribute("aria-current", "page");
+		await expect(within(nav).getAllByRole("link")).toHaveLength(3);
 	},
 });
 
+/** A top-level category's trail would be only the home page, which the header links to: none. */
 export const TopLevel = meta.story({
 	args: {
-		items: [
-			{ name: "Úvod", href: "/cs" },
-			{ name: "[cs] Category A", href: "/cs/category/category-a" },
-		],
+		items: [{ name: "Úvod", href: "/cs" }],
 		locale: "cs",
+	},
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).queryByRole("navigation")).toBeNull();
 	},
 });
 
