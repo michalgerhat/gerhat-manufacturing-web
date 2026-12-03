@@ -148,7 +148,7 @@
       "component": "shared.store-link",
       "pluginOptions": {
         "i18n": {
-          "localized": false
+          "localized": true
         }
       }
     },

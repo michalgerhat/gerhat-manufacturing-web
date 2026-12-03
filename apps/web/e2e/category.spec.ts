@@ -24,12 +24,11 @@ for (const locale of ["en", "cs"] as const) {
 			await expect(page).toHaveTitle(`[${locale}] Category A2 | Gerhat Manufacturing`);
 
 			const trail = page.getByRole("navigation", { name: /Breadcrumbs|Drobečková navigace/ });
-			await expect(trail.getByRole("link")).toHaveText([
+			// The home page is the logo, named for screen readers; the page itself is its title.
+			await expect(trail.getByRole("link").first()).toHaveAccessibleName(
 				locale === "en" ? "Home" : "Úvod",
-				`[${locale}] Category A`,
-				`[${locale}] Category A2`,
-			]);
-			await expect(trail.getByRole("link").last()).toHaveAttribute("aria-current", "page");
+			);
+			await expect(trail.getByRole("link")).toHaveText(["", `[${locale}] Category A`]);
 
 			await expect(
 				page.getByRole("link", { name: `[${locale}] Category A2a`, exact: true }).last(),

@@ -13,7 +13,8 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 	const names = new Map(categories(locale).map((category) => [category.documentId, category]));
 	const primary = shared.primaryCategory ? names.get(shared.primaryCategory.documentId) : undefined;
 	const tagNames = new Map(tags(locale).map((tag) => [tag.documentId, tag.name]));
-	const storeLinks = (shared.storeLinks ?? []).map(({ platform, url, label }) => ({
+	// Localized (for their labels), like the site reads them.
+	const storeLinks = (design.storeLinks ?? []).map(({ platform, url, label }) => ({
 		platform,
 		url,
 		label,

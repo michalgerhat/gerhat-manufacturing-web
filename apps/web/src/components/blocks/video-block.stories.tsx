@@ -82,7 +82,7 @@ export const VerticalEmbed = meta.story({
 	},
 });
 
-/** A vertical upload (Strapi stores no video dimensions, so the editor's toggle tells). */
+/** A vertical upload: its size (read by the CMS on upload) gives its shape from the start. */
 export const VerticalUploadedFile = meta.story({
 	args: {
 		block: {
@@ -91,8 +91,8 @@ export const VerticalUploadedFile = meta.story({
 				type: "file",
 				src: "/placeholder.mp4",
 				mime: "video/mp4",
-				width: null,
-				height: null,
+				width: 1080,
+				height: 1920,
 				orientation: "vertical",
 				poster: null,
 				label: "",

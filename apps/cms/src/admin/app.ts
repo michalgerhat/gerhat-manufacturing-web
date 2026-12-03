@@ -13,8 +13,8 @@ interface Field {
 	name: string;
 	attribute: Attribute;
 	hint?: string;
-	disabled?: boolean;
 	labelAction?: unknown;
+	disabled?: boolean;
 }
 
 type Row = Field[];
@@ -34,7 +34,7 @@ const DESIGN_VIDEO_HINT =
 	"Shown above the description of a standard design. Halo designs place videos as Video blocks in the body.";
 
 const VIDEO_ORIENTATION_HINT =
-	"Vertical shows a narrower 9:16 player: set it for videos filmed upright (phone videos). YouTube Shorts links are vertical whatever is set here.";
+	"For YouTube/Vimeo links: set Vertical for a video filmed upright, so it plays in a 9:16 player. Shorts links are vertical anyway, and uploaded files keep their own shape.";
 
 /** The design's own video (a Video block as a field; only designs have one). */
 const isDesignVideo = (field: Field) =>
@@ -54,23 +54,38 @@ function withHint(field: Field, hint: string): Field {
 
 /**
  * Edit-view tweaks:
- * - outside the default locale, shared fields are read-only, with a hint instead of i18n's
- *   misleading "unique for the selected locale" icon. Not on a create page, where a document
- *   that only exists in another locale needs them filled in;
+ * - shared fields (slug, relations) look and behave like Strapi's own shared fields (kind,
+ *   cover…): i18n calls every uid and relation "unique for the selected locale" whatever the
+ *   schema says, so they get the label action i18n gives those fields instead (no icon in the
+ *   default locale, a lock in the others), and are read-only outside the default locale, where
+ *   `src/locale-sync.ts` copies them from. Not on a create page, where a document that only
+ *   exists in another locale needs them filled in;
  * - media fields say which formats they take and how to reorder several files;
- * - the design's video says where it shows, and a video's orientation when to set it.
+ * - the design's video says where it shows, and a video's orientation what it is for.
  */
 function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 	const locale = query.plugins?.i18n?.locale;
-	const lockShared =
+	const locked =
 		locale !== undefined &&
 		locale !== DEFAULT_LOCALE &&
 		!window.location.pathname.endsWith("/create");
+	// The label action of a field Strapi itself shares (this hook runs after i18n's).
+	const sharedLabelAction = layout.layout
+		.flat(2)
+		.find(
+			(field) =>
+				!isSharedField(field.attribute) &&
+				field.attribute.pluginOptions?.i18n?.localized === false &&
+				field.labelAction,
+		)?.labelAction;
 
 	const rootField = (field: Field): Field => {
 		const decorated = isDesignVideo(field) ? withHint(field, DESIGN_VIDEO_HINT) : mediaField(field);
-		if (!lockShared || !isSharedField(field.attribute)) return decorated;
-		return { ...withHint(decorated, SHARED_HINT), disabled: true, labelAction: undefined };
+		if (!isSharedField(field.attribute)) return decorated;
+		if (!locked) return { ...decorated, labelAction: sharedLabelAction };
+		// Without a field of Strapi's own to take the lock from (e.g. Tag, Home), a hint says why.
+		const explained = sharedLabelAction ? decorated : withHint(decorated, SHARED_HINT);
+		return { ...explained, labelAction: sharedLabelAction, disabled: true };
 	};
 
 	return {
@@ -103,7 +118,9 @@ function mediaField(field: Field): Field {
 
 export default {
 	config: {},
-	register(app: { registerHook(name: string, fn: (payload: HookPayload) => HookPayload): void }) {
+	// In bootstrap, which runs after the plugins' bootstrap: the i18n plugin decorates the labels
+	// in its own hook there, so this one has to come after it to take its icons off.
+	bootstrap(app: { registerHook(name: string, fn: (payload: HookPayload) => HookPayload): void }) {
 		app.registerHook("Admin/CM/pages/EditView/mutate-edit-view-layout", mutateEditViewLayout);
 	},
 };

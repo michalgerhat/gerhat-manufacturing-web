@@ -20,7 +20,7 @@ export function SpecList({ specs, fit = false, className }: SpecListProps) {
 			className={cn(
 				"divide-y divide-line border-y border-line text-sm",
 				fit &&
-					"grid w-fit max-w-full min-w-72 grid-cols-[minmax(0,auto)_minmax(0,auto)] sm:min-w-80",
+					"grid w-fit max-w-full min-w-72 grid-cols-[minmax(0,auto)_minmax(0,auto)] sm:min-w-80 xl:min-w-120",
 				className,
 			)}
 		>

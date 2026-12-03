@@ -20,7 +20,10 @@ export type VideoSource =
 			mime: string;
 			width: number | null;
 			height: number | null;
-			/** From the file's dimensions when known (Strapi measures images only), else the editor's. */
+			/**
+			 * From the file's size, which the CMS reads from the file on upload (horizontal while it
+			 * has none). The editor's orientation is for embeds only.
+			 */
 			orientation: VideoOrientation;
 			poster: ImageData | null;
 			/** The file's alternative text, used as the video's accessible name. */
@@ -261,11 +264,7 @@ export function toBlocks(
 							width: file.width,
 							height: file.height,
 							orientation:
-								file.width && file.height
-									? file.height > file.width
-										? "vertical"
-										: "horizontal"
-									: chosen,
+								file.width && file.height && file.height > file.width ? "vertical" : "horizontal",
 							poster,
 							label: text(file.alternativeText) ?? "",
 						}

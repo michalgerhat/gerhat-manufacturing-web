@@ -20,7 +20,9 @@ import { type DesignPageData, getDesignPage } from "#/server/design";
  */
 export const Route = createFileRoute("/$locale/design/$slug")({
 	loader: async ({ params }) => {
-		const data = await getDesignPage({ data: { locale: params.locale, slug: params.slug } });
+		const data = await getDesignPage({
+			data: { locale: params.locale, slug: params.slug },
+		});
 		if (!data) throw notFound();
 		return data;
 	},
@@ -44,7 +46,10 @@ export const Route = createFileRoute("/$locale/design/$slug")({
 			ogType: "article",
 			jsonLd: [
 				breadcrumbLd([
-					{ name: m.breadcrumbs_home({}, { locale }), url: url(paths.home(locale)) },
+					{
+						name: m.breadcrumbs_home({}, { locale }),
+						url: url(paths.home(locale)),
+					},
 					...design.categories.map((category) => ({
 						name: category.name,
 						url: url(paths.category(locale, category.slug)),
@@ -84,11 +89,12 @@ function DesignPage() {
 	const design = Route.useLoaderData();
 	return (
 		<div className="page-container py-8 sm:py-10">
-			<DesignBreadcrumbs locale={locale} design={design} />
-
-			<article className="mt-4">
+			<article>
 				<div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+					{/* The breadcrumbs open the header: above the page on a narrow screen, above the
+					    title beside the gallery on a wide one. */}
 					<header className="lg:col-start-2">
+						<DesignBreadcrumbs locale={locale} design={design} />
 						<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{design.title}</h1>
 						{design.excerpt && (
 							<p className="mt-4 text-lg text-pretty text-ink-muted">{design.excerpt}</p>
@@ -147,7 +153,7 @@ function DesignPage() {
 						{/* Description and specs side by side on a wide screen, else one under the other;
 						    centred either way. */}
 						{(design.description || design.specs.length > 0) && (
-							<div className="mt-14 flex flex-col items-center gap-14 xl:flex-row xl:items-start xl:justify-center xl:gap-16">
+							<div className="mt-14 flex flex-col items-center gap-14 xl:flex-row xl:items-start xl:justify-between xl:gap-16">
 								{design.description && (
 									<section
 										aria-labelledby="design-description"
@@ -184,7 +190,7 @@ function DesignPage() {
 	);
 }
 
-/** Home, the primary category and its ancestors, then the design itself. */
+/** Home, then the primary category and its ancestors. */
 function DesignBreadcrumbs({ locale, design }: DesignProps) {
 	const trail = [
 		{ name: m.breadcrumbs_home({}, { locale }), href: paths.home(locale) },
@@ -192,9 +198,8 @@ function DesignBreadcrumbs({ locale, design }: DesignProps) {
 			name: category.name,
 			href: paths.category(locale, category.slug),
 		})),
-		{ name: design.title, href: paths.design(locale, design.slug) },
 	];
-	return <Breadcrumbs locale={locale} items={trail} />;
+	return <Breadcrumbs locale={locale} items={trail} className="mb-4" />;
 }
 
 /** Cards of related designs below the design, when there are any. */

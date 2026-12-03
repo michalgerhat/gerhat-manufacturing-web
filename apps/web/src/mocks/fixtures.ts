@@ -461,7 +461,8 @@ export function designs(locale: Locale): Design[] {
 							placeholderMedia(`${fixture.slug}-tall`, 900, 1200),
 						]
 					: [],
-				// Two standard designs have a video above their description, one of them vertical.
+				// Three standard designs have a video above their description: a YouTube one, a vertical
+				// YouTube one, and an upload (portrait, with the size the CMS reads from the file).
 				video:
 					fixture.slug === "standard-design-1"
 						? {
@@ -483,7 +484,22 @@ export function designs(locale: Locale): Design[] {
 									poster: null,
 									caption: t(locale, "Vertical video caption"),
 								}
-							: null,
+							: fixture.slug === "standard-design-4"
+								? {
+										id: 3,
+										heading: null,
+										file: {
+											...placeholderMedia("design-clip", 1080, 1920),
+											name: "design-clip.mp4",
+											url: "https://media.example/design-clip.mp4",
+											mime: "video/mp4",
+										},
+										embedUrl: null,
+										orientation: "horizontal",
+										poster: null,
+										caption: t(locale, "Uploaded video caption"),
+									}
+								: null,
 				description: fixture.details ? placeholderMarkdown(locale) : null,
 				categories: all.filter((category) => fixture.categories.includes(category.documentId)),
 				primaryCategory: all.find((category) => category.documentId === primaryId) ?? null,

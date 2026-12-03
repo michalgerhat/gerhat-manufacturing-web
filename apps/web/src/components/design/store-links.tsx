@@ -40,7 +40,11 @@ const buttonProps = (platform: StoreLink["platform"]) =>
  */
 export function StoreLinks({ locale, links, design, className }: StoreLinksProps) {
 	const trackStoreClick = (link: StoreLink) =>
-		trackEvent("store_click", { ...(design && { design }), platform: link.platform, locale });
+		trackEvent("store_click", {
+			...(design && { design }),
+			platform: link.platform,
+			locale,
+		});
 	return (
 		<ul className={cn("flex flex-wrap gap-3", className)}>
 			{links.map((link) => (
@@ -48,6 +52,8 @@ export function StoreLinks({ locale, links, design, className }: StoreLinksProps
 					<Button asChild {...buttonProps(link.platform)}>
 						<a
 							href={link.url}
+							target="_blank"
+							rel="noopener noreferrer"
 							data-platform={link.platform}
 							onClick={() => trackStoreClick(link)}
 							// A middle click opens a tab without a `click` event.

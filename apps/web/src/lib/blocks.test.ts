@@ -198,12 +198,12 @@ describe("toBlocks", () => {
 	});
 
 	it.each([
-		[null, null, "vertical", "vertical"],
+		[null, null, "vertical", "horizontal"],
 		[null, null, null, "horizontal"],
 		[1080, 1920, "horizontal", "vertical"],
 		[1920, 1080, "vertical", "horizontal"],
 	] as const)(
-		"orients an upload of %sx%s with the toggle at %s as %s",
+		"orients an upload of %sx%s by its size, whatever the toggle (%s): %s",
 		(width, height, orientation, expected) => {
 			const file = { ...placeholderMedia("clip"), mime: "video/mp4", width, height };
 			const [video] = toBlocks(
