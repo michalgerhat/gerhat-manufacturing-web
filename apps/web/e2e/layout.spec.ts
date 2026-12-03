@@ -124,6 +124,11 @@ for (const locale of ["en", "cs"] as const) {
 				`/${locale}/category/category-a`,
 			);
 			await expect(footer.getByRole("link", { name: "hello@example.com" })).toBeVisible();
+			// The platform name is shown exactly as entered in the CMS.
+			await expect(footer.getByRole("link", { name: "Printables" })).toHaveAttribute(
+				"href",
+				"https://example.com/printables",
+			);
 			await expectNoHorizontalOverflow(page);
 			expect(errors).toEqual([]);
 		});

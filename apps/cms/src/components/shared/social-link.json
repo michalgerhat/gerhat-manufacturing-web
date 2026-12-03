@@ -6,22 +6,9 @@
   },
   "attributes": {
     "platform": {
-      "type": "enumeration",
-      "enum": [
-        "instagram",
-        "facebook",
-        "youtube",
-        "tiktok",
-        "x",
-        "threads",
-        "bluesky",
-        "printables",
-        "makerworld",
-        "github",
-        "linkedin",
-        "other"
-      ],
-      "required": true
+      "type": "string",
+      "required": true,
+      "maxLength": 40
     },
     "url": {
       "type": "string",

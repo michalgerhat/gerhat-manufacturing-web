@@ -551,8 +551,8 @@ export function global(locale: Locale): Global {
 			vatId: null,
 		},
 		socials: [
-			{ id: 1, platform: "instagram", url: "https://example.com/instagram" },
-			{ id: 2, platform: "printables", url: "https://example.com/printables" },
+			{ id: 1, platform: "Instagram", url: "https://example.com/instagram" },
+			{ id: 2, platform: "Printables", url: "https://example.com/printables" },
 		],
 		defaultSeo: {
 			id: 1,
