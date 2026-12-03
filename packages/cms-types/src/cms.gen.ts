@@ -66,10 +66,11 @@ export interface BlocksRichDesignLane {
 	id: number;
 	heading: string;
 	text: string | null;
-	textColor: "white" | "black";
 	media?: Media | null;
 	mediaPosition: "left" | "right";
 	designs?: Design[];
+	ctaLabel: string | null;
+	ctaUrl: string | null;
 }
 
 /** Rich text · Markdown · Source: components/blocks/rich-text.json */

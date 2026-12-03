@@ -31,7 +31,7 @@ export function Button({
 			type={asChild ? type : (type ?? "button")}
 			className={cn(
 				// min-height (not a fixed height) so text isn't clipped when users increase spacing (WCAG 1.4.12).
-				"inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 py-2 text-sm font-medium transition-colors",
+				"inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2 text-base font-medium transition-colors",
 				"focus-visible:outline-2 focus-visible:outline-accent",
 				"disabled:pointer-events-none disabled:opacity-50",
 				variants[variant],

@@ -141,6 +141,7 @@ describe("loadHomePage", () => {
 			heading: "[cs] Rich lane heading",
 			text: "[cs] Rich lane text.",
 			media: { type: "image", image: { alt: "Placeholder rich-lane" } },
+			cta: { label: "[cs] Rich lane action", url: "/cs/category/category-a" },
 		});
 		expect(rich?.type === "rich-design-lane" && rich.designs.map((d) => d.slug)).toEqual([
 			"standard-design-1",

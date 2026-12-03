@@ -1,9 +1,12 @@
 import { useId } from "react";
+import { Button } from "#/components/ui/button";
 import { CmsImage } from "#/components/ui/cms-image";
+import { ExternalLinkIcon } from "#/icons";
 import type { Block } from "#/lib/blocks";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { GalleryItem } from "#/lib/media";
+import { isHttpUrl } from "#/lib/paths";
 import { blockHeadingClass } from "./block-section";
 import { LaneTrack, laneVars } from "./lane-track";
 
@@ -41,7 +44,8 @@ const MEDIA_SIZES = "(min-width: 64rem) 50vw, (min-width: 48rem) 60vw, 100vw";
  * (cropped to fill it) and fading into white towards the cards; the text and the lane sit beside
  * it. The lane runs out to the screen's other edge and scrolls and pages like a plain one
  * (`LaneTrack`); cards moving towards the media fade into it. Below `md` the media is a
- * full-width banner fading into white behind the text and the top of the grid of cards. Without
+ * full-width banner fading into white behind the text and the top of the grid of cards. An optional
+ * button (`cta`) stands centred below the cards. Without
  * media it is a plain lane with a centred heading.
  */
 export function RichDesignLaneBlock({ locale, block, priority = false }: RichDesignLaneBlockProps) {
@@ -66,7 +70,7 @@ export function RichDesignLaneBlock({ locale, block, priority = false }: RichDes
 			{media && (
 				<div
 					className={cn(
-						"relative isolate max-md:mb-6 max-md:h-48 md:row-span-2 md:row-start-1",
+						"relative isolate max-md:mb-6 max-md:h-48 md:row-span-3 md:row-start-1",
 						right ? "md:col-start-2" : "md:col-start-1",
 					)}
 				>
@@ -128,6 +132,26 @@ export function RichDesignLaneBlock({ locale, block, priority = false }: RichDes
 							: "md:col-start-2 md:row-start-2 md:-ms-(--lane-overlap)"),
 				)}
 			/>
+			{block.cta && (
+				<div
+					className={cn(
+						// Positioned, so it paints over the media reaching down behind it on phones.
+						"relative mt-8 text-center",
+						// Centred below the cards, clear of the lane's fading end next to the media.
+						media &&
+							(right
+								? "md:col-start-1 md:row-start-3 md:pe-[calc(var(--lane-fade)-var(--lane-overlap))]"
+								: "md:col-start-2 md:row-start-3 md:ps-[calc(var(--lane-fade)-var(--lane-overlap))]"),
+					)}
+				>
+					<Button asChild>
+						<a href={block.cta.url}>
+							{block.cta.label}
+							{isHttpUrl(block.cta.url) && <ExternalLinkIcon size={18} />}
+						</a>
+					</Button>
+				</div>
+			)}
 			{media && (
 				// A soft grey shadow cast upwards from the block's bottom edge, screen-wide (through its
 				// share of the space around it): it separates it from the next block, even another rich

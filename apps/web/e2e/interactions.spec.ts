@@ -474,6 +474,22 @@ test.describe("home page", () => {
 		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
+	test("a rich lane's button opens its link", async ({ page }) => {
+		await page.goto("/en");
+		await richSection(page).getByRole("link", { name: "[en] Rich lane action" }).click();
+		await expect(page).toHaveURL(/\/en\/category\/category-a$/);
+		await expect(h1(page)).toHaveText("[en] Category A");
+	});
+
+	test("a rich lane's button opens its link with the keyboard", async ({ page }) => {
+		test.skip(isMobile(page), "desktop keyboard");
+		await page.goto("/en");
+		await richSection(page).getByRole("link", { name: "[en] Rich lane action" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/en\/category\/category-a$/);
+		await expect(h1(page)).toHaveText("[en] Category A");
+	});
+
 	test("tabbing through a lane brings each card into view", async ({ page }) => {
 		test.skip(isMobile(page), "desktop keyboard");
 		await page.goto("/en");

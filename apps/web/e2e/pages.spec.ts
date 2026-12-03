@@ -143,6 +143,14 @@ test.describe("home page", () => {
 		const first = await cards.first().boundingBox();
 		// The text stands above the cards, never on the media's visible part.
 		expect((caption?.y ?? 0) + (caption?.height ?? 0)).toBeLessThanOrEqual(first?.y ?? 0);
+		// The button stands centred below every card.
+		const button = await section.getByRole("link", { name: "[cs] Rich lane action" }).boundingBox();
+		const last = await cards.last().boundingBox();
+		expect(button?.y ?? 0).toBeGreaterThanOrEqual((last?.y ?? 0) + (last?.height ?? 0));
+		const lane = await section.getByRole("list").boundingBox();
+		const laneMiddle = (lane?.x ?? 0) + (lane?.width ?? 0) / 2;
+		const buttonMiddle = (button?.x ?? 0) + (button?.width ?? 0) / 2;
+		if (isMobile(page)) expect(Math.abs(buttonMiddle - laneMiddle)).toBeLessThan(2);
 		if (isMobile(page)) {
 			// A full-width banner above the text.
 			expect(Math.abs(media?.x ?? 1)).toBeLessThan(1);

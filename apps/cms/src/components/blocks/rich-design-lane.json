@@ -13,15 +13,6 @@
     "text": {
       "type": "text"
     },
-    "textColor": {
-      "type": "enumeration",
-      "enum": [
-        "white",
-        "black"
-      ],
-      "default": "white",
-      "required": true
-    },
     "media": {
       "type": "media",
       "multiple": false,
@@ -43,6 +34,12 @@
       "type": "relation",
       "relation": "oneToMany",
       "target": "api::design.design"
+    },
+    "ctaLabel": {
+      "type": "string"
+    },
+    "ctaUrl": {
+      "type": "string"
     }
   }
 }

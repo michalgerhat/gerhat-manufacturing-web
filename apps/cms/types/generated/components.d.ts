@@ -129,6 +129,8 @@ export interface BlocksRichDesignLane extends Struct.ComponentSchema {
     icon: 'apps';
   };
   attributes: {
+    ctaLabel: Schema.Attribute.String;
+    ctaUrl: Schema.Attribute.String;
     designs: Schema.Attribute.Relation<'oneToMany', 'api::design.design'>;
     heading: Schema.Attribute.String & Schema.Attribute.Required;
     media: Schema.Attribute.Media<'images' | 'videos'>;
@@ -136,9 +138,6 @@ export interface BlocksRichDesignLane extends Struct.ComponentSchema {
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'left'>;
     text: Schema.Attribute.Text;
-    textColor: Schema.Attribute.Enumeration<['white', 'black']> &
-      Schema.Attribute.Required &
-      Schema.Attribute.DefaultTo<'white'>;
   };
 }
 

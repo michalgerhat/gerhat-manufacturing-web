@@ -88,7 +88,7 @@ export function LaneTrack({ locale, designs, priority = false, panel, className 
 				<ul
 					ref={trackRef}
 					className={cn(
-						"grid gap-y-14 min-[31.25rem]:grid-cols-2 min-[31.25rem]:gap-x-10 md:-my-2 md:flex md:snap-x md:snap-mandatory md:flex-row md:gap-x-(--lane-gap) md:overflow-x-auto md:overscroll-x-contain md:py-2 md:[scrollbar-width:none] motion-safe:md:scroll-smooth",
+						"grid gap-y-14 max-sm:gap-y-8 min-[31.25rem]:grid-cols-2 min-[31.25rem]:gap-x-10 md:-my-2 md:flex md:snap-x md:snap-mandatory md:flex-row md:gap-x-(--lane-gap) md:overflow-x-auto md:overscroll-x-contain md:py-2 md:[scrollbar-width:none] motion-safe:md:scroll-smooth",
 						// Cards scrolling into the padding beside a panel fade to transparent, into its media.
 						panel === "start"
 							? "md:scroll-ps-(--lane-fade) md:scroll-pe-(--lane-gutter) md:ps-(--lane-fade) md:pe-(--lane-gutter) md:[mask-image:linear-gradient(to_right,transparent,black_var(--lane-fade))]"
