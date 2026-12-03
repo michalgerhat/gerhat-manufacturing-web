@@ -248,7 +248,10 @@ function wheelDelta(event: WheelEvent): number {
 
 /** How far one button press moves: one card and the gap after it, from one snap point to the next. */
 function cardStep(track: HTMLElement): number {
-	const [first, second] = [...track.children].map((card) => card.getBoundingClientRect());
+	// Only the first two cards: measuring every card would grow with the lane on each wheel notch
+	// and scroll frame.
+	const first = track.children[0]?.getBoundingClientRect();
+	const second = track.children[1]?.getBoundingClientRect();
 	if (!first) return 0;
 	return second ? second.left - first.left : first.width;
 }
