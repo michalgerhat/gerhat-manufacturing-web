@@ -257,23 +257,11 @@ export interface SharedSocialLink extends Struct.ComponentSchema {
     icon: 'earth';
   };
   attributes: {
-    platform: Schema.Attribute.Enumeration<
-      [
-        'instagram',
-        'facebook',
-        'youtube',
-        'tiktok',
-        'x',
-        'threads',
-        'bluesky',
-        'printables',
-        'makerworld',
-        'github',
-        'linkedin',
-        'other',
-      ]
-    > &
-      Schema.Attribute.Required;
+    platform: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
     url: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }

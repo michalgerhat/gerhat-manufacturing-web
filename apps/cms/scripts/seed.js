@@ -336,7 +336,7 @@ async function seed(app) {
 		{
 			siteName: "Gerhat Manufacturing",
 			contact: { email: "hello@example.com" },
-			socials: [{ platform: "instagram", url: "https://example.com/instagram" }],
+			socials: [{ platform: "Instagram", url: "https://example.com/instagram" }],
 		},
 		(locale) => ({ tagline: t(locale, "Tagline") }),
 	);

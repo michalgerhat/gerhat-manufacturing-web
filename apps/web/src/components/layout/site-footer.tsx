@@ -17,21 +17,6 @@ export interface SiteFooterProps {
 	year: number;
 }
 
-const platformNames: Record<SharedSocialLink["platform"], string> = {
-	instagram: "Instagram",
-	facebook: "Facebook",
-	youtube: "YouTube",
-	tiktok: "TikTok",
-	x: "X",
-	threads: "Threads",
-	bluesky: "Bluesky",
-	printables: "Printables",
-	makerworld: "MakerWorld",
-	github: "GitHub",
-	linkedin: "LinkedIn",
-	other: "Web",
-};
-
 const headingClass = "text-sm font-semibold text-ink";
 const linkClass =
 	"focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm text-sm text-ink-muted underline-offset-4 hover:text-accent-strong hover:underline pointer-fine:min-h-8";
@@ -86,7 +71,7 @@ export function SiteFooter({
 								<li key={social.id}>
 									<a href={social.url} rel="me noopener" className={linkClass}>
 										<LinkIcon size={18} className="shrink-0" />
-										{platformNames[social.platform]}
+										{social.platform}
 									</a>
 								</li>
 							))}

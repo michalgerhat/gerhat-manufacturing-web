@@ -220,7 +220,7 @@ Single types:
 - Engine: **MiniSearch in-memory index on the web server**, one per locale, built from Strapi (title, excerpt, category names, tag names, plain-text description). It is rebuilt on the Strapi publish webhook and also every 10 minutes as a fallback. It handles prefix and fuzzy matching, boosts title matches, and **folds diacritics** (NFD normalization) so "sroub" finds "šroub". It is exposed as a server function, so no extra service and no index is shipped to the browser.
 - Upgrade path if the catalog reaches thousands of items: a Meilisearch container plus the `strapi-plugin-meilisearch` sync plugin, with the same UI.
 - Analytics: Umami event `search` with the query length (not the text) and the result count; zero-result searches are worth reviewing.
-- **Global** – site name, logo, contact (email, address, company IDs), socials (platform enum + url), default seo.
+- **Global** – site name, logo, contact (email, address, company IDs), socials (platform name as free text + url), default seo.
 Shared components: `seo { metaTitle, metaDescription, ogImage, noindex }`.
 Halo blocks (one React component + story each): `hero`, `richText` (md), `mediaText` (split), `gallery`, `video` (upload | embed), `featureGrid` (icon from our SVG set + text), `specs`, `storeCta`, `quote`, `stepsTimeline`. Unknown block → skipped + logged, never crashes the page.
 
@@ -303,6 +303,7 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 | 12 | QA pass + launch checklist; content entry by you | Lighthouse ≥ 95 all pages |
 | 13 | CMS editing: shared slug/relations locked outside English, locale copies published with English, optional design video, hero media position, media format hints | Owner can edit in English only and translate later |
 | 14 | Vertical videos: a horizontal/vertical toggle on Video (YouTube/Vimeo), uploads taller than wide shown at the same narrow width | A YouTube Short shows as a 9:16 player without black bars |
+| 16 | Social links: the platform is free text (any network or store), shown in the footer as entered | Owner can add Reddit or a store without a code change |
 
 Increment 10 needs from you: VPS SSH access for a deploy user, Cloudflare account/DNS for gerhat.cz, R2 bucket, and GitHub secrets.
 

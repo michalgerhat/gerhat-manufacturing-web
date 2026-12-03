@@ -130,7 +130,7 @@ export interface SharedSeo {
 /** Social link · Source: components/shared/social-link.json */
 export interface SharedSocialLink {
 	id: number;
-	platform: "instagram" | "facebook" | "youtube" | "tiktok" | "x" | "threads" | "bluesky" | "printables" | "makerworld" | "github" | "linkedin" | "other";
+	platform: string;
 	url: string;
 }
 
