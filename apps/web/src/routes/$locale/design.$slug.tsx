@@ -114,7 +114,8 @@ function DesignPage() {
 								<StoreLinks locale={locale} links={design.storeLinks} design={design.slug} />
 							</section>
 						)}
-						{/* A standard design shows its specs beside the description instead. */}
+						{/* Halo designs (with blocks) list their specs here; a standard design shows them
+						    beside the description. */}
 						{design.blocks.length > 0 && design.specs.length > 0 && (
 							<section aria-labelledby="design-specs">
 								<h2 id="design-specs" className="mb-3 text-sm font-semibold text-ink-muted">
