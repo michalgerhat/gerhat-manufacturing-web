@@ -12,8 +12,8 @@ const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
 
 const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 
-/** Below `sm` a design lane is a column instead of a scrolling row. */
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
+/** Below `md` a design lane is a grid instead of a scrolling row. */
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 const featuredSection = (page: Page) => page.getByRole("region", { name: "[en] Featured designs" });
 const featuredLane = (page: Page) => featuredSection(page).getByRole("list");
@@ -38,6 +38,17 @@ const cardInView = (lane: Locator, index: number) =>
 		const box = list.getBoundingClientRect();
 		return !!card && card.left >= box.left - 1 && card.right <= box.right + 1;
 	}, index);
+
+/** Where a lane's card (by index) starts, in whole pixels from the lane's left edge. */
+const cardLeft = (lane: Locator, index: number) =>
+	lane.evaluate(
+		(list, at) =>
+			Math.round(
+				(list.children[at]?.getBoundingClientRect().left ?? Number.NaN) -
+					list.getBoundingClientRect().left,
+			),
+		index,
+	);
 
 /**
  * A real touch swipe from right to left across `target`, through CDP. The finger travels the
@@ -303,19 +314,25 @@ test.describe("home page", () => {
 		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
-	test("a lane scrolls sideways with the mouse wheel to a card that was out of view", async ({
-		page,
-	}) => {
-		test.skip(isPhone(page), "phones show a column");
+	test("a mouse's sideways wheel moves a lane one card per notch", async ({ page }) => {
+		test.skip(isPhone(page), "a grid below md");
 		await page.goto("/en");
 		const lane = featuredLane(page);
+		const start = await cardLeft(lane, 0);
 		expect(await cardInView(lane, -1)).toBe(false);
-		// Shift + wheel is how a mouse without a horizontal wheel scrolls sideways.
 		await lane.hover();
+		// Shift + wheel is how a mouse without a horizontal wheel scrolls sideways: one notch, one card.
 		await page.keyboard.down("Shift");
-		for (let step = 0; step < 10; step++) await page.mouse.wheel(0, 400);
+		await page.mouse.wheel(0, 100);
 		await page.keyboard.up("Shift");
-		await expect.poll(() => cardInView(lane, -1)).toBe(true);
+		await expect.poll(() => cardLeft(lane, 1)).toBe(start);
+		await expect.poll(() => isScrolling(lane)).toBe(false);
+		// A tilt wheel's notches, one after another, until the last card is in view.
+		for (let notch = 0; notch < 8 && !(await cardInView(lane, -1)); notch++) {
+			await page.mouse.wheel(100, 0);
+			await expect.poll(() => isScrolling(lane)).toBe(false);
+		}
+		expect(await cardInView(lane, -1)).toBe(true);
 		await lane
 			.getByRole("article")
 			.last()
@@ -324,26 +341,30 @@ test.describe("home page", () => {
 		await expect(h1(page)).toHaveText("[en] Standard design 5");
 	});
 
-	test("a lane's next and previous buttons page through it and wrap around", async ({ page }) => {
+	test("a lane's next and previous buttons move it a card at a time and wrap around", async ({
+		page,
+	}) => {
 		test.skip(isMobile(page), "mouse");
 		await page.goto("/en");
 		const lane = featuredLane(page);
 		const next = featuredSection(page).getByRole("button", { name: "Next designs" });
 		const previous = featuredSection(page).getByRole("button", { name: "Previous designs" });
+		const start = await cardLeft(lane, 0);
 		await lane.hover();
-		// The card peeking in at the end starts the next screenful.
-		expect(await cardInView(lane, 4)).toBe(false);
+		// One card: the second takes the first one's place.
 		await next.click();
-		await expect.poll(() => cardInView(lane, 4)).toBe(true);
-		await expect.poll(() => cardInView(lane, 0)).toBe(false);
+		await expect.poll(() => cardLeft(lane, 1)).toBe(start);
+		expect(await cardInView(lane, 0)).toBe(false);
+		await previous.click();
+		await expect.poll(() => cardLeft(lane, 0)).toBe(start);
 		// Next until the end, where it starts over.
-		for (let press = 0; press < 3 && !(await cardInView(lane, -1)); press++) {
+		for (let press = 0; press < 7 && !(await cardInView(lane, -1)); press++) {
 			await next.click();
 			await expect.poll(() => isScrolling(lane)).toBe(false);
 		}
 		expect(await cardInView(lane, -1)).toBe(true);
 		await next.click();
-		await expect.poll(() => cardInView(lane, 0)).toBe(true);
+		await expect.poll(() => cardLeft(lane, 0)).toBe(start);
 		// Previous from the start jumps to the end.
 		await previous.click();
 		await expect.poll(() => cardInView(lane, -1)).toBe(true);
@@ -355,7 +376,7 @@ test.describe("home page", () => {
 	});
 
 	test("a lane shows a fade at each edge it can scroll towards", async ({ page }) => {
-		test.skip(isPhone(page), "phones show a column");
+		test.skip(isPhone(page), "a grid below md");
 		await page.goto("/en");
 		const frame = featuredLane(page).locator("..");
 		const [start, end] = [
@@ -372,7 +393,7 @@ test.describe("home page", () => {
 	});
 
 	test("a lane reaches the screen's edges, its first card in the page column", async ({ page }) => {
-		test.skip(isPhone(page), "phones show a column");
+		test.skip(isPhone(page), "a grid below md");
 		await page.setViewportSize({ width: 1600, height: 900 });
 		await page.goto("/en");
 		const lane = featuredLane(page);
@@ -392,9 +413,10 @@ test.describe("home page", () => {
 		test.skip(isMobile(page), "mouse and keyboard");
 		await page.goto("/en");
 		const lane = featuredLane(page);
+		const start = await cardLeft(lane, 0);
 		await featuredSection(page).getByRole("button", { name: "Next designs" }).focus();
 		await page.keyboard.press("Enter");
-		await expect.poll(() => cardInView(lane, 4)).toBe(true);
+		await expect.poll(() => cardLeft(lane, 1)).toBe(start);
 	});
 
 	test("a short lane and touch screens get no lane buttons", async ({ page }) => {
@@ -409,28 +431,33 @@ test.describe("home page", () => {
 		}
 	});
 
-	test("a rich lane's panel fades as its cards scroll over it, and comes back at the start", async ({
-		page,
-	}) => {
+	test("a rich lane pages beside its media, never over it", async ({ page }) => {
 		test.skip(isMobile(page), "mouse");
 		await page.goto("/en");
 		const section = richSection(page);
 		const lane = section.getByRole("list");
-		const panel = section.getByRole("heading", { name: "[en] Rich lane heading" }).locator("..");
-		const next = section.getByRole("button", { name: "Next designs" });
-		await expect(panel).toHaveCSS("opacity", "1");
-		// The cards start beside the panel.
-		const panelBox = await panel.boundingBox();
-		const firstCard = await lane.getByRole("article").first().boundingBox();
-		expect((panelBox?.x ?? 0) + (panelBox?.width ?? 0)).toBeLessThanOrEqual(firstCard?.x ?? 0);
+		const media = section.getByRole("img", { name: "Placeholder rich-lane" });
+		const mediaBox = await media.boundingBox();
+		const mediaEnd = (mediaBox?.x ?? 0) + (mediaBox?.width ?? 0);
+		// The first card starts where the media has faded out.
+		const firstBox = await lane.getByRole("article").first().boundingBox();
+		expect(firstBox?.x ?? 0).toBeGreaterThanOrEqual(mediaEnd - 1);
+		// The previous button sits at the first card's edge, not out over the media.
+		const previousBox = await section
+			.getByRole("button", { name: "Previous designs" })
+			.boundingBox();
+		expect(
+			Math.abs((previousBox?.x ?? 0) + (previousBox?.width ?? 0) / 2 - (firstBox?.x ?? 0)),
+		).toBeLessThanOrEqual(12);
 		await lane.hover();
-		await next.click();
-		await expect(panel).toHaveCSS("opacity", "0");
-		// Child 0 is the empty lead before the cards.
-		await expect.poll(() => cardInView(lane, 1)).toBe(false);
-		// Previous back to the start, where the panel shows again.
+		const start = await cardLeft(lane, 0);
+		await section.getByRole("button", { name: "Next designs" }).click();
+		await expect.poll(() => cardLeft(lane, 1)).toBe(start);
+		// The card that scrolled away is gone, not left over the media.
+		await expect(lane.getByRole("listitem").first()).toHaveCSS("opacity", "0");
+		// Previous back to the start, then a card opens its design.
 		await section.getByRole("button", { name: "Previous designs" }).click();
-		await expect(panel).toHaveCSS("opacity", "1");
+		await expect.poll(() => cardInView(lane, 0)).toBe(true);
 		await lane
 			.getByRole("article")
 			.first()

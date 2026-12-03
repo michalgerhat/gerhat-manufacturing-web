@@ -91,6 +91,13 @@ export type Block = { key: string } & (
 			text: string | null;
 			/** The image or video behind the heading. */
 			media: GalleryItem | null;
+			/**
+			 * Chosen by the editor for text over the media. Unused while the text stands above the
+			 * cards; kept in case it goes back over the media.
+			 */
+			textColor: "white" | "black";
+			/** Which side of the cards the media is on from `md` up. */
+			mediaPosition: "left" | "right";
 			designs: DesignCardData[];
 	  }
 );
@@ -356,6 +363,9 @@ export function toBlocks(
 						heading,
 						text: text(block.text),
 						media: media(block.media),
+						// Lanes saved before the field existed have none.
+						textColor: block.textColor === "black" ? "black" : "white",
+						mediaPosition: block.mediaPosition === "right" ? "right" : "left",
 						designs,
 					},
 				];

@@ -28,7 +28,8 @@ async function expectNoA11yViolations(page: Page) {
 const cardTitles = (page: Page, region: string) =>
 	page.getByRole("region", { name: region }).getByRole("heading", { level: 3 });
 
-const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
+/** Below `md` a lane is a grid of four instead of a scrolling row. */
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
 const enLane = [
 	"[en] Halo design",
@@ -79,9 +80,36 @@ test.describe("home page", () => {
 		await expectNoHorizontalOverflow(page);
 	});
 
-	test("a lane is one scrolling row from sm up, and a column of four on phones", async ({
-		page,
-	}) => {
+	// Below md both lanes are a grid of four: two columns from 31.25rem (500px), one below.
+	for (const [width, columns] of [
+		[700, 2],
+		[520, 2],
+		[480, 1],
+	] as const) {
+		test(`at ${width}px both lanes are a grid of four in ${columns} column(s)`, async ({
+			page,
+		}) => {
+			test.skip(isMobile(page), "the desktop project sets the width");
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto("/en");
+			for (const name of ["[en] Featured designs", "[en] Rich lane heading"]) {
+				const cards = page.getByRole("region", { name }).getByRole("article");
+				await expect(cards).toHaveCount(4);
+				const boxes = await cards.evaluateAll((elements) =>
+					elements.map((element) => {
+						const box = element.getBoundingClientRect();
+						return { left: Math.round(box.left), top: Math.round(box.top) };
+					}),
+				);
+				expect(new Set(boxes.map((box) => box.left)).size).toBe(columns);
+				expect(new Set(boxes.map((box) => box.top)).size).toBe(4 / columns);
+			}
+			await expect(page.getByRole("button", { name: "Next designs" })).toHaveCount(0);
+			await expectNoHorizontalOverflow(page);
+		});
+	}
+
+	test("a lane is one scrolling row from md up, and a grid of four on phones", async ({ page }) => {
 		await page.goto("/en");
 		const lane = page.getByRole("region", { name: "[en] Featured designs" }).getByRole("list");
 		const cards = lane.getByRole("article");
@@ -89,6 +117,7 @@ test.describe("home page", () => {
 			elements.map((element) => Math.round(element.getBoundingClientRect().top)),
 		);
 		if (isMobile(page)) {
+			// The phone project (Pixel 7, 412px) is narrower than 31.25rem: one column.
 			await expect(cards).toHaveCount(4);
 			expect(new Set(tops).size).toBe(4);
 		} else {
@@ -100,7 +129,7 @@ test.describe("home page", () => {
 		await expectNoHorizontalOverflow(page);
 	});
 
-	test("a rich lane shows its heading and text beside its designs, above them on phones", async ({
+	test("a rich lane centres its heading and text above its designs, beside its media", async ({
 		page,
 	}) => {
 		await page.goto("/cs");
@@ -108,13 +137,49 @@ test.describe("home page", () => {
 		await expect(section.getByText("[cs] Rich lane text.")).toBeVisible();
 		const cards = section.getByRole("article");
 		await expect(cards).toHaveCount(isMobile(page) ? 4 : 6);
-		const panel = await section.getByRole("heading", { level: 2 }).locator("..").boundingBox();
+		const heading = await section.getByRole("heading", { level: 2 }).boundingBox();
+		const caption = await section.getByText("[cs] Rich lane text.").boundingBox();
+		const media = await section.getByRole("img", { name: "Placeholder rich-lane" }).boundingBox();
+		const first = await cards.first().boundingBox();
+		// The text stands above the cards, never on the media's visible part.
+		expect((caption?.y ?? 0) + (caption?.height ?? 0)).toBeLessThanOrEqual(first?.y ?? 0);
+		if (isMobile(page)) {
+			// A full-width banner above the text.
+			expect(Math.abs(media?.x ?? 1)).toBeLessThan(1);
+			expect(media?.y ?? 0).toBeLessThan(heading?.y ?? 0);
+		} else {
+			// The media fills the column before the cards and reaches above and below them.
+			expect((media?.x ?? 0) + (media?.width ?? 0)).toBeLessThanOrEqual((first?.x ?? 0) + 1);
+			expect(heading?.x ?? 0).toBeGreaterThanOrEqual((media?.x ?? 0) + (media?.width ?? 0) - 1);
+			expect(media?.y ?? 0).toBeLessThan(heading?.y ?? 0);
+			expect((media?.y ?? 0) + (media?.height ?? 0)).toBeGreaterThan(
+				(first?.y ?? 0) + (first?.height ?? 0),
+			);
+		}
+		await expectNoHorizontalOverflow(page);
+	});
+
+	test("a rich lane with its media on the right runs its cards in from the left", async ({
+		page,
+	}) => {
+		await page.goto("/en");
+		const section = page.getByRole("region", { name: "[en] Rich lane, media right" });
+		const cards = section.getByRole("article");
+		await expect(cards).toHaveCount(isMobile(page) ? 4 : 5);
+		const heading = await section.getByRole("heading", { level: 2 }).boundingBox();
+		const media = await section
+			.getByRole("img", { name: "Placeholder rich-lane-right" })
+			.boundingBox();
 		const first = await cards.first().boundingBox();
 		if (isMobile(page)) {
-			expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeLessThanOrEqual(first?.y ?? 0);
+			expect(Math.abs(media?.x ?? 1)).toBeLessThan(1);
+			expect(media?.y ?? 0).toBeLessThan(heading?.y ?? 0);
 		} else {
-			expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThanOrEqual(first?.x ?? 0);
-			expect(Math.abs((panel?.y ?? 0) - (first?.y ?? 0))).toBeLessThanOrEqual(1);
+			// The cards and the text start before the media, which reaches the screen's end.
+			expect((first?.x ?? 0) + (first?.width ?? 0)).toBeLessThanOrEqual((media?.x ?? 0) + 1);
+			expect((heading?.x ?? 0) + (heading?.width ?? 0)).toBeLessThanOrEqual((media?.x ?? 0) + 1);
+			const width = page.viewportSize()?.width ?? 0;
+			expect(Math.abs((media?.x ?? 0) + (media?.width ?? 0) - width)).toBeLessThan(2);
 		}
 		await expectNoHorizontalOverflow(page);
 	});

@@ -366,6 +366,7 @@ async function seed(app) {
 					__component: "blocks.rich-design-lane",
 					heading: t(locale, "Rich lane heading"),
 					text: t(locale, "Rich lane text."),
+					textColor: "black",
 					media: img.wide,
 					designs: designs.slice(0, 6),
 				},

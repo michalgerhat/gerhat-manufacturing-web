@@ -614,6 +614,9 @@ export function home(locale: Locale): Home {
 				id: 4,
 				heading: t(locale, "Rich lane heading"),
 				text: t(locale, "Rich lane text."),
+				// The placeholder is light grey.
+				textColor: "black",
+				mediaPosition: "left",
 				media: placeholderMedia("rich-lane", 1600, 1200),
 				designs: inOrder(designs(locale), [
 					"proj-1",
@@ -623,6 +626,16 @@ export function home(locale: Locale): Home {
 					"proj-5",
 					"proj-6",
 				]),
+			},
+			{
+				__component: "blocks.rich-design-lane",
+				id: 5,
+				heading: t(locale, "Rich lane, media right"),
+				text: null,
+				textColor: "black",
+				mediaPosition: "right",
+				media: placeholderMedia("rich-lane-right", 1600, 1200),
+				designs: inOrder(designs(locale), ["proj-6", "proj-5", "proj-4", "proj-3", "proj-2"]),
 			},
 			{ __component: "blocks.rich-text", id: 3, body: placeholderMarkdown(locale) },
 		],

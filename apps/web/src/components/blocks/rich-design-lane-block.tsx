@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import type { Block } from "#/lib/blocks";
 import { cn } from "#/lib/cn";
@@ -16,68 +16,101 @@ export interface RichDesignLaneBlockProps {
 	priority?: boolean;
 }
 
-/** The panel's fixed width from `sm` up; the track starts with an empty space as wide. */
-const leadVars = "sm:[--lane-lead:18rem] lg:[--lane-lead:24rem]";
-
-/** The image covers the panel's height, so it is often wider than the panel. */
-const MEDIA_SIZES = "(min-width: 64rem) 40rem, (min-width: 40rem) 30rem, 100vw";
+/**
+ * From `md` up: the media column's fixed width, the space where cards scrolling towards it fade
+ * out (`LaneTrack`'s `panel`), how far that space reaches back over the column, and how far the
+ * media reaches above and below the lane.
+ */
+const panelVars = cn(
+	"md:[--lane-panel:18rem] md:[--lane-fade:5rem] md:[--lane-overlap:2rem]",
+	"lg:[--lane-panel:24rem] lg:[--lane-fade:7rem] lg:[--lane-overlap:3.5rem]",
+	"md:[--lane-bleed:3rem] lg:[--lane-bleed:4rem]",
+);
 
 /**
- * A design lane with a panel in front: the heading and text over the owner's image or video.
- * From `sm` up the panel sits at the page column's start, a fixed width and the lane's full
- * height (the media cropped to fill it), fading into white on its right, and the cards start
- * beside it. As the lane scrolls, the cards move over the panel and it fades away; it comes back
- * at the start. The lane scrolls and pages like a plain one (`LaneTrack`). On phones the panel
- * is a banner above the column of cards.
+ * The image covers the column and the space beside the page column, cropped to the block's
+ * height, so it is often wider than both.
+ */
+const MEDIA_SIZES = "(min-width: 64rem) 50vw, (min-width: 48rem) 60vw, 100vw";
+
+/**
+ * A design lane with a heading and text centred above its cards and the owner's image or video
+ * beside them. The text stands on the page's white, never on the media, so it reads whatever the
+ * image. From `md` up the media fills a fixed-width column at the page column's start or end
+ * (`mediaPosition`), the block's full height and a little more, reaching out to the screen's edge
+ * (cropped to fill it) and fading into white towards the cards; the text and the lane sit beside
+ * it. The lane runs out to the screen's other edge and scrolls and pages like a plain one
+ * (`LaneTrack`); cards moving towards the media fade into it. Below `md` the media is a
+ * full-width banner fading into white behind the text and the top of the grid of cards. Without
+ * media it is a plain lane with a centred heading.
  */
 export function RichDesignLaneBlock({ locale, block, priority = false }: RichDesignLaneBlockProps) {
 	const id = useId();
-	const trackRef = useRef<HTMLUListElement>(null);
-	const panelRef = useRef<HTMLDivElement>(null);
-	useFadeOnScroll(trackRef, panelRef);
 	const { media } = block;
+	const right = block.mediaPosition === "right";
 
 	return (
 		<section
 			aria-labelledby={id}
-			className={cn(laneVars, leadVars, "grid gap-y-8 sm:grid-cols-1 sm:grid-rows-1")}
+			className={cn(
+				laneVars,
+				panelVars,
+				"relative grid",
+				media && "md:py-(--lane-bleed)",
+				media &&
+					(right
+						? "md:grid-cols-[minmax(0,1fr)_var(--lane-panel)]"
+						: "md:grid-cols-[var(--lane-panel)_minmax(0,1fr)]"),
+			)}
 		>
+			{media && (
+				<div
+					className={cn(
+						"relative isolate max-md:mb-6 max-md:h-48 md:row-span-2 md:row-start-1",
+						right ? "md:col-start-2" : "md:col-start-1",
+					)}
+				>
+					{/* Below `md`: across the page padding to the screen's edges, and down behind the text and
+					    a little of the cards. From `md` up: out to the screen's edge, above and below the
+					    lane (the section's padding makes room), and on under the lane's fading end next to
+					    it, so cards moving out fade into it. */}
+					<div
+						className={cn(
+							// Also through the block's share of the space around it (`--block-space`, from the
+							// block list), so rich lanes in a row meet with no gap.
+							"absolute -z-10 overflow-hidden max-md:inset-x-[calc(-1*clamp(1rem,4vw,2rem))] max-md:top-[calc(-1*var(--block-space,0px))] max-md:-bottom-36 md:-inset-y-[calc(var(--lane-bleed)+var(--block-space,0px))]",
+							// From `md` up the media fades out along an ellipse around the cards' side: furthest
+							// into the media at mid-height, curving back towards the top and bottom.
+							right
+								? "md:-start-[calc(var(--lane-fade)-var(--lane-overlap))] md:-end-(--lane-gutter) md:[mask-image:radial-gradient(ellipse_50%_110%_at_0%_50%,transparent_20%,black_120%),linear-gradient(to_right,transparent,black_12%)] md:[mask-composite:intersect]"
+								: "md:-start-(--lane-gutter) md:-end-[calc(var(--lane-fade)-var(--lane-overlap))] md:[mask-image:radial-gradient(ellipse_50%_110%_at_100%_50%,transparent_20%,black_120%),linear-gradient(to_left,transparent,black_12%)] md:[mask-composite:intersect]",
+						)}
+					>
+						<PanelMedia media={media} priority={priority} />
+						{/* Below `md`, into the page's white at the bottom: long, and white behind the text. */}
+						<div
+							aria-hidden="true"
+							className="absolute inset-0 bg-linear-to-b from-transparent from-10% via-surface/90 via-60% to-surface md:hidden"
+						/>
+					</div>
+				</div>
+			)}
 			<div
-				ref={panelRef}
 				className={cn(
-					"relative isolate flex flex-col overflow-hidden sm:col-start-1 sm:row-start-1 sm:w-(--lane-lead) sm:opacity-[var(--panel-opacity,1)]",
-					// From `sm` up the text keeps clear of the previous button and the white fade. Percentages
-					// would be of the whole lane, so the end padding is a share of the panel's width.
-					media
-						? "min-h-64 justify-end p-6 text-white sm:ps-12 sm:pe-[calc(var(--lane-lead)*0.25)]"
-						: "justify-start sm:ps-12 sm:pe-6",
+					// Positioned, so it paints over the media reaching down behind it.
+					"relative mb-6 text-center",
+					// Centred over the cards: clear of the lane's fading end next to the media.
+					media &&
+						(right
+							? "md:col-start-1 md:row-start-1 md:pe-[calc(var(--lane-fade)-var(--lane-overlap))]"
+							: "md:col-start-2 md:row-start-1 md:ps-[calc(var(--lane-fade)-var(--lane-overlap))]"),
 				)}
 			>
-				{media && (
-					<>
-						<PanelMedia media={media} priority={priority} />
-						{/* Dark at the bottom, behind the text… */}
-						<div
-							aria-hidden="true"
-							className="absolute inset-0 -z-10 bg-linear-to-t from-black/75 via-black/30 via-50% to-transparent"
-						/>
-						{/* …and into the page's white at the right, where the cards start. */}
-						<div
-							aria-hidden="true"
-							className="absolute inset-0 -z-10 bg-linear-to-r from-transparent from-60% to-surface max-sm:hidden"
-						/>
-					</>
-				)}
 				<h2 id={id} className={blockHeadingClass}>
 					{block.heading}
 				</h2>
 				{block.text && (
-					<p
-						className={cn(
-							"mt-3 text-pretty whitespace-pre-line",
-							media ? "text-white/90" : "text-ink-muted",
-						)}
-					>
+					<p className="mx-auto mt-2 max-w-2xl text-pretty whitespace-pre-line text-ink-muted">
 						{block.text}
 					</p>
 				)}
@@ -87,17 +120,30 @@ export function RichDesignLaneBlock({ locale, block, priority = false }: RichDes
 				designs={block.designs}
 				// A background video has no poster to prioritise, so the first cover is the likely LCP.
 				priority={priority && media?.type !== "image"}
-				lead
-				trackRef={trackRef}
-				className="sm:col-start-1 sm:row-start-1"
+				panel={media ? (right ? "end" : "start") : undefined}
+				className={cn(
+					media &&
+						(right
+							? "md:col-start-1 md:row-start-2 md:-me-(--lane-overlap)"
+							: "md:col-start-2 md:row-start-2 md:-ms-(--lane-overlap)"),
+				)}
 			/>
+			{media && (
+				// A soft grey shadow cast upwards from the block's bottom edge, screen-wide (through its
+				// share of the space around it): it separates it from the next block, even another rich
+				// lane right after it.
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute -inset-x-[clamp(1rem,4vw,2rem)] top-[calc(-1*var(--block-space,0px))] bottom-[calc(-1*var(--block-space,0px))] shadow-[inset_0_-28px_28px_-28px_rgb(0_0_0/0.12)] md:-inset-x-(--lane-gutter)"
+				/>
+			)}
 		</section>
 	);
 }
 
 /** The image or video behind the panel, cropped to cover it. Videos play muted, on a loop. */
 function PanelMedia({ media, priority }: { media: GalleryItem; priority: boolean }) {
-	const className = "absolute inset-0 -z-20 size-full object-cover";
+	const className = "absolute inset-0 size-full object-cover";
 	if (media.type === "image") {
 		return (
 			<CmsImage
@@ -112,9 +158,12 @@ function PanelMedia({ media, priority }: { media: GalleryItem; priority: boolean
 }
 
 /**
- * A silent, looping background video without controls, hidden from assistive technology (it
- * only decorates the panel). It plays only when the visitor doesn't ask for reduced motion,
- * which is also why it isn't `autoPlay`: the server can't know.
+ * A background video: autoplaying, silent, looping forever, without controls, and hidden from
+ * assistive technology (it only decorates the block). It plays for every visitor, reduced motion
+ * or not, as the owner decided.
+ *
+ * React leaves `muted` out of server-rendered HTML, and browsers autoplay only muted videos, so
+ * the tag is written as HTML: it starts as soon as the page loads, before (or without) JavaScript.
  */
 function BackgroundVideo({
 	src,
@@ -125,70 +174,17 @@ function BackgroundVideo({
 	mime: string;
 	className: string;
 }) {
-	const ref = useRef<HTMLVideoElement>(null);
-	useEffect(() => {
-		const video = ref.current;
-		if (!video) return;
-		// React doesn't always set `muted` when hydrating, and browsers only autoplay muted videos.
-		video.muted = true;
-		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-		const sync = () => {
-			if (reduce.matches) video.pause();
-			else video.play().catch(() => {});
-		};
-		sync();
-		reduce.addEventListener("change", sync);
-		return () => reduce.removeEventListener("change", sync);
-	}, []);
-	return (
-		<video
-			ref={ref}
-			muted
-			loop
-			playsInline
-			preload="metadata"
-			aria-hidden="true"
-			tabIndex={-1}
-			className={className}
-		>
-			<source src={src} type={mime} />
-		</video>
-	);
+	const html = `<video autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" class="${escapeHtml(className)}"><source src="${escapeHtml(src)}" type="${escapeHtml(mime)}"></video>`;
+	// The wrapper only holds the tag; `contents` keeps it out of the layout.
+	// biome-ignore lint/security/noDangerouslySetInnerHtml: every value is escaped above
+	return <div className="contents" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/**
- * Fades the panel out as the track scrolls over it: fully visible at the start, gone once the
- * track has moved by the panel's width. Sets `--panel-opacity` on the panel each frame, without
- * re-rendering.
- */
-function useFadeOnScroll(
-	trackRef: RefObject<HTMLElement | null>,
-	panelRef: RefObject<HTMLElement | null>,
-) {
-	useEffect(() => {
-		const track = trackRef.current;
-		const panel = panelRef.current;
-		if (!track || !panel) return;
-		let frame = 0;
-		const update = () => {
-			frame = 0;
-			const distance = panel.offsetWidth || 1;
-			const opacity = Math.max(0, 1 - Math.abs(track.scrollLeft) / distance);
-			panel.style.setProperty("--panel-opacity", opacity.toFixed(3));
-		};
-		const schedule = () => {
-			if (!frame) frame = requestAnimationFrame(update);
-		};
-		update();
-		track.addEventListener("scroll", schedule, { passive: true });
-		// The panel's width changes with the breakpoint, and a resize can move the track.
-		const observer = new ResizeObserver(schedule);
-		observer.observe(track);
-		observer.observe(panel);
-		return () => {
-			track.removeEventListener("scroll", schedule);
-			observer.disconnect();
-			cancelAnimationFrame(frame);
-		};
-	}, [trackRef, panelRef]);
+/** Text safe inside an HTML attribute. */
+function escapeHtml(value: string): string {
+	return value
+		.replaceAll("&", "&amp;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;");
 }

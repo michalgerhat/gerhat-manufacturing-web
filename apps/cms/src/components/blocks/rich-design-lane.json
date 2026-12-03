@@ -3,7 +3,7 @@
   "info": {
     "displayName": "Rich design lane",
     "icon": "apps",
-    "description": "A design lane with a title, text and a background image or video on its left."
+    "description": "A design lane with a title, text and an image or video beside it."
   },
   "attributes": {
     "heading": {
@@ -13,6 +13,15 @@
     "text": {
       "type": "text"
     },
+    "textColor": {
+      "type": "enumeration",
+      "enum": [
+        "white",
+        "black"
+      ],
+      "default": "white",
+      "required": true
+    },
     "media": {
       "type": "media",
       "multiple": false,
@@ -20,6 +29,15 @@
         "images",
         "videos"
       ]
+    },
+    "mediaPosition": {
+      "type": "enumeration",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "default": "left",
+      "required": true
     },
     "designs": {
       "type": "relation",

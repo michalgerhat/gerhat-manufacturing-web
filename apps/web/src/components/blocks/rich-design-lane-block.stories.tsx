@@ -12,7 +12,7 @@ const meta = preview.meta({
 	args: { locale: "en", block },
 });
 
-/** The panel at the start, the cards scrolling beside it. */
+/** The panel at the start, the cards scrolling beside it and fading out as they reach it. */
 export const Desktop = meta.story({
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -27,7 +27,10 @@ export const Mobile = meta.story({
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 });
 
-/** A muted background video, looping (paused for reduced motion). */
+/** The media on the right, the cards running in from the left. */
+export const MediaRight = meta.story({ args: { block: { ...block, mediaPosition: "right" } } });
+
+/** A background video: autoplaying, muted, looping, without controls. */
 export const Video = meta.story({
 	args: {
 		block: {

@@ -13,8 +13,8 @@ export interface DesignLaneBlockProps {
 }
 
 /**
- * A titled row of hand-picked designs: a sideways-scrolling row from `sm` up, a column of the
- * first four on phones (see `LaneTrack`).
+ * A titled row of hand-picked designs: a sideways-scrolling row from `md` up, a grid of the
+ * first four below it (see `LaneTrack`).
  */
 export function DesignLaneBlock({ locale, block, priority = false }: DesignLaneBlockProps) {
 	return (

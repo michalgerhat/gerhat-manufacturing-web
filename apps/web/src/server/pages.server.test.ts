@@ -185,6 +185,7 @@ describe("loadHomePage", () => {
 			"design-lane",
 			"design-lane",
 			"rich-design-lane",
+			"rich-design-lane",
 			"rich-text",
 		]);
 		expect(cs.featuredCategories.find((c) => c.slug === "category-a")?.image).not.toBeNull();

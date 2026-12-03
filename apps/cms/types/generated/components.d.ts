@@ -124,7 +124,7 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
 export interface BlocksRichDesignLane extends Struct.ComponentSchema {
   collectionName: 'components_blocks_rich_design_lanes';
   info: {
-    description: 'A design lane with a title, text and a background image or video on its left.';
+    description: 'A design lane with a title, text and an image or video beside it.';
     displayName: 'Rich design lane';
     icon: 'apps';
   };
@@ -132,7 +132,13 @@ export interface BlocksRichDesignLane extends Struct.ComponentSchema {
     designs: Schema.Attribute.Relation<'oneToMany', 'api::design.design'>;
     heading: Schema.Attribute.String & Schema.Attribute.Required;
     media: Schema.Attribute.Media<'images' | 'videos'>;
+    mediaPosition: Schema.Attribute.Enumeration<['left', 'right']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'left'>;
     text: Schema.Attribute.Text;
+    textColor: Schema.Attribute.Enumeration<['white', 'black']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'white'>;
   };
 }
 

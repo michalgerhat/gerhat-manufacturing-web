@@ -61,12 +61,14 @@ export interface BlocksMediaText {
 	mediaPosition: "left" | "right" | null;
 }
 
-/** Rich design lane · A design lane with a title, text and a background image or video on its left. · Source: components/blocks/rich-design-lane.json */
+/** Rich design lane · A design lane with a title, text and an image or video beside it. · Source: components/blocks/rich-design-lane.json */
 export interface BlocksRichDesignLane {
 	id: number;
 	heading: string;
 	text: string | null;
+	textColor: "white" | "black";
 	media?: Media | null;
+	mediaPosition: "left" | "right";
 	designs?: Design[];
 }
 
