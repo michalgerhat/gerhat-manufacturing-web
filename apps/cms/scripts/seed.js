@@ -362,6 +362,13 @@ async function seed(app) {
 					heading: t(locale, "New designs"),
 					designs: designs.slice(3, 6),
 				},
+				{
+					__component: "blocks.rich-design-lane",
+					heading: t(locale, "Rich lane heading"),
+					text: t(locale, "Rich lane text."),
+					media: img.wide,
+					designs: designs.slice(0, 6),
+				},
 				{ __component: "blocks.rich-text", body: markdown(locale) },
 			],
 		}),

@@ -19,6 +19,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 13 CMS editing: shared slug/relations, locale copies, design video, hero media position, media hints
 - [x] 14 Vertical videos: orientation toggle for YouTube/Vimeo, portrait uploads at the narrow width
 - [x] 15 AI disclosure: footer-linked page next to Privacy (what's built with AI, what's made by hand)
+- [x] 17 Rich design lane: title, text and background image/video beside a lane; fades as the lane scrolls
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
@@ -304,6 +305,7 @@ Plan: Umami at `stats.<domain>`. The tracking script is served first-party throu
 | 13 | CMS editing: shared slug/relations locked outside English, locale copies published with English, optional design video, hero media position, media format hints | Owner can edit in English only and translate later |
 | 14 | Vertical videos: a horizontal/vertical toggle on Video (YouTube/Vimeo), uploads taller than wide shown at the same narrow width | A YouTube Short shows as a 9:16 player without black bars |
 | 16 | Social links: the platform is free text (any network or store), shown in the footer as entered | Owner can add Reddit or a store without a code change |
+| 17 | Rich design lane: a Home block with a title, text and a background image or video beside a design lane; the panel fades as the lane scrolls over it | Owner can add one in the CMS; it pages like a plain lane |
 
 Increment 10 needs from you: VPS SSH access for a deploy user, Cloudflare account/DNS for gerhat.cz, R2 bucket, and GitHub secrets.
 

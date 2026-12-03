@@ -59,3 +59,13 @@ export function designLaneFixture(locale: Locale = "en") {
 	if (!lane) throw new Error("No design lane in the home fixture");
 	return lane;
 }
+
+/** The home fixture's rich design lane in a locale, for the rich lane's stories. */
+export function richDesignLaneFixture(locale: Locale = "en") {
+	const lane = homePageFixture(locale).blocks.find(
+		(block): block is Extract<Block, { type: "rich-design-lane" }> =>
+			block.type === "rich-design-lane",
+	);
+	if (!lane) throw new Error("No rich design lane in the home fixture");
+	return lane;
+}

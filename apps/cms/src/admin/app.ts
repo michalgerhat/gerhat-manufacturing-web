@@ -36,6 +36,9 @@ const DESIGN_VIDEO_HINT =
 const VIDEO_ORIENTATION_HINT =
 	"For YouTube/Vimeo links: set Vertical for a video filmed upright, so it plays in a 9:16 player. Shorts links are vertical anyway, and uploaded files keep their own shape.";
 
+const RICH_LANE_MEDIA_HINT =
+	"Shown behind the title on the left, cropped to the lane's height and fading into white on its right, so keep the subject on the left. Videos play muted on a loop. On phones it is a banner above the designs.";
+
 /** The design's own video (a Video block as a field; only designs have one). */
 const isDesignVideo = (field: Field) =>
 	field.name === "video" && field.attribute.component === "blocks.video";
@@ -61,7 +64,8 @@ function withHint(field: Field, hint: string): Field {
  *   `src/locale-sync.ts` copies them from. Not on a create page, where a document that only
  *   exists in another locale needs them filled in;
  * - media fields say which formats they take and how to reorder several files;
- * - the design's video says where it shows, and a video's orientation what it is for.
+ * - the design's video says where it shows, a video's orientation what it is for, and a rich
+ *   lane's media how it is cropped.
  */
 function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 	const locale = query.plugins?.i18n?.locale;
@@ -102,7 +106,9 @@ function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 							row.map((field) =>
 								uid === "blocks.video" && field.name === "orientation"
 									? withHint(field, VIDEO_ORIENTATION_HINT)
-									: mediaField(field),
+									: uid === "blocks.rich-design-lane" && field.name === "media"
+										? withHint(mediaField(field), RICH_LANE_MEDIA_HINT)
+										: mediaField(field),
 							),
 						),
 					},

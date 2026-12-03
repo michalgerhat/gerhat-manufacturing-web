@@ -1,0 +1,30 @@
+{
+  "collectionName": "components_blocks_rich_design_lanes",
+  "info": {
+    "displayName": "Rich design lane",
+    "icon": "apps",
+    "description": "A design lane with a title, text and a background image or video on its left."
+  },
+  "attributes": {
+    "heading": {
+      "type": "string",
+      "required": true
+    },
+    "text": {
+      "type": "text"
+    },
+    "media": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
+    },
+    "designs": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::design.design"
+    }
+  }
+}

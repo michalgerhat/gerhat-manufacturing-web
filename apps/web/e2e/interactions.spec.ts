@@ -15,8 +15,9 @@ const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
 /** Below `sm` a design lane is a column instead of a scrolling row. */
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 640;
 
-const featuredLane = (page: Page) =>
-	page.getByRole("region", { name: "[en] Featured designs" }).getByRole("list");
+const featuredSection = (page: Page) => page.getByRole("region", { name: "[en] Featured designs" });
+const featuredLane = (page: Page) => featuredSection(page).getByRole("list");
+const richSection = (page: Page) => page.getByRole("region", { name: "[en] Rich lane heading" });
 
 /** Whether a lane is still moving (two frames apart). */
 const isScrolling = (lane: Locator) =>
@@ -327,8 +328,8 @@ test.describe("home page", () => {
 		test.skip(isMobile(page), "mouse");
 		await page.goto("/en");
 		const lane = featuredLane(page);
-		const next = page.getByRole("button", { name: "Next designs" });
-		const previous = page.getByRole("button", { name: "Previous designs" });
+		const next = featuredSection(page).getByRole("button", { name: "Next designs" });
+		const previous = featuredSection(page).getByRole("button", { name: "Previous designs" });
 		await lane.hover();
 		// The card peeking in at the end starts the next screenful.
 		expect(await cardInView(lane, 4)).toBe(false);
@@ -391,7 +392,7 @@ test.describe("home page", () => {
 		test.skip(isMobile(page), "mouse and keyboard");
 		await page.goto("/en");
 		const lane = featuredLane(page);
-		await page.getByRole("button", { name: "Next designs" }).focus();
+		await featuredSection(page).getByRole("button", { name: "Next designs" }).focus();
 		await page.keyboard.press("Enter");
 		await expect.poll(() => cardInView(lane, 4)).toBe(true);
 	});
@@ -402,8 +403,48 @@ test.describe("home page", () => {
 			page.getByRole("region", { name: "[en] New designs" }).getByRole("button"),
 		).toHaveCount(0);
 		if (isMobile(page)) {
-			await expect(page.getByRole("button", { name: "Next designs" })).toBeHidden();
+			for (const section of [featuredSection(page), richSection(page)]) {
+				await expect(section.getByRole("button", { name: "Next designs" })).toBeHidden();
+			}
 		}
+	});
+
+	test("a rich lane's panel fades as its cards scroll over it, and comes back at the start", async ({
+		page,
+	}) => {
+		test.skip(isMobile(page), "mouse");
+		await page.goto("/en");
+		const section = richSection(page);
+		const lane = section.getByRole("list");
+		const panel = section.getByRole("heading", { name: "[en] Rich lane heading" }).locator("..");
+		const next = section.getByRole("button", { name: "Next designs" });
+		await expect(panel).toHaveCSS("opacity", "1");
+		// The cards start beside the panel.
+		const panelBox = await panel.boundingBox();
+		const firstCard = await lane.getByRole("article").first().boundingBox();
+		expect((panelBox?.x ?? 0) + (panelBox?.width ?? 0)).toBeLessThanOrEqual(firstCard?.x ?? 0);
+		await lane.hover();
+		await next.click();
+		await expect(panel).toHaveCSS("opacity", "0");
+		// Child 0 is the empty lead before the cards.
+		await expect.poll(() => cardInView(lane, 1)).toBe(false);
+		// Previous back to the start, where the panel shows again.
+		await section.getByRole("button", { name: "Previous designs" }).click();
+		await expect(panel).toHaveCSS("opacity", "1");
+		await lane
+			.getByRole("article")
+			.first()
+			.click({ position: { x: 20, y: 20 } });
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-1$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 1");
+	});
+
+	test("a rich lane's cards open their designs on phones and tablets", async ({ page }) => {
+		await page.goto("/en");
+		const section = richSection(page);
+		await section.getByRole("link", { name: "[en] Standard design 2" }).click();
+		await expect(page).toHaveURL(/\/en\/design\/standard-design-2$/);
+		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
 	test("tabbing through a lane brings each card into view", async ({ page }) => {

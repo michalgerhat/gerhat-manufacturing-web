@@ -100,6 +100,25 @@ test.describe("home page", () => {
 		await expectNoHorizontalOverflow(page);
 	});
 
+	test("a rich lane shows its heading and text beside its designs, above them on phones", async ({
+		page,
+	}) => {
+		await page.goto("/cs");
+		const section = page.getByRole("region", { name: "[cs] Rich lane heading" });
+		await expect(section.getByText("[cs] Rich lane text.")).toBeVisible();
+		const cards = section.getByRole("article");
+		await expect(cards).toHaveCount(isMobile(page) ? 4 : 6);
+		const panel = await section.getByRole("heading", { level: 2 }).locator("..").boundingBox();
+		const first = await cards.first().boundingBox();
+		if (isMobile(page)) {
+			expect((panel?.y ?? 0) + (panel?.height ?? 0)).toBeLessThanOrEqual(first?.y ?? 0);
+		} else {
+			expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThanOrEqual(first?.x ?? 0);
+			expect(Math.abs((panel?.y ?? 0) - (first?.y ?? 0))).toBeLessThanOrEqual(1);
+		}
+		await expectNoHorizontalOverflow(page);
+	});
+
 	for (const locale of ["en", "cs"] as const) {
 		test(`has no accessibility violations in ${locale}`, async ({ page }) => {
 			await page.goto(`/${locale}`);

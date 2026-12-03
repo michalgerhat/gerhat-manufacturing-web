@@ -121,6 +121,21 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
   };
 }
 
+export interface BlocksRichDesignLane extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_rich_design_lanes';
+  info: {
+    description: 'A design lane with a title, text and a background image or video on its left.';
+    displayName: 'Rich design lane';
+    icon: 'apps';
+  };
+  attributes: {
+    designs: Schema.Attribute.Relation<'oneToMany', 'api::design.design'>;
+    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    media: Schema.Attribute.Media<'images' | 'videos'>;
+    text: Schema.Attribute.Text;
+  };
+}
+
 export interface BlocksRichText extends Struct.ComponentSchema {
   collectionName: 'components_blocks_rich_text';
   info: {
@@ -323,6 +338,7 @@ declare module '@strapi/strapi' {
       'blocks.hero': BlocksHero;
       'blocks.large-heading': BlocksLargeHeading;
       'blocks.media-text': BlocksMediaText;
+      'blocks.rich-design-lane': BlocksRichDesignLane;
       'blocks.rich-text': BlocksRichText;
       'blocks.specs': BlocksSpecs;
       'blocks.step': BlocksStep;
