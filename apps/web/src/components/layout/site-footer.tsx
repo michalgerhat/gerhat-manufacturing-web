@@ -114,7 +114,7 @@ export function SiteFooter({
 								</a>
 							</li>
 							<li>
-								<a href={paths.ai(locale)} className={linkClass}>
+								<a href={paths.aiDisclosure(locale)} className={linkClass}>
 									{m.ai_title({}, { locale })}
 								</a>
 							</li>

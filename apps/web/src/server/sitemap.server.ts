@@ -33,8 +33,8 @@ function collectionPages(
 }
 
 /**
- * Every indexable page of the site in every locale it exists in: home, About, privacy, AI disclosure, the
- * categories and the designs. Pages marked `noindex` in the CMS, and search, are left out.
+ * Every indexable page of the site in every locale it exists in: home, About, privacy, AI
+ * disclosure, the categories and the designs. Pages marked `noindex` in the CMS, and search, are left out.
  */
 export async function loadSitemapPages(): Promise<SitemapPage[]> {
 	const perLocale = <T>(load: (locale: Locale) => Promise<T>) =>
@@ -67,7 +67,7 @@ export async function loadSitemapPages(): Promise<SitemapPage[]> {
 		single(homes, paths.home, () => true),
 		single(abouts, paths.about, (meta) => hasTitle(meta as Pick<About, "title"> | null)),
 		Object.fromEntries(LOCALES.map((locale) => [locale, { path: paths.privacy(locale) }])),
-		Object.fromEntries(LOCALES.map((locale) => [locale, { path: paths.ai(locale) }])),
+		Object.fromEntries(LOCALES.map((locale) => [locale, { path: paths.aiDisclosure(locale) }])),
 		...collectionPages(
 			new Set(structure.map((category) => category.documentId)),
 			categories,

@@ -16,7 +16,7 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as LocaleIndexRouteImport } from './routes/$locale/index'
 import { Route as LocaleAboutRouteImport } from './routes/$locale/about'
-import { Route as LocaleAiRouteImport } from './routes/$locale/ai'
+import { Route as LocaleAiDisclosureRouteImport } from './routes/$locale/ai-disclosure'
 import { Route as LocalePrivacyRouteImport } from './routes/$locale/privacy'
 import { Route as LocaleSearchRouteImport } from './routes/$locale/search'
 import { Route as ApiRevalidateRouteImport } from './routes/api/revalidate'
@@ -58,9 +58,9 @@ const LocaleAboutRoute = LocaleAboutRouteImport.update({
   path: '/about',
   getParentRoute: () => LocaleRouteRoute,
 } as any)
-const LocaleAiRoute = LocaleAiRouteImport.update({
-  id: '/ai',
-  path: '/ai',
+const LocaleAiDisclosureRoute = LocaleAiDisclosureRouteImport.update({
+  id: '/ai-disclosure',
+  path: '/ai-disclosure',
   getParentRoute: () => LocaleRouteRoute,
 } as any)
 const LocalePrivacyRoute = LocalePrivacyRouteImport.update({
@@ -96,7 +96,7 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/about': typeof LocaleAboutRoute
-  '/$locale/ai': typeof LocaleAiRoute
+  '/$locale/ai-disclosure': typeof LocaleAiDisclosureRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
   '/$locale/search': typeof LocaleSearchRoute
   '/api/revalidate': typeof ApiRevalidateRoute
@@ -110,7 +110,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/about': typeof LocaleAboutRoute
-  '/$locale/ai': typeof LocaleAiRoute
+  '/$locale/ai-disclosure': typeof LocaleAiDisclosureRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
   '/$locale/search': typeof LocaleSearchRoute
   '/api/revalidate': typeof ApiRevalidateRoute
@@ -126,7 +126,7 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/$locale/about': typeof LocaleAboutRoute
-  '/$locale/ai': typeof LocaleAiRoute
+  '/$locale/ai-disclosure': typeof LocaleAiDisclosureRoute
   '/$locale/privacy': typeof LocalePrivacyRoute
   '/$locale/search': typeof LocaleSearchRoute
   '/api/revalidate': typeof ApiRevalidateRoute
@@ -143,7 +143,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/$locale/about'
-    | '/$locale/ai'
+    | '/$locale/ai-disclosure'
     | '/$locale/privacy'
     | '/$locale/search'
     | '/api/revalidate'
@@ -157,7 +157,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/$locale/about'
-    | '/$locale/ai'
+    | '/$locale/ai-disclosure'
     | '/$locale/privacy'
     | '/$locale/search'
     | '/api/revalidate'
@@ -172,7 +172,7 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/$locale/about'
-    | '/$locale/ai'
+    | '/$locale/ai-disclosure'
     | '/$locale/privacy'
     | '/$locale/search'
     | '/api/revalidate'
@@ -241,11 +241,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleAboutRouteImport
       parentRoute: typeof LocaleRouteRoute
     }
-    '/$locale/ai': {
-      id: '/$locale/ai'
-      path: '/ai'
-      fullPath: '/$locale/ai'
-      preLoaderRoute: typeof LocaleAiRouteImport
+    '/$locale/ai-disclosure': {
+      id: '/$locale/ai-disclosure'
+      path: '/ai-disclosure'
+      fullPath: '/$locale/ai-disclosure'
+      preLoaderRoute: typeof LocaleAiDisclosureRouteImport
       parentRoute: typeof LocaleRouteRoute
     }
     '/$locale/privacy': {
@@ -288,7 +288,7 @@ declare module '@tanstack/react-router' {
 
 interface LocaleRouteRouteChildren {
   LocaleAboutRoute: typeof LocaleAboutRoute
-  LocaleAiRoute: typeof LocaleAiRoute
+  LocaleAiDisclosureRoute: typeof LocaleAiDisclosureRoute
   LocalePrivacyRoute: typeof LocalePrivacyRoute
   LocaleSearchRoute: typeof LocaleSearchRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
@@ -298,7 +298,7 @@ interface LocaleRouteRouteChildren {
 
 const LocaleRouteRouteChildren: LocaleRouteRouteChildren = {
   LocaleAboutRoute: LocaleAboutRoute,
-  LocaleAiRoute: LocaleAiRoute,
+  LocaleAiDisclosureRoute: LocaleAiDisclosureRoute,
   LocalePrivacyRoute: LocalePrivacyRoute,
   LocaleSearchRoute: LocaleSearchRoute,
   LocaleIndexRoute: LocaleIndexRoute,

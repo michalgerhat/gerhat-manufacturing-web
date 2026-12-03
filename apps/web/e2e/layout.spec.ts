@@ -43,6 +43,11 @@ test.describe("paths without a locale", () => {
 			headers: { "Accept-Language": "cs-CZ,cs;q=0.9" },
 		});
 		expect(byHeader.headers().location).toBe("/cs/privacy");
+		const disclosure = await request.get("/ai-disclosure", {
+			maxRedirects: 0,
+			headers: { "Accept-Language": "cs-CZ,cs;q=0.9" },
+		});
+		expect(disclosure.headers().location).toBe("/cs/ai-disclosure");
 	});
 
 	test("open the page in the browser", async ({ page }) => {

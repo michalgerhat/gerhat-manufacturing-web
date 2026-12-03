@@ -142,7 +142,7 @@ test.describe("about page", () => {
 test.describe("AI disclosure", () => {
 	for (const locale of ["en", "cs"] as const) {
 		test(`says what is built with AI and what is made by hand in ${locale}`, async ({ page }) => {
-			const response = await page.goto(`/${locale}/ai`);
+			const response = await page.goto(`/${locale}/ai-disclosure`);
 			expect(response?.status()).toBe(200);
 			const main = page.getByRole("main");
 			await expect(main.getByRole("heading", { level: 2 })).toHaveText(

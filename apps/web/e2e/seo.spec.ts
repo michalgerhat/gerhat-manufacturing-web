@@ -102,7 +102,7 @@ for (const locale of ["en", "cs"] as const) {
 		});
 
 		test("about, privacy and AI: canonical and both language versions", async ({ page }) => {
-			for (const path of ["about", "privacy", "ai"]) {
+			for (const path of ["about", "privacy", "ai-disclosure"]) {
 				await page.goto(`/${locale}/${path}`);
 				await expect(canonical(page)).toHaveAttribute("href", `${origin}/${locale}/${path}`);
 				expect(await alternates(page)).toContain(`${other} ${origin}/${other}/${path}`);

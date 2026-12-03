@@ -9,7 +9,7 @@ import { m } from "#/paraglide/messages";
 const SOURCE_URL = "https://github.com/michalgerhat/gerhat-manufacturing-web";
 
 /** The AI disclosure: what was built with AI and what is made by hand. Its text is in the UI messages. */
-export const Route = createFileRoute("/$locale/ai")({
+export const Route = createFileRoute("/$locale/ai-disclosure")({
 	head: ({ match, matches }) => {
 		const layout = layoutData(matches);
 		if (!layout) return {};
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/$locale/ai")({
 		return pageHead({
 			site: siteSeo(layout),
 			locale,
-			path: paths.ai(locale),
+			path: paths.aiDisclosure(locale),
 			title: pageTitle(m.ai_title({}, { locale }), layout.siteName),
 			description: `${m.ai_built_text({}, { locale })} ${m.ai_handmade_text({}, { locale })}`,
 			alternates: LOCALES,
@@ -44,6 +44,7 @@ function AiDisclosure() {
 					{m.ai_built_text({}, { locale })} {m.ai_code_text({}, { locale })}{" "}
 					<a
 						href={SOURCE_URL}
+						rel="noopener noreferrer"
 						className="focus-ring rounded-sm font-medium text-accent-strong underline underline-offset-4 hover:no-underline"
 					>
 						{m.ai_code_link({}, { locale })}
