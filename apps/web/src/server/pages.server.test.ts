@@ -17,6 +17,7 @@ beforeEach(() => {
 afterEach(() => {
 	server.resetHandlers();
 	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
 });
 afterAll(() => server.close());
 

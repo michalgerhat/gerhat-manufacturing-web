@@ -198,7 +198,7 @@ function BackgroundVideo({
 	mime: string;
 	className: string;
 }) {
-	const html = `<video autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" class="${escapeHtml(className)}"><source src="${escapeHtml(src)}" type="${escapeHtml(mime)}"></video>`;
+	const html = `<video autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1" class="${escapeHtml(className)}"><source src="${escapeHtml(src)}" type="${escapeHtml(mime)}"></video>`;
 	// The wrapper only holds the tag; `contents` keeps it out of the layout.
 	// biome-ignore lint/security/noDangerouslySetInnerHtml: every value is escaped above
 	return <div className="contents" dangerouslySetInnerHTML={{ __html: html }} />;
