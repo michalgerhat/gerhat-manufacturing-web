@@ -4,7 +4,7 @@ import { embedFor, isSafeHref, toBlocks } from "./blocks";
 
 const resolve = (url: string) => (url.startsWith("/") ? `https://cms.test${url}` : url);
 const design = [
-	{ platform: "own-store" as const, url: "https://example.com/store/item", label: null },
+	{ platform: "own-store" as const, url: "https://example.com/store/item", price: null },
 ];
 
 describe("toBlocks", () => {
@@ -108,16 +108,20 @@ describe("toBlocks", () => {
 	});
 
 	it("gives a Store CTA without links the design's store links", () => {
-		const cta = (links: { id: number; platform: "etsy"; url: string; label: null }[]) =>
+		const cta = (
+			links: { id: number; platform: "etsy"; url: string; price: null; currency: null }[],
+		) =>
 			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links }], {
 				resolve,
 				fallbackStoreLinks: design,
 			})[0];
 		expect(cta([])).toMatchObject({ links: design });
 		expect(
-			cta([{ id: 1, platform: "etsy", url: "https://example.com/etsy", label: null }]),
+			cta([
+				{ id: 1, platform: "etsy", url: "https://example.com/etsy", price: null, currency: null },
+			]),
 		).toMatchObject({
-			links: [{ platform: "etsy", url: "https://example.com/etsy", label: null }],
+			links: [{ platform: "etsy", url: "https://example.com/etsy", price: null }],
 		});
 		// No links anywhere: nothing to show.
 		expect(

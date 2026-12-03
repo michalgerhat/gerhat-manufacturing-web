@@ -59,6 +59,8 @@
 	"design_description": "Popis",
 	"design_tags": "Štítky",
 	"design_related": "Podobné modely",
+	"store_free": "Zdarma",
+	"store_button": "{price} – {store}",
 	"store_own_store": "Náš e-shop",
 	"store_printables": "Printables",
 	"store_makerworld": "MakerWorld",

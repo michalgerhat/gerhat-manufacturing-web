@@ -760,7 +760,7 @@ export interface ApiDesignDesign extends Struct.CollectionTypeSchema {
     storeLinks: Schema.Attribute.Component<'shared.store-link', true> &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
-          localized: true;
+          localized: false;
         };
       }>;
     tags: Schema.Attribute.Relation<'manyToMany', 'api::tag.tag'> &

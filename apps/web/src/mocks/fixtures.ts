@@ -506,12 +506,19 @@ export function designs(locale: Locale): Design[] {
 				tags: allTags.filter((tag) => fixture.tags?.includes(tag.documentId)),
 				storeLinks: fixture.details
 					? [
-							{ id: 1, platform: "own-store", url: "https://example.com/store/item", label: null },
+							{
+								id: 1,
+								platform: "own-store",
+								url: "https://example.com/store/item",
+								price: 99,
+								currency: "CZK",
+							},
 							{
 								id: 2,
 								platform: "printables",
 								url: "https://example.com/printables/item",
-								label: null,
+								price: null,
+								currency: "CZK",
 							},
 						]
 					: [],

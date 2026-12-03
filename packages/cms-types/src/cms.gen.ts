@@ -146,7 +146,8 @@ export interface SharedStoreLink {
 	id: number;
 	platform: "own-store" | "printables" | "makerworld" | "thangs" | "cults3d" | "thingiverse" | "etsy" | "other";
 	url: string;
-	label: string | null;
+	price: number | null;
+	currency: "CZK" | "EUR" | "USD" | null;
 }
 
 /** About · Source: api/about/content-types/about/schema.json */

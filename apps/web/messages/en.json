@@ -58,6 +58,8 @@
 	"design_description": "Description",
 	"design_tags": "Tags",
 	"design_related": "Related designs",
+	"store_free": "Free",
+	"store_button": "{price} – {store}",
 	"store_own_store": "Our store",
 	"store_printables": "Printables",
 	"store_makerworld": "MakerWorld",

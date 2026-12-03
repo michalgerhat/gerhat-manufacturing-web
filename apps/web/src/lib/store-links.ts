@@ -1,22 +1,60 @@
 import type { SharedStoreLink } from "@gerhat/cms-types";
+import type { Locale } from "./i18n";
 import { isHttpUrl } from "./paths";
+
+export const CURRENCIES = ["CZK", "EUR", "USD"] as const;
+export type Currency = (typeof CURRENCIES)[number];
 
 export interface StoreLink {
 	platform: SharedStoreLink["platform"];
 	url: string;
-	/** The owner's own button text; without it the page names the platform. */
-	label: string | null;
+	/** What the design costs there; `null` when it's free. */
+	price: { amount: number; currency: Currency } | null;
 }
 
 /**
- * Store links from the CMS, trimmed, without the ones that aren't http(s); blank labels become
- * `null`.
+ * Store links from the CMS, trimmed, without the ones that aren't http(s). A link without a price
+ * (or a price of 0) is free; a price without a currency is in CZK, the CMS's default.
  */
 export function storeLinks(
-	links: readonly Pick<SharedStoreLink, "platform" | "url" | "label">[] | undefined,
+	links: readonly Pick<SharedStoreLink, "platform" | "url" | "price" | "currency">[] | undefined,
 ): StoreLink[] {
-	return (links ?? []).flatMap(({ platform, url, label }) => {
+	return (links ?? []).flatMap(({ platform, url, price, currency }) => {
 		const href = url.trim();
-		return isHttpUrl(href) ? [{ platform, url: href, label: label?.trim() || null }] : [];
+		if (!isHttpUrl(href)) return [];
+		// Strapi may send a decimal as a string.
+		const amount = price === null || price === undefined ? Number.NaN : Number(price);
+		return [
+			{
+				platform,
+				url: href,
+				price:
+					amount > 0
+						? { amount, currency: CURRENCIES.find((code) => code === currency) ?? "CZK" }
+						: null,
+			},
+		];
 	});
+}
+
+/**
+ * A price as the locale writes it: Czech with its own symbols ("10 Kč", "4,99 €", "5 US$"),
+ * English with the currency's code after the number ("10 CZK", "4.99 EUR"). Whole amounts
+ * without decimals.
+ */
+export function formatPrice({ amount, currency }: NonNullable<StoreLink["price"]>, locale: Locale) {
+	const digits = Number.isInteger(amount) ? 0 : 2;
+	if (locale === "cs") {
+		return new Intl.NumberFormat("cs-CZ", {
+			style: "currency",
+			currency,
+			minimumFractionDigits: digits,
+			maximumFractionDigits: digits,
+		}).format(amount);
+	}
+	const number = new Intl.NumberFormat("en", {
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+	}).format(amount);
+	return `${number} ${currency}`;
 }

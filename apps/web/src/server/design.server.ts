@@ -35,6 +35,7 @@ interface SharedDesign {
 	kind: Design["kind"];
 	cover?: MediaFields | null;
 	gallery?: MediaFields[];
+	storeLinks?: Pick<SharedStoreLink, "platform" | "url" | "price" | "currency">[];
 	tags?: Pick<Tag, "documentId">[];
 }
 
@@ -47,6 +48,7 @@ function loadSharedDesign(documentId: string): Promise<SharedDesign | null> {
 			populate: {
 				cover: { fields: mediaFields },
 				gallery: { fields: mediaFields },
+				storeLinks: true,
 				tags: { fields: ["slug"] },
 			},
 		}),
@@ -55,8 +57,6 @@ function loadSharedDesign(documentId: string): Promise<SharedDesign | null> {
 
 type LocalizedDesign = Pick<Design, "title" | "excerpt" | "description" | "body" | "video"> & {
 	specs?: Pick<SharedSpec, "label" | "value">[];
-	/** Localized for their labels (a store's name in the language). */
-	storeLinks?: Pick<SharedStoreLink, "platform" | "url" | "label">[];
 	seo?: RawSeo;
 };
 
@@ -92,7 +92,6 @@ function loadLocalizedDesign(documentId: string, locale: Locale) {
 			fields: ["title", "excerpt", "description"],
 			populate: {
 				specs: true,
-				storeLinks: true,
 				seo: seoPopulate,
 				video: { populate: { file: media, poster: media } },
 				body: blocksPopulate,
@@ -178,7 +177,7 @@ export async function loadDesignPage({
 		: [];
 
 	const listing = sortListing(withTexts(index, texts), undefined, locale);
-	const links = storeLinks(localized.storeLinks);
+	const links = storeLinks(shared.storeLinks);
 	// Mapped once per cache period, so a broken block is logged then rather than on every view.
 	const onSkip = (component: string, reason: string) =>
 		console.warn(`Design ${entry.slug} (${locale}): skipped ${component}: ${reason}`);
