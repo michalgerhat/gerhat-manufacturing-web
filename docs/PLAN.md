@@ -21,6 +21,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 15 AI disclosure: footer-linked page next to Privacy (what's built with AI, what's made by hand)
 - [x] 17 Rich design lane: title, text and background image/video beside a lane; fades as the lane scrolls
 - [x] 18 Gallery thumbnails: a long row scrolls like a design lane (small buttons, fades, no scrollbar) and no longer widens the page on mobile
+- [x] 19 Search-result favicon: icons served from fixed root URLs (`/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`) instead of an inlined data URI
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
@@ -108,6 +109,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - **13:** uploads are limited to the formats every browser shows (JPG, PNG, WebP, AVIF, GIF, MP4, WebM) plus PDF. HEIC and QuickTime used to upload and then didn't display. Media fields say which formats they take, and how to reorder several files (drag in the picker's "Selected assets" tab, built into Strapi 5.64).
 - **14:** the shared fields (slug, categories, primary category, tags) look like Strapi's own shared fields (kind, cover…): no "localized" icon, and read-only with a lock outside English. Store links have no label any more (the site names the platform) and an optional price with its currency (CZK, EUR, USD), shown in the button ("Free – Printables", "10 Kč – Náš e-shop"). Uploaded videos get their width and height from the file's header (`src/video-size.ts`), as Strapi measures images only.
 - **11:** **live on 2 Dec 2026**: the owner added the site in Umami and put its ID in the VPS `.env` (`UMAMI_WEBSITE_ID`, runbook step 5.4) before approving the deploys. Checked in production: every page loads the tracker from `/_s/script.js` with `data-domains="gerhat.cz"`, `/_s/api/send` reaches Umami, other `/_s/` paths go to the website, and `/api/revalidate` is still 404 from outside. The owner's visit showed in Umami's Realtime view.
+- **19:** Google showed a globe next to results: Vite inlined the small `favicon.svg` as a `data:` URI, which Google's favicon crawler can't fetch, and `/favicon.ico` redirected to `/en/favicon.ico`. The icons now live in `apps/web/public/` (copied as they are, served before routing): the SVG, a `favicon.ico` rasterized from it (16/32/48 px; Google wants a multiple of 48) and a 180 px `apple-touch-icon.png` on a full white square (iOS rounds the corners itself).
 
 ---
 

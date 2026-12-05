@@ -165,3 +165,18 @@ test("robots.txt points to the sitemap", async ({ request }) => {
 	expect(response.status()).toBe(200);
 	expect(await response.text()).toContain(`Sitemap: ${origin}/sitemap.xml`);
 });
+
+// Google's favicon crawler reads the home page's icon links and fetches them: they must be
+// fixed URLs (not inlined data: URIs) that answer with images, not a locale redirect.
+test("the icon links point to fetchable images at fixed root URLs", async ({ page, request }) => {
+	await page.goto("/en");
+	const hrefs = await page
+		.locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+		.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+	expect(hrefs.toSorted()).toEqual(["/apple-touch-icon.png", "/favicon.ico", "/favicon.svg"]);
+	for (const href of hrefs) {
+		const response = await request.get(href ?? "", { maxRedirects: 0 });
+		expect(response.status(), href ?? "").toBe(200);
+		expect(response.headers()["content-type"], href ?? "").toMatch(/^image\//);
+	}
+});
