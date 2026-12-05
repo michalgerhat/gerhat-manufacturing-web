@@ -69,6 +69,13 @@ uploads fall back to a Docker volume, which the backup copies in full every nigh
 testing, not for a growing library.)
 
 1. R2 → create bucket `gerhat-media`; Settings → **Custom Domains** → `media.gerhat.cz`.
+   Then **Caching → Cache Rules → Create rule** "Cache media": _Hostname equals media.gerhat.cz_
+   → _Eligible for cache_; Edge TTL _Use cache-control header if present, use default if not_;
+   Browser TTL **Override origin → 1 year**. Strapi stores new uploads with
+   `Cache-Control: public, max-age=31536000, immutable` (`apps/cms/config/plugins.ts`); the rule
+   gives files uploaded before that the same year, where Cloudflare would otherwise tell browsers
+   to check again after 4 hours. A year is safe because the website adds the file's last change
+   to every media URL (`?v=…`): a replaced file, which keeps its name, still gets a new URL.
 2. Create bucket `gerhat-backups` (no public access). Settings → **Object lifecycle rules** →
    delete objects after e.g. 30 days.
 3. R2 → Manage API tokens: one token with _Object Read & Write_ on `gerhat-media`

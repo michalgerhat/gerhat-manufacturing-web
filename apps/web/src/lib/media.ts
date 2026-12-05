@@ -10,17 +10,31 @@ export interface ImageData {
 }
 
 /**
+ * The absolute URL of a media file, or of one of its formats, versioned by the file's last change
+ * (`?v=`). Media is cached for a year as immutable (`apps/cms/config/plugins.ts`), but Strapi keeps
+ * a file's URL when it is replaced, so without the version visitors and Cloudflare would keep
+ * showing the old file. Inline `data:` URLs (Storybook and test placeholders) stay as they are.
+ */
+export function mediaUrl(url: string, updatedAt: string, resolve: (url: string) => string): string {
+	const absolute = resolve(url);
+	const time = Date.parse(updatedAt);
+	if (Number.isNaN(time) || absolute.startsWith("data:")) return absolute;
+	return `${absolute}${absolute.includes("?") ? "&" : "?"}v=${time.toString(36)}`;
+}
+
+/**
  * An `<img>` view of a Strapi image: the original plus Strapi's resized formats as a `srcset`,
  * smallest first. Without a known original width there is no `srcset`, because the original
  * could not be listed in it and the browser would never pick more than the largest format.
  * `resolve` turns the CMS's (possibly relative) URLs into absolute ones.
  */
 export function imageData(
-	media: Pick<Media, "url" | "width" | "height" | "alternativeText" | "formats">,
+	media: Pick<Media, "url" | "width" | "height" | "alternativeText" | "formats" | "updatedAt">,
 	resolve: (url: string) => string,
 ): ImageData {
+	const url = (path: string) => mediaUrl(path, media.updatedAt, resolve);
 	const base: ImageData = {
-		src: resolve(media.url),
+		src: url(media.url),
 		srcSet: null,
 		width: media.width,
 		height: media.height,
@@ -41,8 +55,36 @@ export function imageData(
 	);
 	return {
 		...base,
-		srcSet: unique.map((candidate) => `${resolve(candidate.url)} ${candidate.width}w`).join(", "),
+		srcSet: unique.map((candidate) => `${url(candidate.url)} ${candidate.width}w`).join(", "),
 	};
+}
+
+/** One `sizes` entry: the box's width under an optional media condition (none for the last). */
+export interface SizeRule {
+	media?: string;
+	width: number;
+	unit: "rem" | "vw";
+}
+
+/**
+ * `sizes` for an image shown whole (`object-contain`) in a box of `boxRatio` (width / height)
+ * whose widths are `rules`. An image taller than the box fills only part of its width, so the
+ * widths shrink by the same factor; otherwise the browser would download a portrait photo about
+ * twice as wide as it is shown. An image of unknown size is assumed to fill the box.
+ */
+export function containedSizes(
+	image: Pick<ImageData, "width" | "height">,
+	boxRatio: number,
+	rules: readonly SizeRule[],
+): string {
+	const ratio = image.width && image.height ? image.width / image.height : boxRatio;
+	const scale = Math.min(1, ratio / boxRatio);
+	return rules
+		.map(({ media, width, unit }) => {
+			const size = `${Number((width * scale).toFixed(2))}${unit}`;
+			return media ? `${media} ${size}` : size;
+		})
+		.join(", ");
 }
 
 /** A gallery entry: an image with its `srcset`, or an uploaded video. */
@@ -61,7 +103,7 @@ export type GalleryItem =
 
 type GalleryMedia = Pick<
 	Media,
-	"documentId" | "url" | "mime" | "width" | "height" | "alternativeText" | "formats"
+	"documentId" | "url" | "mime" | "width" | "height" | "alternativeText" | "formats" | "updatedAt"
 >;
 
 export type MediaFile = GalleryMedia;
@@ -78,7 +120,7 @@ export function mediaItem(
 		return {
 			type: "video",
 			id: file.documentId,
-			src: resolve(file.url),
+			src: mediaUrl(file.url, file.updatedAt, resolve),
 			mime: file.mime,
 			width: file.width,
 			height: file.height,

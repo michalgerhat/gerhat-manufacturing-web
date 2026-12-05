@@ -31,6 +31,19 @@ const isScrolling = (lane: Locator) =>
 			}),
 	);
 
+/**
+ * Runs `move` (a step that scrolls the lane) and waits until the lane has moved and come to rest.
+ * Checking `isScrolling` right after the step isn't enough: the smooth scroll may not have started
+ * yet, and the next step would then go from a target that is already the end, and wrap around.
+ */
+async function moveAndSettle(lane: Locator, move: () => Promise<void>) {
+	const scrollLeft = () => lane.evaluate((list) => list.scrollLeft);
+	const before = await scrollLeft();
+	await move();
+	await expect.poll(scrollLeft).not.toBe(before);
+	await expect.poll(() => isScrolling(lane)).toBe(false);
+}
+
 /** Whether a lane's card (by index, negative from the end) is wholly inside the lane's box. */
 const cardInView = (lane: Locator, index: number) =>
 	lane.evaluate((list, at) => {
@@ -156,6 +169,7 @@ test.describe("header", () => {
 	test("a dropdown link navigates with the keyboard", async ({ page }) => {
 		test.skip(isMobile(page), "desktop navigation");
 		await page.goto("/en");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Gerhat Manufacturing home" }).focus();
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Tab");
@@ -329,8 +343,7 @@ test.describe("home page", () => {
 		await expect.poll(() => isScrolling(lane)).toBe(false);
 		// A tilt wheel's notches, one after another, until the last card is in view.
 		for (let notch = 0; notch < 8 && !(await cardInView(lane, -1)); notch++) {
-			await page.mouse.wheel(100, 0);
-			await expect.poll(() => isScrolling(lane)).toBe(false);
+			await moveAndSettle(lane, () => page.mouse.wheel(100, 0));
 		}
 		expect(await cardInView(lane, -1)).toBe(true);
 		await lane
@@ -359,8 +372,7 @@ test.describe("home page", () => {
 		await expect.poll(() => cardLeft(lane, 0)).toBe(start);
 		// Next until the end, where it starts over.
 		for (let press = 0; press < 7 && !(await cardInView(lane, -1)); press++) {
-			await next.click();
-			await expect.poll(() => isScrolling(lane)).toBe(false);
+			await moveAndSettle(lane, () => next.click());
 		}
 		expect(await cardInView(lane, -1)).toBe(true);
 		await next.click();

@@ -27,7 +27,7 @@ const metaContent = (meta: ReturnType<typeof pageHead>["meta"], key: string) =>
 describe("shareImage", () => {
 	it("prefers Strapi's large format, with an absolute URL", () => {
 		expect(shareImage(placeholderPhoto("x"), resolve)).toEqual({
-			url: "https://cms.test/uploads/large_x.jpg",
+			url: "https://cms.test/uploads/large_x.jpg?v=mjuohs00",
 			width: 1000,
 			height: 525,
 			alt: "Placeholder x",
@@ -36,7 +36,7 @@ describe("shareImage", () => {
 
 	it("uses the original without a large format", () => {
 		const photo = { ...placeholderPhoto("x"), formats: null };
-		expect(shareImage(photo, resolve)?.url).toBe("https://cms.test/uploads/x.jpg");
+		expect(shareImage(photo, resolve)?.url).toBe("https://cms.test/uploads/x.jpg?v=mjuohs00");
 	});
 
 	it("skips SVGs and missing images", () => {

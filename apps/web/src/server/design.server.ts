@@ -17,18 +17,16 @@ import {
 	toCard,
 	withTexts,
 } from "./catalog.server";
-import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
 import { indexableLocales } from "./indexable.server";
 import { markdownSummary, seoPopulate, toSeo } from "./seo.server";
 
 const TTL_MS = 60_000;
 const RELATED_LIMIT = 4;
 
-const mediaFields = ["url", "mime", "width", "height", "alternativeText", "formats"];
-
 type MediaFields = Pick<
 	Media,
-	"documentId" | "url" | "mime" | "width" | "height" | "alternativeText" | "formats"
+	"documentId" | "url" | "mime" | "width" | "height" | "alternativeText" | "formats" | "updatedAt"
 >;
 
 interface SharedDesign {
@@ -46,8 +44,8 @@ function loadSharedDesign(documentId: string): Promise<SharedDesign | null> {
 			locale: DEFAULT_LOCALE,
 			fields: ["kind"],
 			populate: {
-				cover: { fields: mediaFields },
-				gallery: { fields: mediaFields },
+				cover: { fields: MEDIA_FIELDS },
+				gallery: { fields: MEDIA_FIELDS },
 				storeLinks: true,
 				tags: { fields: ["slug"] },
 			},
@@ -60,7 +58,7 @@ type LocalizedDesign = Pick<Design, "title" | "excerpt" | "description" | "body"
 	seo?: RawSeo;
 };
 
-const media = { fields: mediaFields };
+const media = { fields: MEDIA_FIELDS };
 
 /**
  * What each block of a dynamic zone needs: its own fields, plus its media and components (one

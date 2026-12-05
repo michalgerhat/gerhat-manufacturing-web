@@ -21,6 +21,12 @@ const allowedTypes = UPLOAD_MIME_TYPES;
 const deniedTypes = ["image/svg+xml"];
 
 /**
+ * Browsers and Cloudflare keep media for a year. Strapi keeps a file's URL when it is replaced,
+ * so the website adds the file's last change to every media URL (`mediaUrl` in apps/web).
+ */
+const IMMUTABLE = { CacheControl: "public, max-age=31536000, immutable" };
+
+/**
  * Cloudflare R2 (S3-compatible) when `R2_BUCKET` is set, local disk (`public/uploads`) otherwise.
  * Files are served from the bucket's public custom domain (`R2_PUBLIC_URL`, e.g.
  * https://media.gerhat.cz), so media never goes through the VPS. R2 has no ACLs, so none is sent.
@@ -42,7 +48,9 @@ function r2Provider(env: Core.Config.Shared.ConfigParams["env"]) {
 				params: { Bucket: bucket, ACL: undefined },
 			},
 		},
-		actionOptions: { upload: {}, uploadStream: {}, delete: {} },
+		// Upload options reach the provider as extra S3 parameters (`params` above only takes
+		// Bucket and ACL).
+		actionOptions: { upload: IMMUTABLE, uploadStream: IMMUTABLE, delete: {} },
 	};
 }
 

@@ -134,6 +134,9 @@ export function categories(locale: Locale): Category[] {
 	});
 }
 
+/** When the placeholder files were "uploaded"; versions their URLs like real media. */
+const PLACEHOLDER_UPDATED_AT = "2026-01-01T00:00:00.000Z";
+
 /** A neutral grey placeholder image, inline so tests and stories need no file server. */
 export function placeholderMedia(name: string, width = 1200, height = 900): Media {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#e5e5e5"/></svg>`;
@@ -149,6 +152,7 @@ export function placeholderMedia(name: string, width = 1200, height = 900): Medi
 		height,
 		size: svg.length,
 		formats: null,
+		updatedAt: PLACEHOLDER_UPDATED_AT,
 	};
 }
 
@@ -178,6 +182,7 @@ export function placeholderPhoto(name: string): Media {
 				size: 90_000,
 			},
 		},
+		updatedAt: PLACEHOLDER_UPDATED_AT,
 	};
 }
 

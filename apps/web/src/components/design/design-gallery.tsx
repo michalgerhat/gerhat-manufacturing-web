@@ -3,7 +3,7 @@ import { CmsImage } from "#/components/ui/cms-image";
 import { ExpandIcon, PlayIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
-import type { GalleryItem } from "#/lib/media";
+import { containedSizes, type GalleryItem, type SizeRule } from "#/lib/media";
 import { m } from "#/paraglide/messages";
 import {
 	Arrows,
@@ -16,6 +16,14 @@ import {
 import { useIdle } from "./use-idle";
 import { useScrollEdges, useScrollStep } from "./use-scroll-row";
 import { useSnapTrack } from "./use-snap-track";
+
+/** The stage's aspect ratio (`aspect-4/3`) and widths, for picking each image's `srcset` file. */
+const STAGE_RATIO = 4 / 3;
+const STAGE_SIZES: readonly SizeRule[] = [
+	{ media: "(min-width: 80rem)", width: 44, unit: "rem" },
+	{ media: "(min-width: 64rem)", width: 55, unit: "vw" },
+	{ width: 92, unit: "vw" },
+];
 
 export interface DesignGalleryProps {
 	locale: Locale;
@@ -110,7 +118,7 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 									<CmsImage
 										image={item.image}
 										alt={alts[index]}
-										sizes="(min-width: 80rem) 44rem, (min-width: 64rem) 55vw, 92vw"
+										sizes={containedSizes(item.image, STAGE_RATIO, STAGE_SIZES)}
 										loading={index === 0 && aboveFold ? "high" : "lazy"}
 										className="size-full object-contain"
 									/>

@@ -34,6 +34,8 @@ export interface Media {
 	height: number | null;
 	size: number;
 	formats: Partial<Record<"thumbnail" | "small" | "medium" | "large", MediaFormat>> | null;
+	/** Changes when the file is replaced, which keeps its URL. */
+	updatedAt: string;
 }
 
 /** A dynamic zone entry: the component's fields plus its `__component` id. */

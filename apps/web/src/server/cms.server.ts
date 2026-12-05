@@ -26,6 +26,21 @@ function cmsConfig() {
 }
 
 /**
+ * The fields every media populate asks for. `updatedAt` versions the URLs (`mediaUrl`): media is
+ * cached for a year, so a query without it would keep showing a replaced file. Use this list
+ * rather than writing one.
+ */
+export const MEDIA_FIELDS = [
+	"url",
+	"mime",
+	"width",
+	"height",
+	"alternativeText",
+	"formats",
+	"updatedAt",
+];
+
+/**
  * Turns a relative media URL (local upload provider) into an absolute one that visitors can load:
  * against `STRAPI_PUBLIC_URL` when the server reaches the CMS on an internal address (production),
  * else against `STRAPI_URL`. Uploads on R2 already have absolute URLs and are kept as they are.

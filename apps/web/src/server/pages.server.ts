@@ -11,14 +11,12 @@ import {
 	toCard,
 	withTexts,
 } from "./catalog.server";
-import { CmsError, cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { CmsError, cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
 import { blocksPopulate } from "./design.server";
 import { indexableSingleLocales } from "./indexable.server";
 import { seoPopulate, toSeo } from "./seo.server";
 
 const TTL_MS = 60_000;
-
-const coverFields = ["url", "width", "height", "alternativeText", "formats"];
 
 export type { PageSeo };
 
@@ -46,7 +44,7 @@ const homeBlocksPopulate = {
 		"blocks.rich-design-lane": {
 			populate: {
 				designs: { fields: ["slug"] },
-				media: { fields: [...coverFields, "mime"] },
+				media: { fields: MEDIA_FIELDS },
 			},
 		},
 	},
@@ -60,7 +58,10 @@ export interface CategoryCardData {
 
 interface SharedHome {
 	featuredCategories?: (Pick<Category, "documentId" | "slug"> & {
-		cover?: Pick<Media, "url" | "width" | "height" | "alternativeText" | "formats"> | null;
+		cover?: Pick<
+			Media,
+			"url" | "width" | "height" | "alternativeText" | "formats" | "updatedAt"
+		> | null;
 	})[];
 }
 
@@ -70,7 +71,7 @@ function loadSharedHome(): Promise<SharedHome | null> {
 		cmsGetSingle<SharedHome>("/home", {
 			locale: DEFAULT_LOCALE,
 			populate: {
-				featuredCategories: { fields: ["slug"], populate: { cover: { fields: coverFields } } },
+				featuredCategories: { fields: ["slug"], populate: { cover: { fields: MEDIA_FIELDS } } },
 			},
 		}),
 	);
@@ -88,7 +89,7 @@ async function loadLocalizedHome(locale: Locale): Promise<LocalizedHome | null> 
 		cmsGetSingle<LocalizedHome>("/home", {
 			locale,
 			populate: {
-				hero: { populate: { media: { fields: [...coverFields, "mime"] } } },
+				hero: { populate: { media: { fields: MEDIA_FIELDS } } },
 				blocks,
 				seo: seoPopulate,
 			},

@@ -1,10 +1,11 @@
 import type { Global, SharedSocialLink } from "@gerhat/cms-types";
 import { DEFAULT_LOCALE, type Locale } from "#/lib/i18n";
+import { mediaUrl } from "#/lib/media";
 import { buildMenu, type MenuItem } from "#/lib/menu";
 import type { ShareImage } from "#/lib/seo";
 import { cached } from "./cache.server";
 import { loadCategoryNames, loadCategoryStructure } from "./catalog.server";
-import { cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
 import { loadAboutLocales } from "./pages.server";
 import { seoPopulate, toSeo } from "./seo.server";
 
@@ -47,7 +48,7 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 			tagline: global?.tagline ?? null,
 			logo: global?.logo
 				? {
-						url: cmsMediaUrl(global.logo.url),
+						url: mediaUrl(global.logo.url, global.logo.updatedAt, cmsMediaUrl),
 						width: global.logo.width,
 						height: global.logo.height,
 					}
@@ -67,7 +68,7 @@ async function loadGlobal(locale: Locale): Promise<Global | null> {
 	const query = {
 		fields: ["siteName", "tagline"],
 		populate: {
-			logo: { fields: ["url", "width", "height"] },
+			logo: { fields: MEDIA_FIELDS },
 			contact: true,
 			socials: true,
 			defaultSeo: seoPopulate,

@@ -1,13 +1,13 @@
 import { getRequestUrl } from "@tanstack/react-start/server";
 import { markdownToText } from "#/lib/search";
 import { type PageSeo, type RawSeo, summarize, toPageSeo } from "#/lib/seo";
-import { cmsMediaUrl } from "./cms.server";
+import { cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
 
 /** What a CMS `seo` component needs from Strapi: its fields and the share image. */
 export const seoPopulate = {
 	fields: ["metaTitle", "metaDescription", "noindex"],
 	populate: {
-		ogImage: { fields: ["url", "mime", "width", "height", "alternativeText", "formats"] },
+		ogImage: { fields: MEDIA_FIELDS },
 	},
 };
 

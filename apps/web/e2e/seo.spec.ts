@@ -39,7 +39,7 @@ for (const locale of ["en", "cs"] as const) {
 			await expect(meta(page, "og:url")).toHaveAttribute("content", `${origin}/${locale}`);
 			await expect(meta(page, "og:image")).toHaveAttribute(
 				"content",
-				/\/uploads\/large_share-default\.jpg$/,
+				/\/uploads\/large_share-default\.jpg\?v=\w+$/,
 			);
 			await expect(meta(page, "twitter:card")).toHaveAttribute("content", "summary_large_image");
 			expect(await jsonLdTypes(page)).toEqual(["WebSite", "Organization"]);
@@ -82,7 +82,7 @@ for (const locale of ["en", "cs"] as const) {
 			);
 			await expect(meta(page, "og:image")).toHaveAttribute(
 				"content",
-				/\/uploads\/large_share-proj-2\.jpg$/,
+				/\/uploads\/large_share-proj-2\.jpg\?v=\w+$/,
 			);
 			await expect(meta(page, "og:type")).toHaveAttribute("content", "article");
 			expect(await jsonLdTypes(page)).toEqual(["BreadcrumbList", "CreativeWork"]);
