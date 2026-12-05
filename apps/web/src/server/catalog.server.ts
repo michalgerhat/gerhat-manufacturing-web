@@ -20,7 +20,7 @@ import {
 	shareImage,
 } from "#/lib/seo";
 import { cached } from "./cache.server";
-import { cmsGetAll, cmsGetSingle, cmsMediaUrl } from "./cms.server";
+import { cmsGetAll, cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
 import { indexableLocales } from "./indexable.server";
 import { markdownSummary, seoPopulate, toSeo } from "./seo.server";
 
@@ -72,7 +72,10 @@ export interface IndexedDesign {
 	cover: ImageData | null;
 }
 
-type CoverFields = Pick<Media, "url" | "width" | "height" | "alternativeText" | "formats">;
+type CoverFields = Pick<
+	Media,
+	"url" | "width" | "height" | "alternativeText" | "formats" | "updatedAt"
+>;
 
 /** Every published design's shared fields and relations, from the default locale. */
 export function loadDesignIndex(): Promise<IndexedDesign[]> {
@@ -91,7 +94,7 @@ export function loadDesignIndex(): Promise<IndexedDesign[]> {
 				categories: { fields: ["slug"] },
 				primaryCategory: { fields: ["slug"] },
 				tags: { fields: ["slug"] },
-				cover: { fields: ["url", "width", "height", "alternativeText", "formats"] },
+				cover: { fields: MEDIA_FIELDS },
 			},
 		});
 		return designs.map((design) => ({
@@ -162,7 +165,7 @@ function loadCategoryShareImage(documentId: string): Promise<ShareImage | null> 
 				locale: DEFAULT_LOCALE,
 				fields: ["slug"],
 				populate: {
-					cover: { fields: ["url", "mime", "width", "height", "alternativeText", "formats"] },
+					cover: { fields: MEDIA_FIELDS },
 				},
 			},
 		);

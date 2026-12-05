@@ -1,6 +1,13 @@
 import type { BlocksFeatureItem, Home, Media } from "@gerhat/cms-types";
 import type { DesignCardData } from "#/server/catalog";
-import { type GalleryItem, galleryItems, type ImageData, imageData, mediaItem } from "./media";
+import {
+	type GalleryItem,
+	galleryItems,
+	type ImageData,
+	imageData,
+	mediaItem,
+	mediaUrl,
+} from "./media";
 import { isHttpUrl } from "./paths";
 import { type StoreLink, storeLinks } from "./store-links";
 
@@ -271,7 +278,7 @@ export function toBlocks(
 				const video: VideoSource | null = file
 					? {
 							type: "file",
-							src: resolve(file.url),
+							src: mediaUrl(file.url, file.updatedAt, resolve),
 							mime: file.mime,
 							width: file.width,
 							height: file.height,

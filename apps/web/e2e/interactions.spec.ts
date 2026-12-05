@@ -156,6 +156,7 @@ test.describe("header", () => {
 	test("a dropdown link navigates with the keyboard", async ({ page }) => {
 		test.skip(isMobile(page), "desktop navigation");
 		await page.goto("/en");
+		await hydrated(page);
 		await page.getByRole("link", { name: "Gerhat Manufacturing home" }).focus();
 		await page.keyboard.press("Tab");
 		await page.keyboard.press("Tab");

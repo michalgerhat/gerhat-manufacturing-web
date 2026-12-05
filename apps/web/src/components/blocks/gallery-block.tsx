@@ -3,9 +3,18 @@ import { DesignGallery } from "#/components/design/design-gallery";
 import { galleryAlts, Lightbox, type LightboxHandle } from "#/components/design/lightbox";
 import type { Block } from "#/lib/blocks";
 import type { Locale } from "#/lib/i18n";
+import { containedSizes, type SizeRule } from "#/lib/media";
 import { m } from "#/paraglide/messages";
 import { BlockMedia } from "./block-media";
 import { BlockSection } from "./block-section";
+
+/** A grid tile's aspect ratio (`aspect-4/3`) and widths, for picking each image's `srcset` file. */
+const TILE_RATIO = 4 / 3;
+const TILE_SIZES: readonly SizeRule[] = [
+	{ media: "(min-width: 80rem)", width: 25, unit: "rem" },
+	{ media: "(min-width: 64rem)", width: 31, unit: "vw" },
+	{ width: 46, unit: "vw" },
+];
 
 export interface GalleryBlockProps {
 	locale: Locale;
@@ -49,7 +58,9 @@ export function GalleryBlock({ locale, block, title, priority = false }: Gallery
 								<BlockMedia
 									locale={locale}
 									media={item}
-									sizes="(min-width: 80rem) 25rem, (min-width: 64rem) 31vw, 46vw"
+									sizes={
+										item.type === "image" ? containedSizes(item.image, TILE_RATIO, TILE_SIZES) : ""
+									}
 									priority={priority && index === 0}
 									onOpen={() => lightboxRef.current?.open(index)}
 									openLabel={m.gallery_open({ index: index + 1 }, { locale })}

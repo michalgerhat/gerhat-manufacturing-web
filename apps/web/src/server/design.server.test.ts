@@ -109,7 +109,7 @@ describe("loadDesignPage", () => {
 		expect(data?.seo).toMatchObject({
 			metaTitle: "[en] SEO title",
 			metaDescription: "[en] SEO description.",
-			image: { url: "http://cms.test/uploads/large_share-proj-2.jpg" },
+			image: { url: "http://cms.test/uploads/large_share-proj-2.jpg?v=mjuohs00" },
 			noindex: false,
 		});
 		const hidden = await loadDesignPage({ locale: "en", slug: "standard-design-6" });
@@ -138,7 +138,7 @@ describe("loadDesignPage", () => {
 			),
 		);
 		const data = await loadDesignPage({ locale: "en", slug: "standard-design-1" });
-		expect(data?.shareImage?.url).toBe("http://cms.test/uploads/large_photo.jpg");
+		expect(data?.shareImage?.url).toBe("http://cms.test/uploads/large_photo.jpg?v=mjuohs00");
 	});
 
 	it("summarizes the description as plain text", async () => {

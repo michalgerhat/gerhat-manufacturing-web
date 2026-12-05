@@ -1,5 +1,6 @@
 import type { Media, SharedSeo } from "@gerhat/cms-types";
 import { DEFAULT_LOCALE, type Locale, switchLocalePath } from "./i18n";
+import { mediaUrl } from "./media";
 
 /** An image for link previews (Open Graph / Twitter cards), with an absolute URL. */
 export interface ShareImage {
@@ -11,7 +12,7 @@ export interface ShareImage {
 
 export type ShareImageMedia = Pick<
 	Media,
-	"url" | "mime" | "width" | "height" | "alternativeText" | "formats"
+	"url" | "mime" | "width" | "height" | "alternativeText" | "formats" | "updatedAt"
 >;
 
 /**
@@ -27,7 +28,7 @@ export function shareImage(
 	const large = media.formats?.large;
 	const source = large ?? media;
 	return {
-		url: resolve(source.url),
+		url: mediaUrl(source.url, media.updatedAt, resolve),
 		width: source.width,
 		height: source.height,
 		alt: media.alternativeText?.trim() ?? "",

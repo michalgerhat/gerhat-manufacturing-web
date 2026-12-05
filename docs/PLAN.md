@@ -23,6 +23,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 18 Gallery thumbnails: a long row scrolls like a design lane (small buttons, fades, no scrollbar) and no longer widens the page on mobile
 - [x] 19 Search-result favicon: icons served from fixed root URLs (`/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`) instead of an inlined data URI
 - [x] 20 Image alt fallback: gallery, gallery-block and media + text images without CMS alternative text get "Title – image N of M" (counting images only; the title alone for one image)
+- [x] 21 Media caching + image delivery: media cached for a year (immutable), URLs versioned with the file's last change so a replaced file still updates; gallery `sizes` follow each image's aspect ratio, so portrait photos no longer download at twice their shown width
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.

@@ -154,7 +154,11 @@ describe("toBlocks", () => {
 		);
 		expect(video).toMatchObject({
 			type: "video",
-			video: { type: "file", src: "https://cms.test/uploads/clip.mp4", mime: "video/mp4" },
+			video: {
+				type: "file",
+				src: "https://cms.test/uploads/clip.mp4?v=mjuohs00",
+				mime: "video/mp4",
+			},
 		});
 	});
 

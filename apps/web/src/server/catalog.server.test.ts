@@ -111,7 +111,7 @@ describe("loadCategoryPage", () => {
 			metaTitle: "[cs] SEO title",
 			metaDescription: "[cs] SEO description.",
 			image: {
-				url: "http://cms.test/uploads/large_share-cat-a2a.jpg",
+				url: "http://cms.test/uploads/large_share-cat-a2a.jpg?v=mjuohs00",
 				width: 1000,
 				height: 525,
 				alt: "Placeholder share-cat-a2a",

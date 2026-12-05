@@ -44,7 +44,7 @@ describe("loadLayoutData", () => {
 		expect(data.seo).toEqual({
 			description: "[cs] Default description.",
 			image: {
-				url: "http://cms.test/uploads/large_share-default.jpg",
+				url: "http://cms.test/uploads/large_share-default.jpg?v=mjuohs00",
 				width: 1000,
 				height: 525,
 				alt: "Placeholder share-default",
