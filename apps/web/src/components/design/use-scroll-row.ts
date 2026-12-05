@@ -44,7 +44,14 @@ export function useScrollStep(trackRef: RefObject<HTMLElement | null>): (delta: 
 	useEffect(() => {
 		const track = trackRef.current;
 		if (!track) return;
+		// Where `scrollend` is missing, a pause in scrolling ends the scroll (as in `useSnapTrack`).
+		const scrollEnd = "onscrollend" in window;
+		let debounce: ReturnType<typeof setTimeout> | undefined;
 		const arrive = () => {
+			if (!scrollEnd) {
+				clearTimeout(debounce);
+				debounce = setTimeout(cancel, 120);
+			}
 			if (target.current !== null && Math.abs(track.scrollLeft - target.current) < 1) {
 				target.current = null;
 			}
@@ -89,6 +96,7 @@ export function useScrollStep(trackRef: RefObject<HTMLElement | null>): (delta: 
 			track.removeEventListener("scrollend", cancel);
 			track.removeEventListener("wheel", wheel);
 			for (const input of inputs) track.removeEventListener(input, cancel);
+			clearTimeout(debounce);
 		};
 	}, [trackRef]);
 
