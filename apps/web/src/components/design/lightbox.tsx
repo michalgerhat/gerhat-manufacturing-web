@@ -14,6 +14,23 @@ export const trackClass =
 const arrowClass =
 	"focus-ring pointer-events-auto inline-flex items-center justify-center rounded-full bg-surface/90 text-ink shadow-popover transition-[opacity,background-color] duration-300 hover:bg-surface";
 
+/**
+ * Alt texts for a gallery's items, by index: an image's own from the CMS, else the gallery's title
+ * (the design's, or a block's heading) with the image's place among the images ("Title – image 2
+ * of 5"; the title alone for a single image), so search engines and screen readers get more than
+ * an empty `alt`. Videos get `undefined`.
+ */
+export function galleryAlts(items: GalleryItem[], title: string, locale: Locale) {
+	const count = items.filter((item) => item.type === "image").length;
+	let index = 0;
+	return items.map((item) => {
+		if (item.type !== "image") return undefined;
+		index += 1;
+		if (item.image.alt) return item.image.alt;
+		return count === 1 ? title : m.gallery_image_alt({ title, index, count }, { locale });
+	});
+}
+
 export interface LightboxHandle {
 	/** Opens the lightbox on the item at `index`. */
 	open: (index: number) => void;
@@ -42,6 +59,7 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 	const controls = useIdle();
 	const count = items.length;
 	const multiple = count > 1;
+	const alts = galleryAlts(items, title, locale);
 
 	useImperativeHandle(
 		ref,
@@ -118,6 +136,7 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 							{item.type === "image" ? (
 								<CmsImage
 									image={item.image}
+									alt={alts[index]}
 									sizes="100vw"
 									loading="lazy"
 									className="max-h-full max-w-full object-contain"

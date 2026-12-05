@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { DesignGallery } from "#/components/design/design-gallery";
-import { Lightbox, type LightboxHandle } from "#/components/design/lightbox";
+import { galleryAlts, Lightbox, type LightboxHandle } from "#/components/design/lightbox";
 import type { Block } from "#/lib/blocks";
 import type { Locale } from "#/lib/i18n";
 import { m } from "#/paraglide/messages";
@@ -24,6 +24,7 @@ export function GalleryBlock({ locale, block, title, priority = false }: Gallery
 	const gridRef = useRef<HTMLUListElement>(null);
 	const lightboxRef = useRef<LightboxHandle>(null);
 	const name = block.heading ?? title;
+	const alts = galleryAlts(block.items, name, locale);
 
 	// Back from the lightbox, focus the tile of the item the visitor ended on.
 	const onLightboxClose = (index: number) => {
@@ -52,6 +53,7 @@ export function GalleryBlock({ locale, block, title, priority = false }: Gallery
 									priority={priority && index === 0}
 									onOpen={() => lightboxRef.current?.open(index)}
 									openLabel={m.gallery_open({ index: index + 1 }, { locale })}
+									alt={alts[index]}
 									className="size-full"
 									imageClassName="size-full object-contain"
 								/>

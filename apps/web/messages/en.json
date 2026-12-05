@@ -54,6 +54,7 @@
 	"gallery_show_video": "Show video {index}",
 	"gallery_open": "Open image {index} full size",
 	"gallery_video": "Video {index}",
+	"gallery_image_alt": "{title} – image {index} of {count}",
 	"lightbox_close": "Close",
 	"design_get": "Get this design",
 	"design_specs": "Specifications",
