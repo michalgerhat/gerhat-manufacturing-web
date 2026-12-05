@@ -5,7 +5,14 @@ import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { GalleryItem } from "#/lib/media";
 import { m } from "#/paraglide/messages";
-import { Arrows, GalleryVideo, Lightbox, type LightboxHandle, trackClass } from "./lightbox";
+import {
+	Arrows,
+	GalleryVideo,
+	galleryAlts,
+	Lightbox,
+	type LightboxHandle,
+	trackClass,
+} from "./lightbox";
 import { useIdle } from "./use-idle";
 import { useScrollEdges, useScrollStep } from "./use-scroll-row";
 import { useSnapTrack } from "./use-snap-track";
@@ -43,6 +50,7 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 
 	if (count === 0) return null;
 	const multiple = count > 1;
+	const alts = galleryAlts(items, title, locale);
 	// Previous/next wrap around, so they never disable and drop focus.
 	const step = (delta: number) => stage.goTo((stage.current + delta + count) % count);
 
@@ -101,6 +109,7 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 								>
 									<CmsImage
 										image={item.image}
+										alt={alts[index]}
 										sizes="(min-width: 80rem) 44rem, (min-width: 64rem) 55vw, 92vw"
 										loading={index === 0 && aboveFold ? "high" : "lazy"}
 										className="size-full object-contain"

@@ -23,6 +23,7 @@ export function MediaTextBlock({ locale, block, title, priority = false }: Media
 	const id = useId();
 	const lightboxRef = useRef<LightboxHandle>(null);
 	const image = block.media?.type === "image" ? block.media : null;
+	const name = block.heading ?? title;
 	const Wrapper = block.heading ? "section" : "div";
 	const hasText = block.heading !== null || block.body !== null;
 	return (
@@ -40,17 +41,11 @@ export function MediaTextBlock({ locale, block, title, priority = false }: Media
 					sizes={hasText ? "(min-width: 80rem) 38rem, (min-width: 48rem) 46vw, 92vw" : "92vw"}
 					priority={priority}
 					onOpen={image ? () => lightboxRef.current?.open(0) : undefined}
+					alt={image ? image.image.alt || name : undefined}
 					className={cn("bg-surface-muted", block.mediaPosition === "right" && "md:order-last")}
 				/>
 			)}
-			{image && (
-				<Lightbox
-					ref={lightboxRef}
-					locale={locale}
-					title={block.heading ?? title}
-					items={[image]}
-				/>
-			)}
+			{image && <Lightbox ref={lightboxRef} locale={locale} title={name} items={[image]} />}
 			{hasText && (
 				<div>
 					{block.heading && (

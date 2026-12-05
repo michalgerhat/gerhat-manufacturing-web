@@ -16,6 +16,8 @@ export interface BlockMediaProps {
 	onOpen?: () => void;
 	/** The open button's accessible name. */
 	openLabel?: string;
+	/** The image's alt text, when it differs from its own (a gallery's fallback, see `galleryAlts`). */
+	alt?: string;
 	/** Classes for the element itself: the image, the open button or the video. */
 	className?: string;
 	/** Extra classes for the image inside the open button. */
@@ -34,6 +36,7 @@ export function BlockMedia({
 	priority = false,
 	onOpen,
 	openLabel,
+	alt,
 	className,
 	imageClassName,
 }: BlockMediaProps) {
@@ -41,6 +44,7 @@ export function BlockMedia({
 		const image = (
 			<CmsImage
 				image={media.image}
+				alt={alt}
 				sizes={sizes}
 				loading={priority ? "high" : "lazy"}
 				className={cn("h-auto w-full", imageClassName, !onOpen && className)}

@@ -55,6 +55,7 @@
 	"gallery_show_video": "Zobrazit video {index}",
 	"gallery_open": "Otevřít obrázek {index} v plné velikosti",
 	"gallery_video": "Video {index}",
+	"gallery_image_alt": "{title} – obrázek {index} z {count}",
 	"lightbox_close": "Zavřít",
 	"design_get": "Kde model získat",
 	"design_specs": "Parametry",

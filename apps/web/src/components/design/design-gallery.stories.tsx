@@ -108,6 +108,46 @@ export const MixedAspectRatios = meta.story({
 	},
 });
 
+/** Images without alternative text in the CMS get the title and their position instead. */
+export const WithoutAltText = meta.story({
+	args: {
+		items: gallery
+			.filter((item) => item.type === "image")
+			.slice(0, 2)
+			.map((item) =>
+				item.type === "image" ? { ...item, image: { ...item.image, alt: "" } } : item,
+			),
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		// The stage and the lightbox both show each image.
+		await expect(canvas.getAllByAltText(`${title} – image 1 of 2`)).toHaveLength(2);
+		await expect(canvas.getAllByAltText(`${title} – image 2 of 2`)).toHaveLength(2);
+		// Thumbnails stay decorative: their buttons are already named.
+		const thumbnails = canvas.getByRole("navigation", { name: "Choose an item" });
+		for (const image of thumbnails.querySelectorAll("img")) {
+			await expect(image).toHaveAttribute("alt", "");
+		}
+	},
+});
+
+export const WithoutAltTextCzech = meta.story({
+	args: {
+		locale: "cs",
+		title: czech.title,
+		items: czech.gallery
+			.filter((item) => item.type === "image")
+			.slice(0, 2)
+			.map((item) =>
+				item.type === "image" ? { ...item, image: { ...item.image, alt: "" } } : item,
+			),
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getAllByAltText(`${czech.title} – obrázek 2 z 2`)).toHaveLength(2);
+	},
+});
+
 export const Czech = meta.story({
 	args: { locale: "cs", title: czech.title, items: czech.gallery },
 });
