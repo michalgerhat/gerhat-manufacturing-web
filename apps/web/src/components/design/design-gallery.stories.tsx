@@ -115,3 +115,38 @@ export const Czech = meta.story({
 export const Mobile = meta.story({
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 });
+
+/** More thumbnails than fit: they scroll sideways like a design lane, with small buttons. */
+const many = Array.from({ length: 14 }, (_, index) => ({
+	...gallery[index % gallery.length],
+	id: `many-${index}`,
+})) as GalleryItem[];
+
+export const ManyItems = meta.story({
+	args: { items: many },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const thumbnails = canvas.getByRole("navigation", { name: "Choose an item" });
+		const strip = within(thumbnails).getByRole("list");
+		await waitFor(() => expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth));
+
+		await userEvent.click(await canvas.findByRole("button", { name: "Next thumbnails" }));
+		await waitFor(() => expect(strip.scrollLeft).toBeGreaterThan(0));
+		// Previous from the start wraps to the end; the stage's last item scrolls its thumbnail in.
+		await userEvent.click(canvas.getByRole("button", { name: "Previous item" }));
+		const last = within(strip).getAllByRole("button").at(-1);
+		// A long smooth scroll back over every slide.
+		const slow = { timeout: 4000 };
+		await waitFor(() => expect(last).toHaveAttribute("aria-current", "true"), slow);
+		await waitFor(
+			() =>
+				expect(strip.scrollLeft).toBeGreaterThanOrEqual(strip.scrollWidth - strip.clientWidth - 1),
+			slow,
+		);
+	},
+});
+
+export const ManyItemsMobile = meta.story({
+	args: { items: many },
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+});

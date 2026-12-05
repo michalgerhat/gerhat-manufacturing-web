@@ -1,7 +1,8 @@
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { DesignCard } from "#/components/catalog/design-card";
 import { Arrows } from "#/components/design/lightbox";
 import { useIdle } from "#/components/design/use-idle";
+import { itemStep, useScrollEdges, useScrollStep } from "#/components/design/use-scroll-row";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import { m } from "#/paraglide/messages";
@@ -64,7 +65,7 @@ export function LaneTrack({ locale, designs, priority = false, panel, className 
 	const trackRef = useRef<HTMLUListElement>(null);
 	const edges = useScrollEdges(trackRef);
 	const controls = useIdle();
-	const step = useStep(trackRef);
+	const step = useScrollStep(trackRef);
 	useFadeOut(trackRef, panel);
 
 	return (
@@ -152,111 +153,6 @@ export function LaneTrack({ locale, designs, priority = false, panel, className 
 }
 
 /**
- * Moves the track one card forwards (1) or back (-1), wrapping around at the ends; the buttons'
- * action. A mouse's sideways wheel (a tilt or thumb wheel, or Shift + wheel) moves it one card per
- * notch too, without wrapping, instead of scrolling a fixed distance that snapping then carries on
- * past the next card. Trackpads still scroll freely.
- */
-function useStep(trackRef: RefObject<HTMLElement | null>): (delta: number) => void {
-	// Where a step's smooth scroll is heading. Steps start from there, not from the edge state,
-	// which lags the scroll: right after wrapping to the start, "previous" must already wrap back,
-	// and quick wheel notches add up card by card.
-	const target = useRef<number | null>(null);
-
-	const step = (delta: number, wrap = true) => {
-		const track = trackRef.current;
-		if (!track) return;
-		const max = track.scrollWidth - track.clientWidth;
-		const page = cardStep(track);
-		const from = target.current ?? track.scrollLeft;
-		const left =
-			delta > 0
-				? from < max - 1
-					? Math.min(max, from + page)
-					: wrap
-						? 0
-						: max
-				: from > 1
-					? Math.max(0, from - page)
-					: wrap
-						? max
-						: 0;
-		target.current = left;
-		track.scrollTo({ left });
-	};
-	const stepRef = useRef(step);
-	stepRef.current = step;
-
-	useEffect(() => {
-		const track = trackRef.current;
-		if (!track) return;
-		const arrive = () => {
-			if (target.current !== null && Math.abs(track.scrollLeft - target.current) < 1) {
-				target.current = null;
-			}
-		};
-		// The visitor took over (swipe, keys, trackpad), so the step's scroll was cut short.
-		const cancel = () => {
-			target.current = null;
-		};
-		let lastNotch = Number.NEGATIVE_INFINITY;
-		let lastGlide = Number.NEGATIVE_INFINITY;
-		const wheel = (event: WheelEvent) => {
-			const sideways = event.deltaX || (event.shiftKey ? event.deltaY : 0);
-			// Vertical scrolling moves the page, not the lane: a step under way carries on.
-			if (!sideways || track.scrollWidth <= track.clientWidth) return;
-			// A wheel moves in notches: whole lines or pages, or (in pixels) the legacy delta in
-			// multiples of 120. Trackpads send runs of small movements, which can hit such a value
-			// by chance: within a run every event counts as part of the glide.
-			const legacy = wheelDelta(event);
-			const notch =
-				event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
-				(legacy !== 0 && legacy % 120 === 0 && event.timeStamp - lastGlide > 200);
-			if (!notch) {
-				lastGlide = event.timeStamp;
-				cancel();
-				return;
-			}
-			event.preventDefault();
-			// Some wheels send one notch as a burst of events; a fast spin's notches come further apart.
-			if (event.timeStamp - lastNotch < 40) return;
-			lastNotch = event.timeStamp;
-			stepRef.current(Math.sign(sideways), false);
-		};
-		const inputs = ["touchstart", "keydown"] as const;
-		track.addEventListener("scroll", arrive, { passive: true });
-		track.addEventListener("wheel", wheel, { passive: false });
-		for (const input of inputs) track.addEventListener(input, cancel, { passive: true });
-		return () => {
-			track.removeEventListener("scroll", arrive);
-			track.removeEventListener("wheel", wheel);
-			for (const input of inputs) track.removeEventListener(input, cancel);
-		};
-	}, [trackRef]);
-
-	return step;
-}
-
-/**
- * The sideways part of the legacy `wheelDeltaX`/`wheelDeltaY` (every engine still sends them), in
- * which a wheel notch is 120 whatever the screen's scaling, unlike `deltaX`.
- */
-function wheelDelta(event: WheelEvent): number {
-	const legacy = event as WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number };
-	return (legacy.wheelDeltaX || (event.shiftKey ? legacy.wheelDeltaY : 0)) ?? 0;
-}
-
-/** How far one button press moves: one card and the gap after it, from one snap point to the next. */
-function cardStep(track: HTMLElement): number {
-	// Only the first two cards: measuring every card would grow with the lane on each wheel notch
-	// and scroll frame.
-	const first = track.children[0]?.getBoundingClientRect();
-	const second = track.children[1]?.getBoundingClientRect();
-	if (!first) return 0;
-	return second ? second.left - first.left : first.width;
-}
-
-/**
  * Beside a panel: fades each card out by its own opacity as it moves past the edge of the
  * card area towards the panel, so it is fully gone one step further (no faded piece left over,
  * neither of a card that scrolled away nor of one waiting to come in). The track's mask still
@@ -276,7 +172,7 @@ function useFadeOut(trackRef: RefObject<HTMLElement | null>, panel: "start" | "e
 				panel === "start"
 					? box.left + (Number.parseFloat(style.scrollPaddingInlineStart) || 0)
 					: box.right - (Number.parseFloat(style.scrollPaddingInlineEnd) || 0);
-			const distance = cardStep(track) || 1;
+			const distance = itemStep(track) || 1;
 			for (const card of track.children) {
 				if (!(card instanceof HTMLElement)) continue;
 				const rect = card.getBoundingClientRect();
@@ -305,36 +201,4 @@ function useFadeOut(trackRef: RefObject<HTMLElement | null>, panel: "start" | "e
 			}
 		};
 	}, [trackRef, panel]);
-}
-
-/** Which edges of the track have more to scroll to; neither when everything fits. */
-function useScrollEdges(trackRef: RefObject<HTMLElement | null>): { start: boolean; end: boolean } {
-	const [edges, setEdges] = useState({ start: false, end: false });
-	useEffect(() => {
-		const track = trackRef.current;
-		if (!track) return;
-		let frame = 0;
-		const update = () => {
-			frame = 0;
-			const max = track.scrollWidth - track.clientWidth;
-			const start = track.scrollLeft > 1;
-			const end = track.scrollLeft < max - 1;
-			setEdges((current) =>
-				current.start === start && current.end === end ? current : { start, end },
-			);
-		};
-		const schedule = () => {
-			if (!frame) frame = requestAnimationFrame(update);
-		};
-		update();
-		track.addEventListener("scroll", schedule, { passive: true });
-		const observer = new ResizeObserver(schedule);
-		observer.observe(track);
-		return () => {
-			track.removeEventListener("scroll", schedule);
-			observer.disconnect();
-			cancelAnimationFrame(frame);
-		};
-	}, [trackRef]);
-	return edges;
 }

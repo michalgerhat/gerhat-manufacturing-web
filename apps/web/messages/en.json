@@ -48,6 +48,8 @@
 	"gallery_previous": "Previous item",
 	"gallery_next": "Next item",
 	"gallery_choose": "Choose an item",
+	"gallery_thumbs_previous": "Previous thumbnails",
+	"gallery_thumbs_next": "Next thumbnails",
 	"gallery_show": "Show image {index}",
 	"gallery_show_video": "Show video {index}",
 	"gallery_open": "Open image {index} full size",

@@ -12,7 +12,7 @@ export const trackClass =
 	"relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [touch-action:manipulation] motion-safe:scroll-smooth focus-ring";
 
 const arrowClass =
-	"focus-ring pointer-events-auto inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-ink shadow-popover transition-[opacity,background-color] duration-300 hover:bg-surface";
+	"focus-ring pointer-events-auto inline-flex items-center justify-center rounded-full bg-surface/90 text-ink shadow-popover transition-[opacity,background-color] duration-300 hover:bg-surface";
 
 export interface LightboxHandle {
 	/** Opens the lightbox on the item at `index`. */
@@ -153,6 +153,7 @@ export function Arrows({
 	awake,
 	onStep,
 	labels,
+	small = false,
 	className,
 }: {
 	locale: Locale;
@@ -160,6 +161,8 @@ export function Arrows({
 	onStep: (delta: number) => void;
 	/** Accessible names of the buttons; "Previous item" / "Next item" by default. */
 	labels?: { previous: string; next: string };
+	/** Smaller buttons, for a strip of small items (the gallery's thumbnails). */
+	small?: boolean;
 	className?: string;
 }) {
 	const idle =
@@ -176,17 +179,17 @@ export function Arrows({
 				type="button"
 				onClick={() => onStep(-1)}
 				aria-label={labels?.previous ?? m.gallery_previous({}, { locale })}
-				className={cn(arrowClass, idle)}
+				className={cn(arrowClass, small ? "size-8" : "size-11", idle)}
 			>
-				<ChevronLeftIcon />
+				<ChevronLeftIcon size={small ? 18 : undefined} />
 			</button>
 			<button
 				type="button"
 				onClick={() => onStep(1)}
 				aria-label={labels?.next ?? m.gallery_next({}, { locale })}
-				className={cn(arrowClass, idle)}
+				className={cn(arrowClass, small ? "size-8" : "size-11", idle)}
 			>
-				<ChevronRightIcon />
+				<ChevronRightIcon size={small ? 18 : undefined} />
 			</button>
 		</div>
 	);

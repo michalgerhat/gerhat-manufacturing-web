@@ -20,6 +20,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 14 Vertical videos: orientation toggle for YouTube/Vimeo, portrait uploads at the narrow width
 - [x] 15 AI disclosure: footer-linked page next to Privacy (what's built with AI, what's made by hand)
 - [x] 17 Rich design lane: title, text and background image/video beside a lane; fades as the lane scrolls
+- [x] 18 Gallery thumbnails: a long row scrolls like a design lane (small buttons, fades, no scrollbar) and no longer widens the page on mobile
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.

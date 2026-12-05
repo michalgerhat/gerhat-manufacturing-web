@@ -101,7 +101,7 @@ function DesignPage() {
 						)}
 					</header>
 
-					<div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+					<div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
 						<DesignGallery locale={locale} title={design.title} items={design.gallery} />
 					</div>
 
