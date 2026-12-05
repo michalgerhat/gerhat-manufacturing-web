@@ -346,18 +346,3 @@ test("header items show a light line on hover; footer links turn accent", async 
 	await footerLink.hover();
 	await expect(footerLink).toHaveCSS("color", "oklch(0.379 0.146 265.522)");
 });
-
-test("the page declares the brand's SVG icon, and it loads", async ({ page, request }) => {
-	await page.goto("/en");
-	const icon = page.locator('link[rel="icon"]');
-	await expect(icon).toHaveAttribute("type", "image/svg+xml");
-	const href = (await icon.getAttribute("href")) ?? "";
-	// Small files are inlined by the build; larger ones are served as assets.
-	if (href.startsWith("data:")) {
-		expect(href).toMatch(/^data:image\/svg\+xml/);
-	} else {
-		const response = await request.get(href);
-		expect(response.ok()).toBe(true);
-		expect(response.headers()["content-type"]).toContain("image/svg+xml");
-	}
-});

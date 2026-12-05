@@ -1,6 +1,5 @@
 import { createRootRoute, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
-import faviconUrl from "#/assets/brand/favicon.svg?url";
 import { StatusPage } from "#/components/layout/status-page";
 import { type AnalyticsConfig, trackerAttributes, UMAMI_CONFIG_SCRIPT } from "#/lib/analytics";
 import { layoutData } from "#/lib/head";
@@ -17,8 +16,12 @@ export const Route = createRootRoute({
 		links: [
 			{ rel: "stylesheet", href: appCss },
 			// The owner's thick-line logo (drawn for small sizes) on a white rounded square, so it shows
-			// on dark browser tabs too. With an icon declared, browsers don't ask for /favicon.ico.
-			{ rel: "icon", type: "image/svg+xml", href: faviconUrl },
+			// on dark browser tabs too. Served from `public/` at fixed root URLs, never inlined or
+			// hashed: Google's favicon crawler needs a stable, fetchable URL (not a data: URI) and a
+			// raster fallback in a multiple of 48 px (the ICO holds 16, 32 and 48).
+			{ rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+			{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 		],
 	}),
 	shellComponent: RootDocument,
