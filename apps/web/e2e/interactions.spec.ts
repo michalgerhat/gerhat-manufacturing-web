@@ -691,6 +691,64 @@ test.describe("design page", () => {
 		await expect(page.getByRole("group", { name: "3 of 4" }).first()).toBeInViewport();
 	});
 
+	test("thumbnail buttons scroll a long row of thumbnails and wrap around", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens swipe instead");
+		await page.goto("/en/design/standard-design-5");
+		await hydrated(page);
+		const row = thumbnails(page).getByRole("list");
+		const scrollLeft = () => row.evaluate((element) => element.scrollLeft);
+		await thumbnails(page).hover();
+		await page.getByRole("button", { name: "Next thumbnails" }).click();
+		await expect.poll(scrollLeft).toBeGreaterThan(0);
+		await page.getByRole("button", { name: "Previous thumbnails" }).click();
+		await expect.poll(scrollLeft).toBe(0);
+		// From the start, previous wraps to the end, where the last thumbnail can be clicked.
+		await page.getByRole("button", { name: "Previous thumbnails" }).click();
+		const last = thumbnails(page).getByRole("button", { name: "Show image 14" });
+		await expect(last).toBeInViewport({ ratio: 1 });
+		await last.click();
+		await expect(status(page)).toHaveText("Image 14 of 14");
+	});
+
+	test("thumbnail buttons work with the keyboard", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens have no buttons");
+		await page.goto("/en/design/standard-design-5");
+		await hydrated(page);
+		const row = thumbnails(page).getByRole("list");
+		const scrollLeft = () => row.evaluate((element) => element.scrollLeft);
+		const max = await row.evaluate((element) => element.scrollWidth - element.clientWidth);
+		// An idle button still shows once focused; from the start, previous wraps to the end.
+		await page.getByRole("button", { name: "Previous thumbnails" }).focus();
+		await page.keyboard.press("Enter");
+		await expect.poll(scrollLeft).toBeGreaterThanOrEqual(max - 1);
+		await page.keyboard.press("Tab");
+		await expect(page.getByRole("button", { name: "Next thumbnails" })).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect.poll(scrollLeft).toBe(0);
+	});
+
+	test("the thumbnails follow the gallery to an image out of view", async ({ page }) => {
+		await page.goto("/en/design/standard-design-5");
+		await hydrated(page);
+		await page.getByRole("group", { name: "Gallery items", exact: true }).first().focus();
+		for (let index = 2; index <= 14; index++) {
+			await page.keyboard.press("ArrowRight");
+			await expect(status(page)).toHaveText(`Image ${index} of 14`);
+		}
+		await expect(thumbnails(page).getByRole("button", { name: "Show image 14" })).toBeInViewport({
+			ratio: 1,
+		});
+	});
+
+	test("a long row of thumbnails never widens the page", async ({ page }) => {
+		await page.goto("/en/design/standard-design-5");
+		await hydrated(page);
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect(overflow).toBe(0);
+	});
+
 	test("the gallery scrolls with the keyboard", async ({ page }) => {
 		await page.goto("/en/design/standard-design-1");
 		await page.getByRole("group", { name: "Gallery items", exact: true }).first().focus();

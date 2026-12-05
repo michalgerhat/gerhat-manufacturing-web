@@ -49,6 +49,8 @@
 	"gallery_previous": "Předchozí položka",
 	"gallery_next": "Další položka",
 	"gallery_choose": "Vyberte položku",
+	"gallery_thumbs_previous": "Předchozí náhledy",
+	"gallery_thumbs_next": "Další náhledy",
 	"gallery_show": "Zobrazit obrázek {index}",
 	"gallery_show_video": "Zobrazit video {index}",
 	"gallery_open": "Otevřít obrázek {index} v plné velikosti",

@@ -230,6 +230,8 @@ interface DesignFixture {
 	tags?: string[];
 	/** Placeholder gallery, description, specs and store links (the seed's standard designs). */
 	details?: boolean;
+	/** More gallery images than fit in a row of thumbnails. */
+	manyImages?: boolean;
 	sortIndex: number | null;
 	/** Localized titles; a missing locale means no published translation there. */
 	title: Partial<Record<Locale, string>>;
@@ -283,6 +285,7 @@ const designFixtures: DesignFixture[] = [
 		slug: "standard-design-5",
 		tags: ["tag-2"],
 		details: true,
+		manyImages: true,
 		kind: "standard",
 		categories: ["cat-b1"],
 		sortIndex: 5,
@@ -459,6 +462,11 @@ export function designs(locale: Locale): Design[] {
 							placeholderMedia(`${fixture.slug}-wide`, 1920, 1080),
 							placeholderMedia(`${fixture.slug}-square`, 1000, 1000),
 							placeholderMedia(`${fixture.slug}-tall`, 900, 1200),
+							...(fixture.manyImages
+								? Array.from({ length: 10 }, (_, index) =>
+										placeholderMedia(`${fixture.slug}-extra-${index + 1}`, 1200, 900),
+									)
+								: []),
 						]
 					: [],
 				// Three standard designs have a video above their description: a YouTube one, a vertical

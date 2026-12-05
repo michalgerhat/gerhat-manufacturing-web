@@ -1,11 +1,13 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import { ExpandIcon, PlayIcon } from "#/icons";
+import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 import type { GalleryItem } from "#/lib/media";
 import { m } from "#/paraglide/messages";
 import { Arrows, GalleryVideo, Lightbox, type LightboxHandle, trackClass } from "./lightbox";
 import { useIdle } from "./use-idle";
+import { useScrollEdges, useScrollStep } from "./use-scroll-row";
 import { useSnapTrack } from "./use-snap-track";
 
 export interface DesignGalleryProps {
@@ -124,38 +126,12 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 			</p>
 
 			{multiple && (
-				<nav aria-label={m.gallery_choose({}, { locale })} className="mt-3">
-					<ul className="flex justify-center-safe gap-2 overflow-x-auto p-1">
-						{items.map((item, index) => (
-							<li key={item.id} className="shrink-0">
-								<button
-									type="button"
-									onClick={() => stage.goTo(index)}
-									aria-current={stage.current === index ? "true" : undefined}
-									aria-label={
-										item.type === "image"
-											? m.gallery_show({ index: index + 1 }, { locale })
-											: m.gallery_show_video({ index: index + 1 }, { locale })
-									}
-									// The current thumbnail gets a thick ring, not only a colour change.
-									className="focus-ring flex h-12 w-16 items-center justify-center overflow-hidden bg-surface-muted text-ink-muted opacity-70 ring-offset-2 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ink sm:h-15 sm:w-20"
-								>
-									{item.type === "image" ? (
-										<CmsImage
-											image={item.image}
-											alt=""
-											sizes="5rem"
-											loading="lazy"
-											className="size-full object-cover"
-										/>
-									) : (
-										<PlayIcon />
-									)}
-								</button>
-							</li>
-						))}
-					</ul>
-				</nav>
+				<Thumbnails
+					locale={locale}
+					items={items}
+					current={stage.current}
+					onSelect={(index) => stage.goTo(index)}
+				/>
 			)}
 
 			<Lightbox
@@ -166,5 +142,126 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 				onClose={onLightboxClose}
 			/>
 		</section>
+	);
+}
+
+const fadeClass =
+	"pointer-events-none absolute inset-y-0 w-8 pointer-fine:w-10 from-surface to-transparent opacity-0 transition-opacity duration-200 data-[visible]:opacity-100";
+
+/**
+ * The row of thumbnails, which behaves like a design lane: when they don't fit it scrolls sideways
+ * without a scrollbar, snapping to thumbnails, with a white fade at each edge with more to scroll
+ * to. With a mouse, small previous/next buttons move it a thumbnail at a time (wrapping at the
+ * ends) and fade out while the pointer rests; touch screens swipe. The current thumbnail scrolls
+ * into view when the stage moves to it.
+ */
+function Thumbnails({
+	locale,
+	items,
+	current,
+	onSelect,
+}: {
+	locale: Locale;
+	items: GalleryItem[];
+	current: number;
+	onSelect: (index: number) => void;
+}) {
+	const trackRef = useRef<HTMLUListElement>(null);
+	const edges = useScrollEdges(trackRef);
+	const step = useScrollStep(trackRef);
+	const controls = useIdle();
+
+	// Keep the current thumbnail in view, clear of the edges (the fades and buttons), without
+	// scrolling the page. The row snaps to thumbnails' starts, so it scrolls to one: the current
+	// thumbnail's own, or the first one far enough along for it to fit at the end.
+	useEffect(() => {
+		const track = trackRef.current;
+		const thumb = track?.children[current];
+		if (!track || !thumb) return;
+		const box = track.getBoundingClientRect();
+		const style = getComputedStyle(track);
+		const paddingStart = Number.parseFloat(style.scrollPaddingInlineStart) || 0;
+		const paddingEnd = Number.parseFloat(style.scrollPaddingInlineEnd) || 0;
+		// Where the row scrolls to to put a thumbnail at its start.
+		const snap = (element: Element) =>
+			track.scrollLeft + element.getBoundingClientRect().left - box.left - paddingStart;
+		const rect = thumb.getBoundingClientRect();
+		const max = track.scrollWidth - track.clientWidth;
+		let left: number | undefined;
+		if (rect.left < box.left + paddingStart - 1) {
+			left = snap(thumb);
+		} else if (rect.right > box.right - paddingEnd + 1) {
+			const needed = track.scrollLeft + rect.right - box.right + paddingEnd;
+			const first = [...track.children].find((element) => snap(element) >= needed - 1);
+			left = first ? snap(first) : max;
+		}
+		if (left !== undefined) track.scrollTo({ left: Math.max(0, Math.min(max, left)) });
+	}, [current]);
+
+	return (
+		<nav
+			aria-label={m.gallery_choose({}, { locale })}
+			className="relative mt-3"
+			onPointerMove={controls.wake}
+			onPointerEnter={controls.wake}
+		>
+			<ul
+				ref={trackRef}
+				// With a mouse, padding as wide as the buttons keeps them off the thumbnails at rest.
+				className="flex snap-x snap-mandatory scroll-px-1 justify-center-safe gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] pointer-fine:scroll-px-10 pointer-fine:px-10 motion-safe:scroll-smooth"
+			>
+				{items.map((item, index) => (
+					<li key={item.id} className="shrink-0 snap-start">
+						<button
+							type="button"
+							onClick={() => onSelect(index)}
+							aria-current={current === index ? "true" : undefined}
+							aria-label={
+								item.type === "image"
+									? m.gallery_show({ index: index + 1 }, { locale })
+									: m.gallery_show_video({ index: index + 1 }, { locale })
+							}
+							// The current thumbnail gets a thick ring, not only a colour change.
+							className="focus-ring flex h-12 w-16 items-center justify-center overflow-hidden bg-surface-muted text-ink-muted opacity-70 ring-offset-2 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ink sm:h-15 sm:w-20"
+						>
+							{item.type === "image" ? (
+								<CmsImage
+									image={item.image}
+									alt=""
+									sizes="5rem"
+									loading="lazy"
+									className="size-full object-cover"
+								/>
+							) : (
+								<PlayIcon />
+							)}
+						</button>
+					</li>
+				))}
+			</ul>
+			<div
+				aria-hidden="true"
+				data-visible={edges.start || undefined}
+				className={cn(fadeClass, "start-0 bg-linear-to-r")}
+			/>
+			<div
+				aria-hidden="true"
+				data-visible={edges.end || undefined}
+				className={cn(fadeClass, "end-0 bg-linear-to-l")}
+			/>
+			{(edges.start || edges.end) && (
+				<Arrows
+					locale={locale}
+					awake={controls.awake}
+					onStep={step}
+					small
+					labels={{
+						previous: m.gallery_thumbs_previous({}, { locale }),
+						next: m.gallery_thumbs_next({}, { locale }),
+					}}
+					className="inset-x-1"
+				/>
+			)}
+		</nav>
 	);
 }
