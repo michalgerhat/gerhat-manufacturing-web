@@ -13,6 +13,7 @@
 			"!**/*.gen.ts",
 			"!docs",
 			"!.agents",
+			"!.claude",
 			"!apps/web/src/assets/brand",
 			"!apps/web/public",
 			"!apps/cms/src/**/*.json",
