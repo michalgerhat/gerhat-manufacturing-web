@@ -56,6 +56,15 @@
         }
       }
     },
+    "showFooterCategories": {
+      "type": "boolean",
+      "default": true,
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
     "socials": {
       "type": "component",
       "repeatable": true,

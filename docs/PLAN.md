@@ -24,7 +24,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 19 Search-result favicon: icons served from fixed root URLs (`/favicon.ico`, `/favicon.svg`, `/apple-touch-icon.png`) instead of an inlined data URI
 - [x] 20 Image alt fallback: gallery, gallery-block and media + text images without CMS alternative text get "Title – image N of M" (counting images only; the title alone for one image)
 - [x] 21 Media caching + image delivery: media cached for a year (immutable), URLs versioned with the file's last change so a replaced file still updates; gallery `sizes` follow each image's aspect ratio, so portrait photos no longer download at twice their shown width
-- [x] 22 Contact address: Global's contact is localized (each language has its own e-mail and address); the footer shows the address under Contact, line by line as entered
+- [x] 22 Contact address: Global's contact is localized (each language has its own e-mail and address); the footer shows the address under Contact, line by line as entered; a Global switch hides the footer's category list
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.

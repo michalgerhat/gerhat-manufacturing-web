@@ -563,6 +563,7 @@ export function global(locale: Locale): Global {
 			companyId: null,
 			vatId: null,
 		},
+		showFooterCategories: true,
 		socials: [
 			{ id: 1, platform: "Instagram", url: "https://example.com/instagram" },
 			{ id: 2, platform: "Printables", url: "https://example.com/printables" },
