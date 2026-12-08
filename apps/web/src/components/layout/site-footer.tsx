@@ -1,5 +1,5 @@
 import type { SharedSocialLink } from "@gerhat/cms-types";
-import { LinkIcon, MailIcon } from "#/icons";
+import { LinkIcon, MailIcon, PinIcon } from "#/icons";
 import type { Locale } from "#/lib/i18n";
 import type { MenuItem } from "#/lib/menu";
 import { paths } from "#/lib/paths";
@@ -10,6 +10,8 @@ export interface SiteFooterProps {
 	siteName: string;
 	tagline: string | null;
 	contactEmail: string | null;
+	/** Postal address, shown line by line as entered. */
+	contactAddress: string | null;
 	socials: Pick<SharedSocialLink, "id" | "platform" | "url">[];
 	menu: MenuItem[];
 	/** Whether the About page exists in this locale. */
@@ -26,6 +28,7 @@ export function SiteFooter({
 	siteName,
 	tagline,
 	contactEmail,
+	contactAddress,
 	socials,
 	menu,
 	hasAbout,
@@ -54,13 +57,25 @@ export function SiteFooter({
 						</ul>
 					</nav>
 				)}
-				{contactEmail && (
+				{(contactEmail || contactAddress) && (
 					<div>
 						<h2 className={headingClass}>{m.footer_contact({}, { locale })}</h2>
-						<a href={`mailto:${contactEmail}`} className={`${linkClass} mt-3 break-all`}>
-							<MailIcon size={18} className="shrink-0" />
-							{contactEmail}
-						</a>
+						<address className="mt-3 grid gap-1 not-italic">
+							{contactEmail && (
+								<a href={`mailto:${contactEmail}`} className={`${linkClass} break-all`}>
+									<MailIcon size={18} className="shrink-0" />
+									{contactEmail}
+								</a>
+							)}
+							{contactAddress && (
+								<p className="flex gap-2 py-1 text-sm text-ink-muted">
+									<PinIcon size={18} className="mt-0.5 shrink-0" />
+									<span className="whitespace-pre-line [overflow-wrap:anywhere]">
+										{contactAddress}
+									</span>
+								</p>
+							)}
+						</address>
 					</div>
 				)}
 				{socials.length > 0 && (

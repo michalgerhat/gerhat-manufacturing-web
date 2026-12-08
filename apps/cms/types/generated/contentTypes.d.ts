@@ -808,7 +808,7 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     contact: Schema.Attribute.Component<'shared.contact', false> &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
-          localized: false;
+          localized: true;
         };
       }>;
     createdAt: Schema.Attribute.DateTime;

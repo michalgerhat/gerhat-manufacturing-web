@@ -86,6 +86,15 @@ export function MailIcon(props: IconProps) {
 	);
 }
 
+export function PinIcon(props: IconProps) {
+	return (
+		<Svg {...props}>
+			<path d="M12 20.5s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0c0 4.9-6.5 10.5-6.5 10.5z" />
+			<circle cx="12" cy="10" r="2.5" />
+		</Svg>
+	);
+}
+
 /** Generic link for social profiles; brand logos are only used when the owner supplies them. */
 export function LinkIcon(props: IconProps) {
 	return (
@@ -237,6 +246,7 @@ export const icons = {
 	ExternalLinkIcon,
 	LanguageIcon,
 	MailIcon,
+	PinIcon,
 	LinkIcon,
 	PlayIcon,
 	PlayFilledIcon,

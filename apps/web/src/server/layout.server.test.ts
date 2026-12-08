@@ -24,6 +24,7 @@ describe("loadLayoutData", () => {
 		const data = await loadLayoutData("cs");
 		expect(data.siteName).toBe("Gerhat Manufacturing");
 		expect(data.tagline).toBe("[cs] Tagline");
+		expect(data.contactAddress).toBe("[cs] Street 1\n123 45 City");
 		expect(data.menu).toEqual([
 			{
 				slug: "category-a",

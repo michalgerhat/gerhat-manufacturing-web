@@ -17,7 +17,14 @@ export const English = meta.story({});
 export const Czech = meta.story({ args: cs });
 
 export const Minimal = meta.story({
-	args: { tagline: null, contactEmail: null, socials: [], menu: [], hasAbout: false },
+	args: {
+		tagline: null,
+		contactEmail: null,
+		contactAddress: null,
+		socials: [],
+		menu: [],
+		hasAbout: false,
+	},
 });
 
 export const Mobile = meta.story({

@@ -18,6 +18,7 @@ export function layoutFixture(locale: Locale) {
 		siteName: site.siteName,
 		tagline: site.tagline,
 		contactEmail: site.contact?.email ?? null,
+		contactAddress: site.contact?.address?.trim() || null,
 		socials: site.socials ?? [],
 		menu: buildMenu(structure, names, locale),
 		languageHrefs: { en: "/en", cs: "/cs" } satisfies Record<Locale, string>,

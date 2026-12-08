@@ -559,7 +559,7 @@ export function global(locale: Locale): Global {
 			id: 1,
 			email: "hello@example.com",
 			phone: null,
-			address: null,
+			address: `[${locale}] Street 1\n123 45 City`,
 			companyId: null,
 			vatId: null,
 		},

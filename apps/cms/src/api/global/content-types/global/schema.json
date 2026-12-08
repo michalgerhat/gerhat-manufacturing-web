@@ -52,7 +52,7 @@
       "component": "shared.contact",
       "pluginOptions": {
         "i18n": {
-          "localized": false
+          "localized": true
         }
       }
     },

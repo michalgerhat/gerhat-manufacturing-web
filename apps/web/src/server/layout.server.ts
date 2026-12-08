@@ -14,6 +14,8 @@ export interface LayoutData {
 	tagline: string | null;
 	logo: { url: string; width: number | null; height: number | null } | null;
 	contactEmail: string | null;
+	/** Postal address as entered (one line per line), localized. */
+	contactAddress: string | null;
 	socials: Pick<SharedSocialLink, "id" | "platform" | "url">[];
 	menu: MenuItem[];
 	/** Whether the About page is published in this locale (the footer links to it). */
@@ -54,6 +56,7 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 					}
 				: null,
 			contactEmail: global?.contact?.email ?? null,
+			contactAddress: global?.contact?.address?.trim() || null,
 			socials: (global?.socials ?? []).map(({ id, platform, url }) => ({ id, platform, url })),
 			menu: buildMenu(structure, names, locale),
 			seo: {
