@@ -35,17 +35,23 @@ export function SiteFooter({
 	year,
 }: SiteFooterProps) {
 	const hasContact = Boolean(contactEmail || contactAddress);
-	// Without categories, the brand takes the first row of the two-column layout, with Contact and
-	// Follow side by side below it. On wide screens they keep to the right-hand columns, so the empty
-	// column sits between them and the brand rather than at the end.
+	// Without categories, the brand spans two columns: the first row of the two-column layout, with
+	// Contact and Follow side by side below it, and the left half on wide screens, with Contact and
+	// Follow in the right-hand columns (a lone one at the end).
 	const firstEnd =
 		menu.length > 0 ? "" : hasContact && socials.length > 0 ? "lg:col-start-3" : "lg:col-start-4";
 	return (
 		<footer className="mt-auto border-t border-line bg-surface-muted">
 			<div className="page-container grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
-				<div className={menu.length > 0 ? undefined : "sm:col-span-2 lg:col-span-1"}>
+				<div className={menu.length > 0 ? undefined : "sm:col-span-2"}>
 					<p className="text-lg font-semibold tracking-tight">{siteName}</p>
-					{tagline && <p className="mt-2 max-w-xs text-sm text-ink-muted">{tagline}</p>}
+					{tagline && (
+						<p
+							className={`mt-2 text-sm text-ink-muted ${menu.length > 0 ? "max-w-xs" : "max-w-xl"}`}
+						>
+							{tagline}
+						</p>
+					)}
 				</div>
 				{menu.length > 0 && (
 					<nav aria-labelledby="footer-categories">
