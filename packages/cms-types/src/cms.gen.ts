@@ -209,6 +209,7 @@ export interface Global extends DocumentMeta {
 	tagline: string | null;
 	logo?: Media | null;
 	contact?: SharedContact | null;
+	showFooterCategories: boolean | null;
 	socials?: SharedSocialLink[];
 	defaultSeo?: SharedSeo | null;
 }

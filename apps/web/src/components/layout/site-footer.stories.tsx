@@ -16,8 +16,18 @@ export const English = meta.story({});
 
 export const Czech = meta.story({ args: cs });
 
+/** Global's footer-categories switch off: Contact and Follow move to the right on wide screens. */
+export const WithoutCategories = meta.story({ args: { menu: [] } });
+
 export const Minimal = meta.story({
-	args: { tagline: null, contactEmail: null, socials: [], menu: [], hasAbout: false },
+	args: {
+		tagline: null,
+		contactEmail: null,
+		contactAddress: null,
+		socials: [],
+		menu: [],
+		hasAbout: false,
+	},
 });
 
 export const Mobile = meta.story({

@@ -559,10 +559,11 @@ export function global(locale: Locale): Global {
 			id: 1,
 			email: "hello@example.com",
 			phone: null,
-			address: null,
+			address: `[${locale}] Street 1\n123 45 City`,
 			companyId: null,
 			vatId: null,
 		},
+		showFooterCategories: true,
 		socials: [
 			{ id: 1, platform: "Instagram", url: "https://example.com/instagram" },
 			{ id: 2, platform: "Printables", url: "https://example.com/printables" },

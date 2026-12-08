@@ -3,8 +3,20 @@ import { layoutFixture } from "#/mocks/layout";
 import preview from "../../../.storybook/preview";
 import { SiteHeader } from "./site-header";
 
-const { tagline: _t, contactEmail: _c, socials: _s, ...en } = layoutFixture("en");
-const { tagline: _tc, contactEmail: _cc, socials: _sc, ...cs } = layoutFixture("cs");
+const {
+	tagline: _t,
+	contactEmail: _c,
+	contactAddress: _a,
+	socials: _s,
+	...en
+} = layoutFixture("en");
+const {
+	tagline: _tc,
+	contactEmail: _cc,
+	contactAddress: _ac,
+	socials: _sc,
+	...cs
+} = layoutFixture("cs");
 
 const meta = preview.meta({
 	title: "Layout/SiteHeader",

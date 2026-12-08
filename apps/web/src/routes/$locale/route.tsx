@@ -101,8 +101,9 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				siteName={data.siteName}
 				tagline={data.tagline}
 				contactEmail={data.contactEmail}
+				contactAddress={data.contactAddress}
 				socials={data.socials}
-				menu={data.menu}
+				menu={data.showFooterCategories ? data.menu : []}
 				hasAbout={data.hasAbout}
 				year={new Date().getFullYear()}
 			/>

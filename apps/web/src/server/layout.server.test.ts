@@ -24,6 +24,7 @@ describe("loadLayoutData", () => {
 		const data = await loadLayoutData("cs");
 		expect(data.siteName).toBe("Gerhat Manufacturing");
 		expect(data.tagline).toBe("[cs] Tagline");
+		expect(data.contactAddress).toBe("[cs] Street 1\n123 45 City");
 		expect(data.menu).toEqual([
 			{
 				slug: "category-a",
@@ -59,6 +60,28 @@ describe("loadLayoutData", () => {
 			),
 		);
 		expect((await loadLayoutData("en")).seo).toEqual({ description: "Tagline", image: null });
+	});
+
+	it("lists footer categories unless Global turns them off", async () => {
+		expect((await loadLayoutData("en")).showFooterCategories).toBe(true);
+		clearCache();
+		server.use(
+			http.get("*/api/global", () =>
+				HttpResponse.json({ data: { siteName: "Site", tagline: null }, meta: {} }),
+			),
+		);
+		// An entry saved before the switch existed has no value: still on.
+		expect((await loadLayoutData("en")).showFooterCategories).toBe(true);
+		clearCache();
+		server.use(
+			http.get("*/api/global", () =>
+				HttpResponse.json({
+					data: { siteName: "Site", tagline: null, showFooterCategories: false },
+					meta: {},
+				}),
+			),
+		);
+		expect((await loadLayoutData("en")).showFooterCategories).toBe(false);
 	});
 
 	it("falls back to the default-locale global when the locale has none", async () => {

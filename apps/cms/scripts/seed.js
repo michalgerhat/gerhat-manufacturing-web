@@ -335,10 +335,12 @@ async function seed(app) {
 		"api::global.global",
 		{
 			siteName: "Gerhat Manufacturing",
-			contact: { email: "hello@example.com" },
 			socials: [{ platform: "Instagram", url: "https://example.com/instagram" }],
 		},
-		(locale) => ({ tagline: t(locale, "Tagline") }),
+		(locale) => ({
+			tagline: t(locale, "Tagline"),
+			contact: { email: "hello@example.com", address: t(locale, "Street 1") },
+		}),
 	);
 	await createLocalized(
 		app,

@@ -14,8 +14,12 @@ export interface LayoutData {
 	tagline: string | null;
 	logo: { url: string; width: number | null; height: number | null } | null;
 	contactEmail: string | null;
+	/** Postal address as entered (one line per line), localized. */
+	contactAddress: string | null;
 	socials: Pick<SharedSocialLink, "id" | "platform" | "url">[];
 	menu: MenuItem[];
+	/** Whether the footer lists the menu's categories (Global's switch; on unless turned off). */
+	showFooterCategories: boolean;
 	/** Whether the About page is published in this locale (the footer links to it). */
 	hasAbout: boolean;
 	/** Global's default SEO: the fallback description (else the tagline) and share image. */
@@ -54,8 +58,10 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 					}
 				: null,
 			contactEmail: global?.contact?.email ?? null,
+			contactAddress: global?.contact?.address?.trim() || null,
 			socials: (global?.socials ?? []).map(({ id, platform, url }) => ({ id, platform, url })),
 			menu: buildMenu(structure, names, locale),
+			showFooterCategories: global?.showFooterCategories !== false,
 			seo: {
 				description: defaultSeo.metaDescription ?? (global?.tagline?.trim() || null),
 				image: defaultSeo.image,
@@ -66,7 +72,7 @@ function loadCachedLayout(locale: Locale): Promise<Omit<LayoutData, "hasAbout">>
 
 async function loadGlobal(locale: Locale): Promise<Global | null> {
 	const query = {
-		fields: ["siteName", "tagline"],
+		fields: ["siteName", "tagline", "showFooterCategories"],
 		populate: {
 			logo: { fields: MEDIA_FIELDS },
 			contact: true,

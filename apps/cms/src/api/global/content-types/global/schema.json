@@ -52,6 +52,15 @@
       "component": "shared.contact",
       "pluginOptions": {
         "i18n": {
+          "localized": true
+        }
+      }
+    },
+    "showFooterCategories": {
+      "type": "boolean",
+      "default": true,
+      "pluginOptions": {
+        "i18n": {
           "localized": false
         }
       }
