@@ -34,10 +34,16 @@ export function SiteFooter({
 	hasAbout,
 	year,
 }: SiteFooterProps) {
+	const hasContact = Boolean(contactEmail || contactAddress);
+	// Without categories, the brand takes the first row of the two-column layout, with Contact and
+	// Follow side by side below it. On wide screens they keep to the right-hand columns, so the empty
+	// column sits between them and the brand rather than at the end.
+	const firstEnd =
+		menu.length > 0 ? "" : hasContact && socials.length > 0 ? "lg:col-start-3" : "lg:col-start-4";
 	return (
 		<footer className="mt-auto border-t border-line bg-surface-muted">
 			<div className="page-container grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
-				<div>
+				<div className={menu.length > 0 ? undefined : "sm:col-span-2 lg:col-span-1"}>
 					<p className="text-lg font-semibold tracking-tight">{siteName}</p>
 					{tagline && <p className="mt-2 max-w-xs text-sm text-ink-muted">{tagline}</p>}
 				</div>
@@ -57,8 +63,8 @@ export function SiteFooter({
 						</ul>
 					</nav>
 				)}
-				{(contactEmail || contactAddress) && (
-					<div>
+				{hasContact && (
+					<div className={firstEnd}>
 						<h2 className={headingClass}>{m.footer_contact({}, { locale })}</h2>
 						<address className="mt-3 grid gap-1 not-italic">
 							{contactEmail && (
@@ -79,7 +85,7 @@ export function SiteFooter({
 					</div>
 				)}
 				{socials.length > 0 && (
-					<div>
+					<div className={hasContact ? undefined : firstEnd}>
 						<h2 className={headingClass}>{m.footer_follow({}, { locale })}</h2>
 						<ul className="mt-3 grid gap-1">
 							{socials.map((social) => (
