@@ -641,6 +641,16 @@ test.describe("design page", () => {
 		await expect(h1(page)).toHaveText("[en] Standard design 2");
 	});
 
+	test("a related design picked in the CMS navigates", async ({ page }) => {
+		await page.goto("/en/design/standard-design-4");
+		await page
+			.getByRole("region", { name: "Related designs" })
+			.getByRole("link", { name: "[en] Halo design" })
+			.click();
+		await expect(page).toHaveURL(/\/en\/design\/halo-design$/);
+		await expect(h1(page)).toHaveText("[en] Halo design");
+	});
+
 	test("a store link opens the store in a new tab", async ({ page }) => {
 		await page
 			.context()
@@ -960,6 +970,86 @@ test.describe("halo design page", () => {
 		await expect(page).toHaveTitle("Store");
 	});
 
+	/** The block or content an anchor leads to is in view, clear of the sticky header. */
+	const expectClearOfHeader = async (page: Page, target: Locator) => {
+		await expect
+			.poll(async () => {
+				const header = await page.getByRole("banner").boundingBox();
+				const box = await target.boundingBox();
+				const viewport = page.viewportSize()?.height ?? 0;
+				if (!header || !box) return false;
+				return box.y >= header.y + header.height && box.y < viewport;
+			})
+			.toBe(true);
+	};
+
+	for (const width of [1280, 1024, 375]) {
+		test(`a button leads to the standard content on the page at ${width} px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 800 });
+			await page.goto("/en/design/item-29");
+			await page.getByRole("link", { name: "[en] To details" }).click();
+			await expect(page).toHaveURL(/\/en\/design\/item-29#details$/);
+			const title = page.getByRole("heading", { level: 2, name: "[en] Item 29" });
+			await expectClearOfHeader(page, title);
+		});
+	}
+
+	test("a button leads to the standard content with the keyboard", async ({ page }) => {
+		await page.goto("/en/design/item-29");
+		await page.getByRole("link", { name: "[en] To details" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/#details$/);
+		await expectClearOfHeader(page, page.getByRole("heading", { level: 2, name: "[en] Item 29" }));
+	});
+
+	/** Clicks the button and counts the scroll positions the page passes on the way to the details. */
+	const scrollPositions = async (page: Page) => {
+		await page.goto("/en/design/item-29");
+		await hydrated(page);
+		const recording = page.evaluate(
+			() =>
+				new Promise<number[]>((resolve) => {
+					const positions: number[] = [];
+					const start = performance.now();
+					const frame = () => {
+						positions.push(Math.round(scrollY));
+						if (performance.now() - start < 1500) requestAnimationFrame(frame);
+						else resolve(positions);
+					};
+					requestAnimationFrame(frame);
+				}),
+		);
+		await page.getByRole("link", { name: "[en] To details" }).click();
+		// Positions between the top and where it stops.
+		return new Set(await recording).size - 2;
+	};
+
+	test("a button scrolls to the standard content smoothly", async ({ page }) => {
+		// Several positions on the way, not a jump from the top to the end.
+		expect(await scrollPositions(page)).toBeGreaterThan(5);
+		await expectClearOfHeader(page, page.getByRole("heading", { level: 2, name: "[en] Item 29" }));
+	});
+
+	test("with reduced motion a button jumps to the standard content", async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		// At most one, should the layout settle as it jumps.
+		expect(await scrollPositions(page)).toBeLessThanOrEqual(1);
+		await expectClearOfHeader(page, page.getByRole("heading", { level: 2, name: "[en] Item 29" }));
+	});
+
+	test("a link with a block's anchor opens the page at that block", async ({ page }) => {
+		await page.goto("/en/design/item-29#photo");
+		await expectClearOfHeader(page, page.getByRole("img", { name: "Placeholder image-contained" }));
+	});
+
+	test("a store that is coming soon can't be opened", async ({ page }) => {
+		await page.goto("/en/design/item-29");
+		const soon = page.getByRole("button", { name: "Coming soon", exact: true });
+		await soon.click({ force: true });
+		await expect(page).toHaveURL(/\/en\/design\/item-29$/);
+		expect(page.context().pages()).toHaveLength(1);
+	});
+
 	test("a Store CTA button opens the store in a new tab", async ({ page }) => {
 		await fakeStore(page);
 		await page.goto("/en/design/halo-design");
@@ -1010,6 +1100,102 @@ test.describe("halo design page", () => {
 		await dialog.getByRole("button", { name: "Close" }).click();
 		await expect(dialog).toBeHidden();
 		await expect(block.getByRole("button", { name: "Open image full size" })).toBeFocused();
+	});
+
+	test("a hero image beside the text opens in the lightbox, by mouse and keyboard", async ({
+		page,
+	}) => {
+		await page.goto("/en/design/halo-design");
+		const hero = page.getByRole("button", { name: "Open image full size" }).first();
+		await hero.click();
+		const lightbox = page.getByRole("dialog", { name: "[en] Hero heading" });
+		await expect(lightbox.getByRole("img")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(lightbox).toBeHidden();
+		await expect(hero).toBeFocused();
+
+		await hero.focus();
+		await page.keyboard.press("Enter");
+		await expect(lightbox).toBeVisible();
+		await lightbox.getByRole("button", { name: "Close" }).click();
+		await expect(hero).toBeFocused();
+	});
+
+	test("an image block stands alone and doesn't open", async ({ page }) => {
+		await page.goto("/en/design/halo-design");
+		const block = page.locator("#image");
+		await block.getByRole("img").click();
+		await expect(block.getByRole("button")).toHaveCount(0);
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+	});
+
+	test("a step's image opens the lightbox there, which browses the steps", async ({ page }) => {
+		await page.goto("/en/design/halo-design");
+		const steps = page.getByRole("region", { name: "[en] Steps" });
+		await steps.getByRole("button", { name: "Open image 2 full size" }).click();
+		const lightbox = page.getByRole("dialog", { name: "[en] Steps" });
+		await expect(lightbox.getByText("2 / 3")).toBeVisible();
+		await page.keyboard.press("ArrowRight");
+		await expect(lightbox.getByText("3 / 3")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(steps.getByRole("button", { name: "Open image 3 full size" })).toBeFocused();
+	});
+
+	test("the gallery row's arrows scroll it a file at a time and wrap around", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens swipe instead");
+		await page.goto("/en/design/halo-design");
+		await hydrated(page);
+		const gallery = page.getByRole("region", { name: "[en] Gallery", exact: true });
+		const track = gallery.getByRole("list");
+		const scroll = () => track.evaluate((list) => Math.round(list.scrollLeft));
+		const end = await track.evaluate((list) => list.scrollWidth - list.clientWidth);
+		expect(end).toBeGreaterThan(0);
+		await gallery.hover();
+		// The second file is further along than the row can scroll, so it stops at the end.
+		await gallery.getByRole("button", { name: "Next item" }).click();
+		await expect.poll(scroll).toBe(end);
+		await gallery.getByRole("button", { name: "Next item" }).click();
+		await expect.poll(scroll).toBe(0);
+		await gallery.getByRole("button", { name: "Previous item" }).click();
+		await expect.poll(scroll).toBe(end);
+	});
+
+	test("an image grows into the lightbox and shrinks back to its place", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens tap instead");
+		// Count the view transitions the lightbox starts.
+		await page.addInitScript(() => {
+			const start = document.startViewTransition?.bind(document);
+			if (!start) return;
+			(window as unknown as { morphs: number }).morphs = 0;
+			document.startViewTransition = ((update: () => void) => {
+				(window as unknown as { morphs: number }).morphs += 1;
+				return start(update);
+			}) as typeof document.startViewTransition;
+		});
+		const morphs = () => page.evaluate(() => (window as unknown as { morphs: number }).morphs);
+		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
+		await page.getByRole("button", { name: "Open image 2 full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
+		await expect(dialog.getByText("2 / 4")).toBeVisible();
+		expect(await morphs()).toBe(1);
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden();
+		expect(await morphs()).toBe(2);
+		await expect(page.getByRole("button", { name: "Open image 2 full size" })).toBeFocused();
+	});
+
+	test("with reduced motion the lightbox opens and closes at once", async ({ page }) => {
+		test.skip(isMobile(page), "touch screens tap instead");
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.goto("/en/design/standard-design-1");
+		await hydrated(page);
+		await page.getByRole("button", { name: "Open image 1 full size" }).click();
+		const dialog = page.getByRole("dialog", { name: "[en] Standard design 1" });
+		await expect(dialog.getByText("1 / 4")).toBeVisible();
+		await dialog.getByRole("button", { name: "Close" }).click();
+		await expect(dialog).toBeHidden();
+		await expect(page.getByRole("button", { name: "Open image 1 full size" })).toBeFocused();
 	});
 
 	test("a gallery tile opens the lightbox there, which browses the gallery", async ({ page }) => {

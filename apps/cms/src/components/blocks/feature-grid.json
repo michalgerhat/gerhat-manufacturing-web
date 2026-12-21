@@ -13,6 +13,10 @@
       "repeatable": true,
       "component": "blocks.feature-item",
       "min": 1
+    },
+    "anchor": {
+      "type": "string",
+      "regex": "^[a-z0-9]+(-[a-z0-9]+)*$"
     }
   }
 }

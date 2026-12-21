@@ -35,7 +35,7 @@ export const Route = createFileRoute("/$locale/about")({
 });
 
 /**
- * Built entirely from the owner's blocks, with no title of its own on screen. A leading Hero is
+ * Built entirely from the owner's blocks, with no title of its own on screen. A leading Hero's heading is
  * the page's heading (`h1`), like on the home page; otherwise the CMS title is a visually hidden
  * `h1`, so the page still has one for screen readers and search engines.
  */
@@ -47,9 +47,13 @@ function About() {
 	const blocks = hero ? rest : about.blocks;
 	return (
 		<div className="page-container py-10 sm:py-14">
-			{!hero && <h1 className="sr-only">{about.title}</h1>}
+			{!hero?.heading && <h1 className="sr-only">{about.title}</h1>}
 			<div className="flex flex-col gap-16 sm:gap-20">
-				{hero && <HeroBlock locale={locale} block={hero} headingLevel={1} priority />}
+				{hero && (
+					<div id={hero.anchor} className="scroll-mt-24 lg:scroll-mt-32">
+						<HeroBlock locale={locale} block={hero} title={about.title} headingLevel={1} priority />
+					</div>
+				)}
 				{blocks.length > 0 && (
 					<BlockRenderer locale={locale} blocks={blocks} title={about.title} aboveFold={!hero} />
 				)}

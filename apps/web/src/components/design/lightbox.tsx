@@ -1,9 +1,16 @@
-import { type KeyboardEvent, type Ref, useId, useImperativeHandle, useRef } from "react";
+import {
+	type CSSProperties,
+	type KeyboardEvent,
+	type Ref,
+	useId,
+	useImperativeHandle,
+	useRef,
+} from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "#/icons";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
-import type { GalleryItem } from "#/lib/media";
+import type { GalleryItem, ImageData } from "#/lib/media";
 import { m } from "#/paraglide/messages";
 import { useIdle } from "./use-idle";
 import { useSnapTrack } from "./use-snap-track";
@@ -31,6 +38,15 @@ export function galleryAlts(items: GalleryItem[], title: string, locale: Locale)
 	});
 }
 
+/** The name the open and close morph gives the image (one element carries it at a time). */
+const MORPH = "lightbox-media";
+
+/** The morph runs where the browser has view transitions and the visitor hasn't asked for less motion. */
+const canMorph = () =>
+	"startViewTransition" in document && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export interface LightboxHandle {
 	/** Opens the lightbox on the item at `index`. */
 	open: (index: number) => void;
@@ -43,6 +59,11 @@ export interface LightboxProps {
 	items: GalleryItem[];
 	/** Called with the index of the item shown when the visitor closes the lightbox. */
 	onClose?: (index: number) => void;
+	/**
+	 * The image on the page for an item, if it shows there: the lightbox grows out of it on opening
+	 * and shrinks back into it on closing. Without one it just appears and goes.
+	 */
+	sourceFor?: (index: number) => HTMLElement | null;
 	ref?: Ref<LightboxHandle>;
 }
 
@@ -50,8 +71,13 @@ export interface LightboxProps {
  * A full-screen lightbox (native modal `<dialog>`: focus handling, Escape and an inert page come
  * from the browser). With more than one item it browses them: swipe, arrow keys, and with a mouse
  * previous/next buttons that fade out while the pointer rests. With one item it just shows it.
+ *
+ * Opening an image morphs it from its place on the page (`sourceFor`) into the lightbox, and
+ * closing (the button or Escape) morphs the one shown back to its place, with a view transition;
+ * the page fades to and from black around it. Without view transitions, or with reduced motion,
+ * the lightbox appears and goes at once.
  */
-export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) {
+export function Lightbox({ locale, title, items, onClose, sourceFor, ref }: LightboxProps) {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const trackRef = useRef<HTMLDivElement>(null);
 	const titleId = useId();
@@ -61,17 +87,55 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 	const multiple = count > 1;
 	const alts = galleryAlts(items, title, locale);
 
-	useImperativeHandle(
-		ref,
-		() => ({
-			open: (index) => {
-				dialogRef.current?.showModal();
-				track.goTo(index, "instant");
-				controls.wake();
-			},
-		}),
-		[track, controls],
-	);
+	const slideImage = (index: number) =>
+		trackRef.current?.children[index]?.querySelector("img") ?? null;
+
+	const open = (index: number) => {
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const show = () => {
+			dialog.showModal();
+			track.goTo(index, "instant");
+			controls.wake();
+		};
+		const source = sourceFor?.(index);
+		const target = slideImage(index);
+		if (!source || !target || !canMorph()) return show();
+		// The slide's image is lazy: fetch it now, and give it a moment to be ready, so the morph
+		// ends on the image rather than on an empty box.
+		target.loading = "eager";
+		source.style.viewTransitionName = MORPH;
+		const transition = document.startViewTransition(async () => {
+			source.style.viewTransitionName = "";
+			show();
+			target.style.viewTransitionName = MORPH;
+			await Promise.race([target.decode().catch(() => {}), wait(300)]);
+		});
+		transition.finished.finally(() => {
+			target.style.viewTransitionName = "";
+		});
+	};
+
+	const close = () => {
+		const dialog = dialogRef.current;
+		if (!dialog?.open) return;
+		const source = sourceFor?.(track.current);
+		const target = slideImage(track.current);
+		if (!source || !target || !canMorph()) return dialog.close();
+		target.style.viewTransitionName = MORPH;
+		const transition = document.startViewTransition(() => {
+			target.style.viewTransitionName = "";
+			dialog.close();
+			// The visitor may have browsed to an image scrolled out of view: bring it back first.
+			source.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+			source.style.viewTransitionName = MORPH;
+		});
+		transition.finished.finally(() => {
+			source.style.viewTransitionName = "";
+		});
+	};
+
+	useImperativeHandle(ref, () => ({ open }));
 
 	// Previous/next wrap around, so they never disable and drop focus.
 	const step = (delta: number) => track.goTo((track.current + delta + count) % count);
@@ -94,6 +158,11 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 			ref={dialogRef}
 			aria-labelledby={titleId}
 			onClose={onDialogClose}
+			// Escape closes through `close` too, so it morphs back like the button.
+			onCancel={(event) => {
+				event.preventDefault();
+				close();
+			}}
 			onKeyDown={onKey}
 			onPointerMove={controls.wake}
 			className="lightbox m-0 h-dvh max-h-none w-dvw max-w-none bg-neutral-950 p-0 text-white open:flex open:flex-col backdrop:bg-neutral-950"
@@ -105,7 +174,7 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 				</h2>
 				<button
 					type="button"
-					onClick={() => dialogRef.current?.close()}
+					onClick={close}
 					aria-label={m.lightbox_close({}, { locale })}
 					// biome-ignore lint/a11y/noAutofocus: the dialog's first control takes focus on open
 					autoFocus
@@ -131,16 +200,10 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 							role="group"
 							aria-roledescription="slide"
 							aria-label={m.gallery_slide({ index: index + 1, count }, { locale })}
-							className="flex h-full w-full shrink-0 snap-center items-center justify-center p-2 sm:px-16"
+							className="[container-type:size] flex h-full w-full shrink-0 snap-center items-center justify-center p-2 sm:px-16"
 						>
 							{item.type === "image" ? (
-								<CmsImage
-									image={item.image}
-									alt={alts[index]}
-									sizes="100vw"
-									loading="lazy"
-									className="max-h-full max-w-full object-contain"
-								/>
+								<SlideImage image={item.image} alt={alts[index]} />
 							) : (
 								<GalleryVideo item={item} index={index} locale={locale} preload="none" />
 							)}
@@ -159,6 +222,29 @@ export function Lightbox({ locale, title, items, onClose, ref }: LightboxProps) 
 				)}
 			</div>
 		</dialog>
+	);
+}
+
+/**
+ * An image as large as its slide allows, never enlarged, on white: a transparent one (a black logo)
+ * would vanish on the lightbox's black. Its box has the image's exact shape (from the slide's
+ * height, `cqh`), so the white never shows as bars beside it.
+ */
+function SlideImage({ image, alt }: { image: ImageData; alt?: string }) {
+	const ratio = image.width && image.height ? image.width / image.height : null;
+	return (
+		<CmsImage
+			image={image}
+			alt={alt}
+			sizes="100vw"
+			loading="lazy"
+			style={ratio ? ({ "--media-ratio": ratio } as CSSProperties) : undefined}
+			className={
+				ratio
+					? "h-auto max-w-[min(100%,100cqh*var(--media-ratio))] bg-surface"
+					: "max-h-full max-w-full object-contain"
+			}
+		/>
 	);
 }
 

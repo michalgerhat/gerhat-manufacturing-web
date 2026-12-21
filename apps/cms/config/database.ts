@@ -74,6 +74,8 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Database 
 			...connections[client],
 			acquireConnectionTimeout: env.int("DATABASE_CONNECTION_TIMEOUT", 60000),
 		},
+		// Data migrations in `database/migrations` are TypeScript: run them from the build in `dist`.
+		settings: { useTypescriptMigrations: true },
 	};
 };
 

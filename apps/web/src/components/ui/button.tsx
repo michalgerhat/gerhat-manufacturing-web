@@ -3,7 +3,8 @@ import type { ComponentProps } from "react";
 import { cn } from "#/lib/cn";
 
 const variants = {
-	primary: "bg-accent text-white hover:bg-accent-strong focus-visible:outline-offset-2",
+	primary:
+		"bg-accent-fill text-on-accent hover:bg-accent-fill-strong focus-visible:outline-offset-2",
 	// Outlined: the focus ring is drawn over the border, so the button keeps its size.
 	secondary:
 		"border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-50 focus-visible:-outline-offset-2",

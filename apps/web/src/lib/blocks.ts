@@ -1,4 +1,4 @@
-import type { BlocksFeatureItem, Home, Media } from "@gerhat/cms-types";
+import type { Home, Media } from "@gerhat/cms-types";
 import type { DesignCardData } from "#/server/catalog";
 import {
 	type GalleryItem,
@@ -16,8 +16,6 @@ import { type StoreLink, storeLinks } from "./store-links";
  * share all but the design lanes).
  */
 export type CmsBlock = NonNullable<Home["blocks"]>[number];
-
-export type FeatureIcon = NonNullable<BlocksFeatureItem["icon"]>;
 
 /** Where a video block plays from: an uploaded file, or a YouTube/Vimeo embed behind a façade. */
 export type VideoSource =
@@ -54,6 +52,9 @@ export type VideoOrientation = (typeof VIDEO_ORIENTATIONS)[number];
 export const HERO_MEDIA_POSITIONS = ["right", "left", "above", "below"] as const;
 export type HeroMediaPosition = (typeof HERO_MEDIA_POSITIONS)[number];
 
+export const HERO_ALIGNS = ["left", "center"] as const;
+export type HeroAlign = (typeof HERO_ALIGNS)[number];
+
 export interface StepItem {
 	title: string;
 	/** Markdown. */
@@ -62,14 +63,20 @@ export interface StepItem {
 }
 
 /** A block ready to render: text trimmed (blank = `null`), URLs checked, media resolved. */
-export type Block = { key: string } & (
+export type Block = {
+	key: string;
+	/** The block's `id` on the page, for links to it (`#anchor`). Unique among the page's blocks. */
+	anchor?: string;
+} & (
 	| {
 			type: "hero";
-			heading: string;
+			heading: string | null;
 			text: string | null;
 			media: GalleryItem | null;
 			/** Where the media sits relative to the text on wide screens. */
 			mediaPosition: HeroMediaPosition;
+			/** How the heading, text and button line up. */
+			align: HeroAlign;
 			cta: { label: string; url: string } | null;
 	  }
 	| { type: "rich-text"; body: string }
@@ -80,21 +87,31 @@ export type Block = { key: string } & (
 			media: GalleryItem | null;
 			mediaPosition: "left" | "right";
 	  }
-	| { type: "gallery"; heading: string | null; items: GalleryItem[]; layout: "grid" | "carousel" }
+	| {
+			type: "image";
+			image: ImageData;
+			/** Edge to edge across the screen, instead of the page column. */
+			fullWidth: boolean;
+	  }
+	| { type: "gallery"; heading: string | null; items: GalleryItem[]; layout: "row" | "carousel" }
 	| { type: "video"; heading: string | null; caption: string | null; video: VideoSource }
 	| {
 			type: "feature-grid";
 			heading: string | null;
-			items: { icon: FeatureIcon | null; title: string; text: string | null }[];
+			/**
+			 * Each icon is an uploaded image (often an SVG). `tint`: filled with the accent colour by
+			 * its shape; else shown in its own colours.
+			 */
+			items: { icon: ImageData | null; tint: boolean; title: string; text: string | null }[];
 	  }
 	| { type: "specs"; heading: string | null; items: { label: string; value: string }[] }
 	| { type: "store-cta"; heading: string | null; text: string | null; links: StoreLink[] }
 	| { type: "large-heading"; above: string | null; heading: string; below: string | null }
 	| { type: "steps"; heading: string | null; items: StepItem[] }
-	| { type: "design-lane"; heading: string; designs: DesignCardData[] }
+	| { type: "design-lane"; heading: string | null; designs: DesignCardData[] }
 	| {
 			type: "rich-design-lane";
-			heading: string;
+			heading: string | null;
 			text: string | null;
 			/** The image or video beside the cards (a banner above them on phones). */
 			media: GalleryItem | null;
@@ -120,14 +137,30 @@ export interface BlockOptions {
 	onSkip?: (component: string, reason: string) => void;
 }
 
+/** The anchor of a design page's standard content (gallery, text, store buttons). Fixed. */
+export const DETAILS_ANCHOR = "details";
+
+/** `id`s the pages use themselves, so no block can take them. */
+const RESERVED_ANCHORS = new Set([
+	DETAILS_ANCHOR,
+	"main",
+	"design-get",
+	"design-specs",
+	"design-tags",
+	"design-description",
+	"design-related",
+	"home-featured-categories",
+	"footer-categories",
+]);
+
 const text = (value: string | null | undefined) => value?.trim() || null;
 
 /**
- * A CTA target: an http(s) URL or a path on this site, never `javascript:` or another host
- * (`//host`, or `/\host`, which browsers read the same way).
+ * A CTA target: an http(s) URL, a path on this site or an anchor on the page (`#details`), never
+ * `javascript:` or another host (`//host`, or `/\host`, which browsers read the same way).
  */
 export function isSafeHref(url: string): boolean {
-	return isHttpUrl(url) || /^\/(?![/\\])/.test(url);
+	return isHttpUrl(url) || /^(\/(?![/\\])|#.)/.test(url);
 }
 
 const YOUTUBE_ID = /^[\w-]{11}$/;
@@ -207,7 +240,19 @@ export function toBlocks(
 	const image = (file: Media | null | undefined) =>
 		file?.mime.startsWith("image/") ? imageData(file, resolve) : null;
 
-	return (raw ?? []).flatMap((entry, index): Block[] => {
+	// The first block with an anchor keeps it; a repeated or reserved one is dropped.
+	const taken = new Set(RESERVED_ANCHORS);
+	const anchorOf = (value: string | null | undefined) => {
+		const anchor = text(value)?.replace(/^#/, "");
+		if (!anchor || /\s/.test(anchor) || taken.has(anchor)) return {};
+		taken.add(anchor);
+		return { anchor };
+	};
+
+	const toBlock = (
+		entry: CmsBlock | { __component: string; id?: number },
+		index: number,
+	): Block[] => {
 		const block = entry as CmsBlock;
 		const key = `${block.__component}:${block.id ?? index}`;
 		const skip = (reason: string) => {
@@ -218,20 +263,24 @@ export function toBlocks(
 		switch (block.__component) {
 			case "blocks.hero": {
 				const heading = text(block.heading);
-				if (!heading) return skip("no heading");
+				const body = text(block.text);
+				const file = media(block.media);
 				const label = text(block.ctaLabel);
 				const url = text(block.ctaUrl);
+				const cta = label && url && isSafeHref(url) ? { label, url } : null;
+				if (!heading && !body && !file && !cta) return skip("empty");
 				return [
 					{
 						key,
 						type: "hero",
 						heading,
-						text: text(block.text),
-						media: media(block.media),
+						text: body,
+						media: file,
 						// Heroes saved before the field existed have none.
 						mediaPosition:
 							HERO_MEDIA_POSITIONS.find((position) => position === block.mediaPosition) ?? "right",
-						cta: label && url && isSafeHref(url) ? { label, url } : null,
+						align: HERO_ALIGNS.find((align) => align === block.align) ?? "left",
+						cta,
 					},
 				];
 			}
@@ -255,6 +304,11 @@ export function toBlocks(
 					},
 				];
 			}
+			case "blocks.image": {
+				const file = image(block.image);
+				if (!file) return skip("no image");
+				return [{ key, type: "image", image: file, fullWidth: block.fullWidth === true }];
+			}
 			case "blocks.gallery": {
 				// Each file once, as in the design page's gallery (the carousel keys slides by file).
 				const items = galleryItems(block.items ?? [], resolve);
@@ -265,7 +319,8 @@ export function toBlocks(
 						type: "gallery",
 						heading: text(block.heading),
 						items,
-						layout: block.layout === "carousel" ? "carousel" : "grid",
+						// Anything else (also "grid", the row's name before) is the row.
+						layout: block.layout === "carousel" ? "carousel" : "row",
 					},
 				];
 			}
@@ -303,7 +358,14 @@ export function toBlocks(
 			case "blocks.feature-grid": {
 				const items = (block.items ?? []).flatMap((item) => {
 					const title = text(item.title);
-					return title ? [{ icon: item.icon ?? null, title, text: text(item.text) }] : [];
+					// A CMS from before uploaded icons sends a name here, which is ignored.
+					const icon =
+						typeof item.icon === "object" && item.icon?.mime?.startsWith("image/")
+							? imageData(item.icon, resolve)
+							: null;
+					// On unless switched off (the CMS's default; absent from a CMS from before it).
+					const tint = item.tintIcon !== false;
+					return title ? [{ icon, tint, title, text: text(item.text) }] : [];
 				});
 				if (items.length === 0) return skip("no features");
 				return [{ key, type: "feature-grid", heading: text(block.heading), items }];
@@ -347,16 +409,12 @@ export function toBlocks(
 				return [{ key, type: "steps", heading: text(block.heading), items }];
 			}
 			case "blocks.design-lane": {
-				const heading = text(block.heading);
-				if (!heading) return skip("no heading");
 				const designs =
 					resolveDesigns?.((block.designs ?? []).map((design) => design.documentId)) ?? [];
 				if (designs.length === 0) return skip("no published designs");
-				return [{ key, type: "design-lane", heading, designs }];
+				return [{ key, type: "design-lane", heading: text(block.heading), designs }];
 			}
 			case "blocks.rich-design-lane": {
-				const heading = text(block.heading);
-				if (!heading) return skip("no heading");
 				const designs =
 					resolveDesigns?.((block.designs ?? []).map((design) => design.documentId)) ?? [];
 				if (designs.length === 0) return skip("no published designs");
@@ -366,7 +424,7 @@ export function toBlocks(
 					{
 						key,
 						type: "rich-design-lane",
-						heading,
+						heading: text(block.heading),
 						text: text(block.text),
 						media: media(block.media),
 						mediaPosition: block.mediaPosition === "right" ? "right" : "left",
@@ -378,5 +436,12 @@ export function toBlocks(
 			default:
 				return skip("unknown block type");
 		}
-	});
+	};
+
+	return (raw ?? []).flatMap((entry, index) =>
+		toBlock(entry, index).map((block) => ({
+			...block,
+			...anchorOf((entry as Partial<CmsBlock>).anchor),
+		})),
+	);
 }

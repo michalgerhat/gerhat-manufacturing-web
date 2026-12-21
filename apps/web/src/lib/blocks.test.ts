@@ -14,6 +14,7 @@ describe("toBlocks", () => {
 			"hero",
 			"rich-text",
 			"media-text",
+			"image",
 			"gallery",
 			"video",
 			"feature-grid",
@@ -39,7 +40,7 @@ describe("toBlocks", () => {
 					ctaUrl: null,
 				},
 				{ __component: "blocks.rich-text", id: 3, body: "" },
-				{ __component: "blocks.gallery", id: 4, heading: "G", items: [], layout: "grid" },
+				{ __component: "blocks.gallery", id: 4, heading: "G", items: [], layout: "row" },
 				{
 					__component: "blocks.video",
 					id: 5,
@@ -86,6 +87,68 @@ describe("toBlocks", () => {
 		expect(hero).toMatchObject({ type: "hero", heading: "Hero", cta: null });
 	});
 
+	it("lines a hero's text up as chosen, left when unknown", () => {
+		const align = (value: unknown) =>
+			toBlocks([{ __component: "blocks.hero", id: 1, heading: "Hero", align: value }] as never, {
+				resolve,
+			})[0];
+		expect(align("center")).toMatchObject({ align: "center" });
+		expect(align(undefined)).toMatchObject({ align: "left" });
+	});
+
+	it("keeps a hero without a heading, and leaves out an empty one", () => {
+		const hero = {
+			__component: "blocks.hero" as const,
+			heading: " ",
+			ctaLabel: null,
+			ctaUrl: null,
+		};
+		const onSkip = vi.fn();
+		const blocks = toBlocks(
+			[
+				{ ...hero, id: 1, text: "Text" },
+				{ ...hero, id: 2, text: null },
+			] as never,
+			{ resolve, onSkip },
+		);
+		expect(blocks).toMatchObject([{ type: "hero", heading: null, text: "Text" }]);
+		expect(onSkip).toHaveBeenCalledExactlyOnceWith("blocks.hero", "empty");
+	});
+
+	it("maps an image block, and leaves out one without an image", () => {
+		const image = (file: unknown, fullWidth: boolean | null) =>
+			toBlocks([{ __component: "blocks.image", id: 1, image: file, fullWidth }] as never, {
+				resolve,
+			})[0];
+		const file = placeholderMedia("image", 1920, 1080);
+		expect(image(file, true)).toMatchObject({
+			type: "image",
+			fullWidth: true,
+			image: { width: 1920 },
+		});
+		expect(image(file, null)).toMatchObject({ fullWidth: false });
+		expect(image({ ...file, mime: "video/mp4" }, true)).toBeUndefined();
+		expect(image(null, true)).toBeUndefined();
+	});
+
+	it("gives each anchor to the first block that asks, never one the page uses itself", () => {
+		const anchors = toBlocks(
+			[" hardware ", "hardware", "details", "main", "two words", "#steps", null].map(
+				(anchor, id) => ({ __component: "blocks.rich-text", id, body: "Text", anchor }),
+			) as never,
+			{ resolve },
+		).map((block) => block.anchor);
+		expect(anchors).toEqual([
+			"hardware",
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			"steps",
+			undefined,
+		]);
+	});
+
 	it("keeps the hero's media position, right when unknown", () => {
 		const hero = (mediaPosition: string) =>
 			toBlocks(
@@ -109,16 +172,40 @@ describe("toBlocks", () => {
 
 	it("gives a Store CTA without links the design's store links", () => {
 		const cta = (
-			links: { id: number; platform: "etsy"; url: string; price: null; currency: null }[],
+			links: {
+				id: number;
+				platform: "etsy";
+				url: string;
+				price: null;
+				currency: null;
+			}[],
 		) =>
-			toBlocks([{ __component: "blocks.store-cta", id: 1, heading: null, text: null, links }], {
-				resolve,
-				fallbackStoreLinks: design,
-			})[0];
+			toBlocks(
+				[
+					{
+						__component: "blocks.store-cta",
+						id: 1,
+						heading: null,
+						text: null,
+						links,
+						anchor: null,
+					},
+				],
+				{
+					resolve,
+					fallbackStoreLinks: design,
+				},
+			)[0];
 		expect(cta([])).toMatchObject({ links: design });
 		expect(
 			cta([
-				{ id: 1, platform: "etsy", url: "https://example.com/etsy", price: null, currency: null },
+				{
+					id: 1,
+					platform: "etsy",
+					url: "https://example.com/etsy",
+					price: null,
+					currency: null,
+				},
 			]),
 		).toMatchObject({
 			links: [{ platform: "etsy", url: "https://example.com/etsy", price: null }],
@@ -233,6 +320,38 @@ describe("toBlocks", () => {
 		},
 	);
 
+	it("tints a feature's icon unless switched off, and ignores an icon that is only a name", () => {
+		const icon = placeholderMedia("icon", 48, 48);
+		const [grid] = toBlocks(
+			[
+				{
+					__component: "blocks.feature-grid",
+					id: 1,
+					heading: null,
+					anchor: null,
+					items: [
+						{ id: 1, icon, tintIcon: true, title: "On", text: null },
+						{ id: 2, icon, tintIcon: false, title: "Off", text: null },
+						// A CMS from before the switch: on.
+						{ id: 3, icon, tintIcon: null, title: "Default", text: null },
+						// A CMS from before uploaded icons sends the icon's name.
+						{ id: 4, icon: "star" as never, tintIcon: null, title: "Old", text: null },
+					],
+				},
+			],
+			{ resolve },
+		);
+		expect(grid).toMatchObject({
+			type: "feature-grid",
+			items: [
+				{ title: "On", tint: true, icon: { width: 48, height: 48 } },
+				{ title: "Off", tint: false, icon: { width: 48 } },
+				{ title: "Default", tint: true, icon: { width: 48 } },
+				{ title: "Old", icon: null },
+			],
+		});
+	});
+
 	it("shows each gallery file once", () => {
 		const [gallery] = toBlocks(
 			[
@@ -266,7 +385,7 @@ describe("toBlocks", () => {
 			],
 			{ resolve },
 		);
-		expect(gallery).toMatchObject({ type: "gallery", layout: "grid" });
+		expect(gallery).toMatchObject({ type: "gallery", layout: "row" });
 		expect(gallery?.type === "gallery" && gallery.items.map((item) => item.id)).toEqual([
 			"media-ok",
 		]);

@@ -142,6 +142,26 @@
         }
       }
     },
+    "relatedDesigns": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::design.design",
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
+    "showRelatedDesigns": {
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
     "storeLinks": {
       "type": "component",
       "repeatable": true,
@@ -162,12 +182,36 @@
         }
       }
     },
+    "detailsPosition": {
+      "type": "enumeration",
+      "enum": [
+        "top",
+        "bottom",
+        "hidden"
+      ],
+      "default": "top",
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
+    "accentColor": {
+      "type": "customField",
+      "customField": "plugin::color-picker.color",
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
     "body": {
       "type": "dynamiczone",
       "components": [
         "blocks.hero",
         "blocks.rich-text",
         "blocks.media-text",
+        "blocks.image",
         "blocks.gallery",
         "blocks.video",
         "blocks.feature-grid",

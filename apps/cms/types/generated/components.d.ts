@@ -8,8 +8,9 @@ export interface BlocksDesignLane extends Struct.ComponentSchema {
     icon: 'apps';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     designs: Schema.Attribute.Relation<'oneToMany', 'api::design.design'>;
-    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    heading: Schema.Attribute.String;
   };
 }
 
@@ -20,6 +21,7 @@ export interface BlocksFeatureGrid extends Struct.ComponentSchema {
     icon: 'apps';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     heading: Schema.Attribute.String;
     items: Schema.Attribute.Component<'blocks.feature-item', true> &
       Schema.Attribute.SetMinMax<
@@ -38,21 +40,9 @@ export interface BlocksFeatureItem extends Struct.ComponentSchema {
     icon: 'star';
   };
   attributes: {
-    icon: Schema.Attribute.Enumeration<
-      [
-        'material',
-        'clock',
-        'layers',
-        'support',
-        'ruler',
-        'weight',
-        'printer',
-        'tool',
-        'check',
-        'star',
-      ]
-    >;
+    icon: Schema.Attribute.Media<'images'>;
     text: Schema.Attribute.Text;
+    tintIcon: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }
@@ -64,11 +54,12 @@ export interface BlocksGallery extends Struct.ComponentSchema {
     icon: 'picture';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     heading: Schema.Attribute.String;
     items: Schema.Attribute.Media<'images' | 'videos', true> &
       Schema.Attribute.Required;
-    layout: Schema.Attribute.Enumeration<['grid', 'carousel']> &
-      Schema.Attribute.DefaultTo<'grid'>;
+    layout: Schema.Attribute.Enumeration<['row', 'carousel']> &
+      Schema.Attribute.DefaultTo<'row'>;
   };
 }
 
@@ -79,15 +70,32 @@ export interface BlocksHero extends Struct.ComponentSchema {
     icon: 'landscape';
   };
   attributes: {
+    align: Schema.Attribute.Enumeration<['left', 'center']> &
+      Schema.Attribute.DefaultTo<'left'>;
+    anchor: Schema.Attribute.String;
     ctaLabel: Schema.Attribute.String;
     ctaUrl: Schema.Attribute.String;
-    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    heading: Schema.Attribute.String;
     media: Schema.Attribute.Media<'images' | 'videos'>;
     mediaPosition: Schema.Attribute.Enumeration<
       ['right', 'left', 'above', 'below']
     > &
       Schema.Attribute.DefaultTo<'right'>;
     text: Schema.Attribute.Text;
+  };
+}
+
+export interface BlocksImage extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_images';
+  info: {
+    description: 'One image on its own, without a title or caption';
+    displayName: 'Image';
+    icon: 'picture';
+  };
+  attributes: {
+    anchor: Schema.Attribute.String;
+    fullWidth: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    image: Schema.Attribute.Media<'images'> & Schema.Attribute.Required;
   };
 }
 
@@ -100,6 +108,7 @@ export interface BlocksLargeHeading extends Struct.ComponentSchema {
   };
   attributes: {
     above: Schema.Attribute.String;
+    anchor: Schema.Attribute.String;
     below: Schema.Attribute.String;
     heading: Schema.Attribute.Text & Schema.Attribute.Required;
   };
@@ -112,6 +121,7 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
     icon: 'layout';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     body: Schema.Attribute.RichText;
     heading: Schema.Attribute.String;
     media: Schema.Attribute.Media<'images' | 'videos'> &
@@ -129,10 +139,11 @@ export interface BlocksRichDesignLane extends Struct.ComponentSchema {
     icon: 'apps';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     ctaLabel: Schema.Attribute.String;
     ctaUrl: Schema.Attribute.String;
     designs: Schema.Attribute.Relation<'oneToMany', 'api::design.design'>;
-    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    heading: Schema.Attribute.String;
     media: Schema.Attribute.Media<'images' | 'videos'>;
     mediaPosition: Schema.Attribute.Enumeration<['left', 'right']> &
       Schema.Attribute.Required &
@@ -149,6 +160,7 @@ export interface BlocksRichText extends Struct.ComponentSchema {
     icon: 'feather';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     body: Schema.Attribute.RichText & Schema.Attribute.Required;
   };
 }
@@ -160,6 +172,7 @@ export interface BlocksSpecs extends Struct.ComponentSchema {
     icon: 'bulletList';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     heading: Schema.Attribute.String;
     items: Schema.Attribute.Component<'shared.spec', true> &
       Schema.Attribute.SetMinMax<
@@ -191,6 +204,7 @@ export interface BlocksSteps extends Struct.ComponentSchema {
     icon: 'oneToMany';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     heading: Schema.Attribute.String;
     items: Schema.Attribute.Component<'blocks.step', true> &
       Schema.Attribute.SetMinMax<
@@ -210,6 +224,7 @@ export interface BlocksStoreCta extends Struct.ComponentSchema {
     icon: 'shoppingCart';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     heading: Schema.Attribute.String;
     links: Schema.Attribute.Component<'shared.store-link', true>;
     text: Schema.Attribute.Text;
@@ -224,6 +239,7 @@ export interface BlocksVideo extends Struct.ComponentSchema {
     icon: 'play';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     caption: Schema.Attribute.String;
     embedUrl: Schema.Attribute.String;
     file: Schema.Attribute.Media<'videos'>;
@@ -289,13 +305,13 @@ export interface SharedSocialLink extends Struct.ComponentSchema {
 export interface SharedSpec extends Struct.ComponentSchema {
   collectionName: 'components_shared_spec';
   info: {
-    description: 'Key/value, e.g. Material: PLA';
+    description: 'Key/value, e.g. Material: PLA. The value can have several lines';
     displayName: 'Spec';
     icon: 'bulletList';
   };
   attributes: {
     label: Schema.Attribute.String & Schema.Attribute.Required;
-    value: Schema.Attribute.String & Schema.Attribute.Required;
+    value: Schema.Attribute.Text & Schema.Attribute.Required;
   };
 }
 
@@ -318,6 +334,7 @@ export interface SharedStoreLink extends Struct.ComponentSchema {
         'thingiverse',
         'etsy',
         'other',
+        'coming-soon',
       ]
     > &
       Schema.Attribute.Required &
@@ -329,7 +346,7 @@ export interface SharedStoreLink extends Struct.ComponentSchema {
         },
         number
       >;
-    url: Schema.Attribute.String & Schema.Attribute.Required;
+    url: Schema.Attribute.String;
   };
 }
 
@@ -341,6 +358,7 @@ declare module '@strapi/strapi' {
       'blocks.feature-item': BlocksFeatureItem;
       'blocks.gallery': BlocksGallery;
       'blocks.hero': BlocksHero;
+      'blocks.image': BlocksImage;
       'blocks.large-heading': BlocksLargeHeading;
       'blocks.media-text': BlocksMediaText;
       'blocks.rich-design-lane': BlocksRichDesignLane;

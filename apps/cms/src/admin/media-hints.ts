@@ -5,7 +5,7 @@ import { MAX_UPLOAD_BYTES } from "../utils/upload-limit";
  * config/plugins.ts, narrowed to the field's `allowedTypes`), and how to reorder several files.
  */
 const FORMATS: Record<string, string> = {
-	images: "JPG, PNG, WebP, AVIF or GIF",
+	images: "JPG, PNG, WebP, AVIF, GIF or SVG",
 	videos: "MP4 or WebM",
 	files: "PDF",
 	audios: "none (audio isn't accepted)",

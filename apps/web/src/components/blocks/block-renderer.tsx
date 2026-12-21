@@ -4,6 +4,7 @@ import { DesignLaneBlock } from "./design-lane-block";
 import { FeatureGridBlock } from "./feature-grid-block";
 import { GalleryBlock } from "./gallery-block";
 import { HeroBlock } from "./hero-block";
+import { ImageBlock } from "./image-block";
 import { LargeHeadingBlock } from "./large-heading-block";
 import { MediaTextBlock } from "./media-text-block";
 import { RichDesignLaneBlock } from "./rich-design-lane-block";
@@ -40,11 +41,13 @@ export function BlockView({
 }) {
 	switch (block.type) {
 		case "hero":
-			return <HeroBlock locale={locale} block={block} priority={priority} />;
+			return <HeroBlock locale={locale} block={block} title={title} priority={priority} />;
 		case "rich-text":
 			return <RichTextBlock block={block} />;
 		case "media-text":
 			return <MediaTextBlock locale={locale} block={block} title={title} priority={priority} />;
+		case "image":
+			return <ImageBlock locale={locale} block={block} title={title} priority={priority} />;
 		case "gallery":
 			return <GalleryBlock locale={locale} block={block} title={title} priority={priority} />;
 		case "video":
@@ -58,7 +61,7 @@ export function BlockView({
 		case "large-heading":
 			return <LargeHeadingBlock block={block} />;
 		case "steps":
-			return <StepsBlock locale={locale} block={block} />;
+			return <StepsBlock locale={locale} block={block} title={title} />;
 		case "design-lane":
 			return <DesignLaneBlock locale={locale} block={block} priority={priority} />;
 		case "rich-design-lane":
@@ -87,7 +90,13 @@ export function BlockRenderer({
 	return (
 		<div className="-my-(--block-space) [--block-space:2rem] sm:[--block-space:2.5rem]">
 			{blocks.map((block, index) => (
-				<div key={block.key} className="py-(--block-space)">
+				// The sticky header covers the top of the screen: with the block's own space above it,
+				// `scroll-mt` keeps a block opened by its anchor clear of it.
+				<div
+					key={block.key}
+					id={block.anchor}
+					className="scroll-mt-18 lg:scroll-mt-22 py-(--block-space)"
+				>
 					<BlockView
 						locale={locale}
 						block={block}

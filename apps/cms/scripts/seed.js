@@ -266,11 +266,12 @@ async function seed(app) {
 			media: img.square,
 			mediaPosition: "right",
 		},
+		{ __component: "blocks.image", image: img.wide, fullWidth: true, anchor: "image" },
 		{
 			__component: "blocks.gallery",
 			heading: t(locale, "Gallery"),
 			items: [img.wide, img.square, img.tall],
-			layout: "grid",
+			layout: "row",
 		},
 		{
 			__component: "blocks.video",
@@ -281,8 +282,8 @@ async function seed(app) {
 		{
 			__component: "blocks.feature-grid",
 			heading: t(locale, "Features"),
-			items: ["material", "clock", "layers"].map((icon, i) => ({
-				icon,
+			// Icons are uploads (often SVG); the placeholders have none.
+			items: [0, 1, 2].map((i) => ({
 				title: t(locale, `Feature ${i + 1}`),
 				text: t(locale, "Feature text."),
 			})),

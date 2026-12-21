@@ -11,10 +11,20 @@ const meta = preview.meta({
 	args: { locale: "en", block, title: "[en] Halo design" },
 });
 
-export const Grid = meta.story({
+/** One row: every file at its own aspect ratio, all at one height, on a single line. */
+export const Row = meta.story({
 	play: async ({ canvasElement }) => {
 		const region = within(canvasElement).getByRole("region", { name: "[en] Gallery" });
-		await expect(within(region).getAllByRole("img")).toHaveLength(3);
+		const images = within(region).getAllByRole("img");
+		await expect(images).toHaveLength(3);
+		const boxes = images.map((image) => image.getBoundingClientRect());
+		const first = boxes[0] as DOMRect;
+		for (const [index, box] of boxes.entries()) {
+			const image = images[index] as HTMLImageElement;
+			await expect(box.height).toBeCloseTo(first.height, 0);
+			await expect(box.top).toBeCloseTo(first.top, 0);
+			await expect(box.width / box.height).toBeCloseTo(image.width / image.height, 1);
+		}
 	},
 });
 

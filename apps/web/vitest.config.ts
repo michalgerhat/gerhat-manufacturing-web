@@ -28,7 +28,9 @@ export default defineConfig({
 					browser: {
 						enabled: true,
 						headless: true,
-						provider: playwright({}),
+						// Reduced motion: stories run in an iframe, where Chromium drops the test page when
+						// the lightbox opens with a view transition. The morph is covered by e2e instead.
+						provider: playwright({ contextOptions: { reducedMotion: "reduce" } }),
 						instances: [{ browser: "chromium" }],
 					},
 				},

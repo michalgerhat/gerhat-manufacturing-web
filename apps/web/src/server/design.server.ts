@@ -1,10 +1,11 @@
-import type { Design, Media, SharedSpec, SharedStoreLink, Tag } from "@gerhat/cms-types";
+import type { Design, Media, SharedSpec, Tag } from "@gerhat/cms-types";
+import { type AccentTheme, accentTheme } from "#/lib/accent";
 import { type Block, toBlocks } from "#/lib/blocks";
 import { ancestorsOf, relatedTo, sortListing } from "#/lib/catalog";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type GalleryItem, galleryItems } from "#/lib/media";
 import { type PageSeo, type RawSeo, type ShareImage, shareImage } from "#/lib/seo";
-import { type StoreLink, storeLinks } from "#/lib/store-links";
+import { type CmsStoreLink, type StoreLink, storeLinks } from "#/lib/store-links";
 import { cached } from "./cache.server";
 import {
 	type CategoryLink,
@@ -17,7 +18,7 @@ import {
 	toCard,
 	withTexts,
 } from "./catalog.server";
-import { cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
+import { CmsError, cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
 import { indexableLocales } from "./indexable.server";
 import { markdownSummary, seoPopulate, toSeo } from "./seo.server";
 
@@ -31,26 +32,50 @@ type MediaFields = Pick<
 
 interface SharedDesign {
 	kind: Design["kind"];
+	/** Absent from a CMS that doesn't have the field yet. */
+	detailsPosition?: Design["detailsPosition"];
+	/** Absent from a CMS that doesn't have the field yet. */
+	accentColor?: Design["accentColor"];
 	cover?: MediaFields | null;
 	gallery?: MediaFields[];
-	storeLinks?: Pick<SharedStoreLink, "platform" | "url" | "price" | "currency">[];
+	storeLinks?: CmsStoreLink[];
 	tags?: Pick<Tag, "documentId">[];
+	/** Designs the owner picked as related, in their order (published ones only). */
+	relatedDesigns?: Pick<Design, "documentId">[];
+	/** Absent from a CMS that doesn't have the field yet: then they show. */
+	showRelatedDesigns?: Design["showRelatedDesigns"];
 }
 
-/** Shared fields, media and relations of a design, from the default locale (see CLAUDE.md). */
+/**
+ * Shared fields, media and relations of a design, from the default locale (see CLAUDE.md). A CMS
+ * deployed after the web rejects the populate of a relation it doesn't have yet (related designs)
+ * with a 400: then the design loads without it.
+ */
 function loadSharedDesign(documentId: string): Promise<SharedDesign | null> {
-	return cached(`design:shared:${documentId}`, TTL_MS, () =>
+	const load = (related: boolean) =>
 		cmsGetSingle<SharedDesign>(`/designs/${encodeURIComponent(documentId)}`, {
 			locale: DEFAULT_LOCALE,
-			fields: ["kind"],
+			// No `fields`: a CMS deployed after the web would reject one it doesn't have yet.
 			populate: {
 				cover: { fields: MEDIA_FIELDS },
 				gallery: { fields: MEDIA_FIELDS },
 				storeLinks: true,
 				tags: { fields: ["slug"] },
+				...(related && { relatedDesigns: { fields: ["slug"] } }),
 			},
-		}),
-	);
+		});
+	return cached(`design:shared:${documentId}`, TTL_MS, async () => {
+		try {
+			return await load(true);
+		} catch (error) {
+			if (!(error instanceof CmsError) || error.status !== 400) throw error;
+			const design = await load(false).catch(() => {
+				throw error;
+			});
+			console.warn(`Design ${documentId}: the CMS rejected related designs; loaded without them`);
+			return design;
+		}
+	});
 }
 
 type LocalizedDesign = Pick<Design, "title" | "excerpt" | "description" | "body" | "video"> & {
@@ -62,16 +87,18 @@ const media = { fields: MEDIA_FIELDS };
 
 /**
  * What each block of a dynamic zone needs: its own fields, plus its media and components (one
- * level deeper for the steps' media). Every block type is listed, or Strapi would leave it out.
+ * level deeper for the steps' media and the features' icons). Every block type is listed, or Strapi
+ * would leave it out.
  */
 export const blocksPopulate = {
 	on: {
 		"blocks.hero": { populate: { media } },
 		"blocks.rich-text": { populate: "*" },
 		"blocks.media-text": { populate: { media } },
+		"blocks.image": { populate: { image: media } },
 		"blocks.gallery": { populate: { items: media } },
 		"blocks.video": { populate: { file: media, poster: media } },
-		"blocks.feature-grid": { populate: "*" },
+		"blocks.feature-grid": { populate: { items: { populate: { icon: media } } } },
 		"blocks.specs": { populate: "*" },
 		"blocks.store-cta": { populate: "*" },
 		"blocks.large-heading": { populate: "*" },
@@ -80,25 +107,55 @@ export const blocksPopulate = {
 };
 
 /**
+ * Loads a page with its blocks. A CMS that doesn't have the newest fields yet (the web deployed
+ * before it) rejects their populate with a 400: then the page loads without the Image block and
+ * with features' icons unpopulated (that CMS has only their old names, which the site ignores),
+ * rather than failing.
+ */
+export async function withBlocks<P extends { on: typeof blocksPopulate.on }, T>(
+	populate: P,
+	source: string,
+	load: (populate: P) => Promise<T>,
+): Promise<T> {
+	try {
+		return await load(populate);
+	} catch (error) {
+		if (!(error instanceof CmsError) || error.status !== 400) throw error;
+		const { "blocks.image": _, ...rest } = populate.on;
+		const on = { ...rest, "blocks.feature-grid": { populate: "*" } } as unknown as P["on"];
+		// Another bad query fails again without the block: then the first error is the one to see.
+		const page = await load({ ...populate, on }).catch(() => {
+			throw error;
+		});
+		console.warn(`${source}: the CMS rejected the newest block fields; loaded without them`);
+		return page;
+	}
+}
+
+/**
  * Localized text and body blocks of a design, or `null` without a published translation in the
  * locale. The body is localized as a whole (blocks and their media), so it comes from `locale`.
  */
 function loadLocalizedDesign(documentId: string, locale: Locale) {
 	return cached(`design:text:${documentId}:${locale}`, TTL_MS, () =>
-		cmsGetSingle<LocalizedDesign>(`/designs/${encodeURIComponent(documentId)}`, {
-			locale,
-			fields: ["title", "excerpt", "description"],
-			populate: {
-				specs: true,
-				seo: seoPopulate,
-				video: { populate: { file: media, poster: media } },
-				body: blocksPopulate,
-			},
-		}),
+		withBlocks(blocksPopulate, `Design ${documentId} (${locale})`, (body) =>
+			cmsGetSingle<LocalizedDesign>(`/designs/${encodeURIComponent(documentId)}`, {
+				locale,
+				fields: ["title", "excerpt", "description"],
+				populate: {
+					specs: true,
+					seo: seoPopulate,
+					video: { populate: { file: media, poster: media } },
+					body,
+				},
+			}),
+		),
 	);
 }
 
 export type { StoreLink };
+
+export type DetailsPosition = NonNullable<Design["detailsPosition"]>;
 
 export interface DesignPageData {
 	slug: string;
@@ -115,12 +172,23 @@ export interface DesignPageData {
 	tags: string[];
 	/** The primary category and its ancestors, top level first; untranslated ones are left out. */
 	categories: CategoryLink[];
+	/**
+	 * The designs the owner picked, in their order, when there are any; else ones picked from the
+	 * same categories. Designs without a published translation in the locale are left out.
+	 */
 	related: DesignCardData[];
 	/**
 	 * A halo design's blocks, in the locale. Empty for standard designs, and for a halo design
 	 * without a block that can render, which then uses the standard template.
 	 */
 	blocks: Block[];
+	/**
+	 * Where a halo design's standard content (gallery, text, store buttons) is relative to its
+	 * blocks. Always `top` without blocks, so the page is never empty.
+	 */
+	detailsPosition: DetailsPosition;
+	/** A halo design's own accent colour, for its buttons, links, icons and step numbers. `null`: the site's. */
+	accent: AccentTheme | null;
 	/**
 	 * The optional video above the description (uploaded file or YouTube/Vimeo), in the locale.
 	 * Shown with the standard template only; halo designs place videos as blocks.
@@ -175,6 +243,12 @@ export async function loadDesignPage({
 		: [];
 
 	const listing = sortListing(withTexts(index, texts), undefined, locale);
+	// Once the owner picks any, only those show, even in a language none of them is translated to.
+	const pickedAny = (shared.relatedDesigns ?? []).length > 0;
+	const picked = (shared.relatedDesigns ?? []).flatMap(({ documentId }) => {
+		const design = listing.find((item) => item.documentId === documentId);
+		return design && design.documentId !== entry.documentId ? [design] : [];
+	});
 	const links = storeLinks(shared.storeLinks);
 	// Mapped once per cache period, so a broken block is logged then rather than on every view.
 	const onSkip = (component: string, reason: string) =>
@@ -211,7 +285,10 @@ export async function loadDesignPage({
 			cmsMediaUrl,
 		),
 		storeLinks: links,
-		specs: (localized.specs ?? []).map(({ label, value }) => ({ label, value })),
+		specs: (localized.specs ?? []).flatMap(({ label, value }) => {
+			const text = value?.trim();
+			return text ? [{ label, value: text }] : [];
+		}),
 		tags: (shared.tags ?? []).flatMap((tag) => {
 			const name = tagNames.get(tag.documentId);
 			return name === undefined ? [] : [name];
@@ -220,8 +297,13 @@ export async function loadDesignPage({
 			const name = categoryNames.get(category.documentId);
 			return name === undefined ? [] : [{ slug: category.slug, name }];
 		}),
-		related: relatedTo(listing, entry, RELATED_LIMIT).map(toCard),
+		related:
+			shared.showRelatedDesigns === false
+				? []
+				: (pickedAny ? picked : relatedTo(listing, entry, RELATED_LIMIT)).map(toCard),
 		blocks,
+		detailsPosition: (blocks.length > 0 && shared.detailsPosition) || "top",
+		accent: shared.kind === "halo" ? accentTheme(shared.accentColor) : null,
 		video: blocks.length === 0 ? video : null,
 		summary: markdownSummary(localized.description),
 		seo: toSeo(localized.seo),

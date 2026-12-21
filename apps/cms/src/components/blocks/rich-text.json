@@ -9,6 +9,10 @@
     "body": {
       "type": "richtext",
       "required": true
+    },
+    "anchor": {
+      "type": "string",
+      "regex": "^[a-z0-9]+(-[a-z0-9]+)*$"
     }
   }
 }

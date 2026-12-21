@@ -8,7 +8,7 @@ const block = blockFixture("steps");
 const meta = preview.meta({
 	title: "Blocks/Steps",
 	component: StepsBlock,
-	args: { locale: "en", block },
+	args: { title: "Page title", locale: "en", block },
 });
 
 export const Default = meta.story({

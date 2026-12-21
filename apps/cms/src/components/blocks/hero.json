@@ -6,8 +6,7 @@
   },
   "attributes": {
     "heading": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "text": {
       "type": "text"
@@ -30,11 +29,23 @@
       ],
       "default": "right"
     },
+    "align": {
+      "type": "enumeration",
+      "enum": [
+        "left",
+        "center"
+      ],
+      "default": "left"
+    },
     "ctaLabel": {
       "type": "string"
     },
     "ctaUrl": {
       "type": "string"
+    },
+    "anchor": {
+      "type": "string",
+      "regex": "^[a-z0-9]+(-[a-z0-9]+)*$"
     }
   }
 }

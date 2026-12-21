@@ -29,6 +29,8 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Middlewar
 			name: "strapi::body",
 			config: { formidable: { maxFileSize: MAX_UPLOAD_BYTES } },
 		},
+		// After the body is parsed: refuses SVG uploads that could run code (src/utils/svg-safety.ts).
+		"global::svg-guard",
 		"strapi::session",
 		"strapi::favicon",
 		"strapi::public",

@@ -51,7 +51,10 @@ function Home() {
 	return (
 		<div className="page-container flex flex-col gap-16 py-10 sm:gap-20 sm:py-14">
 			{hero ? (
-				<HeroBlock locale={locale} block={hero} headingLevel={1} priority />
+				<div id={hero.anchor} className="scroll-mt-24 lg:scroll-mt-32">
+					{!hero.heading && <h1 className="sr-only">{siteName}</h1>}
+					<HeroBlock locale={locale} block={hero} title={siteName} headingLevel={1} priority />
+				</div>
 			) : (
 				<div className="max-w-3xl">
 					<h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{siteName}</h1>

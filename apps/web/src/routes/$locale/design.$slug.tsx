@@ -1,5 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import { BlockRenderer } from "#/components/blocks/block-renderer";
+import { HeroBlock } from "#/components/blocks/hero-block";
 import { VideoBlock } from "#/components/blocks/video-block";
 import { Breadcrumbs } from "#/components/catalog/breadcrumbs";
 import { DesignGrid } from "#/components/catalog/design-grid";
@@ -8,6 +10,8 @@ import { SpecList } from "#/components/design/spec-list";
 import { StoreLinks } from "#/components/design/store-links";
 import { TagList } from "#/components/design/tag-list";
 import { Markdown } from "#/components/ui/markdown";
+import { accentVars } from "#/lib/accent";
+import { DETAILS_ANCHOR } from "#/lib/blocks";
 import { layoutData, siteSeo } from "#/lib/head";
 import type { Locale } from "#/lib/i18n";
 import { paths } from "#/lib/paths";
@@ -16,7 +20,7 @@ import { m } from "#/paraglide/messages";
 import { type DesignPageData, getDesignPage } from "#/server/design";
 
 /**
- * A design's page. Halo designs show their CMS blocks where standard ones have the description.
+ * A design's page. Halo designs show their CMS blocks instead of the description.
  */
 export const Route = createFileRoute("/$locale/design/$slug")({
 	loader: async ({ params }) => {
@@ -65,7 +69,7 @@ export const Route = createFileRoute("/$locale/design/$slug")({
 					images: design.gallery.flatMap((item) => (item.type === "image" ? [item.image.src] : [])),
 					keywords: design.tags,
 					category: design.categories.at(-1)?.name ?? null,
-					storeUrls: design.storeLinks.map((link) => link.url),
+					storeUrls: design.storeLinks.flatMap((link) => link.url ?? []),
 				}),
 			],
 		});
@@ -79,115 +83,181 @@ interface DesignProps {
 }
 
 /**
- * Gallery beside the title, store links, specs and tags; then the content and related designs.
- * The content is the optional video and the Markdown description for a standard design, and the
- * owner's CMS blocks for a halo design (`design.blocks`). On narrow screens everything stacks, with the title above the
- * gallery.
+ * The standard content (`DesignDetails`), then related designs. A halo design also has the owner's
+ * CMS blocks (`design.blocks`), and the owner chooses where the standard content goes: above them,
+ * below them or nowhere (`design.detailsPosition`). When the blocks open the page, the breadcrumbs
+ * stay on top and a leading Hero's heading is the page's `h1`; without one the title is a visually
+ * hidden `h1`, as on the About page. A halo design's own accent colour applies to the design
+ * itself; related designs below it keep the site's.
  */
 function DesignPage() {
 	const locale = Route.useParams().locale as Locale;
 	const design = Route.useLoaderData();
+	const { blocks, detailsPosition } = design;
+	const onTop = detailsPosition === "top";
+	const renderBlocks = (aboveFold: boolean, shown = blocks) =>
+		shown.length > 0 && (
+			<BlockRenderer
+				locale={locale}
+				blocks={shown}
+				title={design.title}
+				design={design.slug}
+				aboveFold={aboveFold}
+			/>
+		);
+	const [first, ...rest] = blocks;
+	const hero = !onTop && first?.type === "hero" && first.heading ? first : null;
+
 	return (
 		<div className="page-container py-8 sm:py-10">
-			<article>
-				<div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
-					{/* The breadcrumbs open the header: above the page on a narrow screen, above the
-					    title beside the gallery on a wide one. */}
-					<header className="lg:col-start-2">
-						<DesignBreadcrumbs locale={locale} design={design} />
-						<h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{design.title}</h1>
-						{design.excerpt && (
-							<p className="mt-4 text-lg text-pretty text-ink-muted">{design.excerpt}</p>
-						)}
-					</header>
-
-					<div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-						<DesignGallery locale={locale} title={design.title} items={design.gallery} />
-					</div>
-
-					<div className="flex flex-col gap-8 lg:col-start-2">
-						{design.storeLinks.length > 0 && (
-							<section aria-labelledby="design-get">
-								<h2 id="design-get" className="mb-3 text-sm font-semibold text-ink-muted">
-									{m.design_get({}, { locale })}
-								</h2>
-								<StoreLinks locale={locale} links={design.storeLinks} design={design.slug} />
-							</section>
-						)}
-						{/* Halo designs (with blocks) list their specs here; a standard design shows them
-						    beside the description. */}
-						{design.blocks.length > 0 && design.specs.length > 0 && (
-							<section aria-labelledby="design-specs">
-								<h2 id="design-specs" className="mb-3 text-sm font-semibold text-ink-muted">
-									{m.design_specs({}, { locale })}
-								</h2>
-								<SpecList specs={design.specs} />
-							</section>
-						)}
-						{design.tags.length > 0 && (
-							<section aria-labelledby="design-tags">
-								<h2 id="design-tags" className="mb-3 text-sm font-semibold text-ink-muted">
-									{m.design_tags({}, { locale })}
-								</h2>
-								<TagList tags={design.tags} />
-							</section>
-						)}
-					</div>
-				</div>
-
-				{design.blocks.length > 0 ? (
-					<div className="mt-14 sm:mt-16">
-						<BlockRenderer
-							locale={locale}
-							blocks={design.blocks}
-							title={design.title}
-							design={design.slug}
-						/>
-					</div>
+			<article style={design.accent ? (accentVars(design.accent) as CSSProperties) : undefined}>
+				{onTop ? (
+					<>
+						<DesignDetails locale={locale} design={design} />
+						{blocks.length > 0 && <div className="mt-14 sm:mt-16">{renderBlocks(false)}</div>}
+					</>
 				) : (
 					<>
-						{design.video && (
-							<div className="mt-14">
-								<VideoBlock locale={locale} block={design.video} />
-							</div>
-						)}
-						{/* Description and specs side by side on a wide screen, else one under the other;
-						    centred either way. */}
-						{(design.description || design.specs.length > 0) && (
-							<div className="mt-14 flex flex-col items-center gap-14 xl:flex-row xl:items-start xl:justify-between xl:gap-16">
-								{design.description && (
-									<section
-										aria-labelledby="design-description"
-										className="w-full max-w-[70ch] min-w-0"
-									>
-										<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
-											{m.design_description({}, { locale })}
-										</h2>
-										<Markdown className="mt-4" headingLevel={2}>
-											{design.description}
-										</Markdown>
-									</section>
-								)}
-								{design.specs.length > 0 && (
-									// As wide as the description when under it; only as wide as needed beside it.
-									<section
-										aria-labelledby="design-specs"
-										className="w-full max-w-[70ch] xl:w-auto xl:max-w-full"
-									>
-										<h2 id="design-specs" className="text-2xl font-semibold tracking-tight">
-											{m.design_specs({}, { locale })}
-										</h2>
-										<SpecList fit specs={design.specs} className="mt-4 w-full xl:w-fit" />
-									</section>
-								)}
-							</div>
-						)}
+						<DesignBreadcrumbs locale={locale} design={design} />
+						{!hero && <h1 className="sr-only">{design.title}</h1>}
+						<div className="mt-8 flex flex-col gap-16 sm:gap-20">
+							{hero && (
+								<div id={hero.anchor} className="scroll-mt-24 lg:scroll-mt-32">
+									<HeroBlock
+										locale={locale}
+										block={hero}
+										title={design.title}
+										headingLevel={1}
+										priority
+									/>
+								</div>
+							)}
+							{hero ? renderBlocks(false, rest) : renderBlocks(true)}
+							{detailsPosition === "bottom" && (
+								<DesignDetails locale={locale} design={design} belowBlocks />
+							)}
+						</div>
 					</>
 				)}
 			</article>
 
 			<RelatedDesigns locale={locale} design={design} />
 		</div>
+	);
+}
+
+/**
+ * The standard content of a design, at the fixed anchor `#details`: the gallery beside the title,
+ * store links, specs and tags. A design without blocks continues with the optional video, the
+ * Markdown description and the specs. On narrow screens everything stacks, with the title above
+ * the gallery. Below a halo design's blocks the title is an `h2`, without breadcrumbs.
+ */
+function DesignDetails({
+	locale,
+	design,
+	belowBlocks = false,
+}: DesignProps & { belowBlocks?: boolean }) {
+	const Title = belowBlocks ? "h2" : "h1";
+	const Label = belowBlocks ? "h3" : "h2";
+	const labelClass = "mb-3 text-sm font-semibold text-ink-muted";
+	const hasBlocks = design.blocks.length > 0;
+	return (
+		<div id={DETAILS_ANCHOR} className="scroll-mt-24 lg:scroll-mt-32">
+			<div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">
+				{/* The breadcrumbs open the header: above the page on a narrow screen, above the
+				    title beside the gallery on a wide one. */}
+				<header className="lg:col-start-2">
+					{!belowBlocks && <DesignBreadcrumbs locale={locale} design={design} />}
+					<Title className="text-3xl font-semibold tracking-tight sm:text-4xl">
+						{design.title}
+					</Title>
+					{design.excerpt && (
+						<p className="mt-4 text-lg text-pretty text-ink-muted">{design.excerpt}</p>
+					)}
+				</header>
+
+				<div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+					<DesignGallery
+						locale={locale}
+						title={design.title}
+						items={design.gallery}
+						aboveFold={!belowBlocks}
+					/>
+				</div>
+
+				<div className="flex flex-col gap-8 lg:col-start-2">
+					{design.storeLinks.length > 0 && (
+						<section aria-labelledby="design-get">
+							<Label id="design-get" className={labelClass}>
+								{m.design_get({}, { locale })}
+							</Label>
+							<StoreLinks locale={locale} links={design.storeLinks} design={design.slug} />
+						</section>
+					)}
+					{/* Halo designs (with blocks) list their specs here; a standard design shows them
+					    beside the description. */}
+					{hasBlocks && design.specs.length > 0 && (
+						<section aria-labelledby="design-specs">
+							<Label id="design-specs" className={labelClass}>
+								{m.design_specs({}, { locale })}
+							</Label>
+							<SpecList specs={design.specs} />
+						</section>
+					)}
+					{design.tags.length > 0 && (
+						<section aria-labelledby="design-tags">
+							<Label id="design-tags" className={labelClass}>
+								{m.design_tags({}, { locale })}
+							</Label>
+							<TagList tags={design.tags} />
+						</section>
+					)}
+				</div>
+			</div>
+
+			{!hasBlocks && <DesignText locale={locale} design={design} />}
+		</div>
+	);
+}
+
+/** A standard design's optional video, then its description and specs. */
+function DesignText({ locale, design }: DesignProps) {
+	return (
+		<>
+			{design.video && (
+				<div id={design.video.anchor} className="mt-14 scroll-mt-24 lg:scroll-mt-32">
+					<VideoBlock locale={locale} block={design.video} />
+				</div>
+			)}
+			{/* Description and specs side by side on a wide screen, else one under the other;
+			    centred either way. */}
+			{(design.description || design.specs.length > 0) && (
+				<div className="mt-14 flex flex-col items-center gap-14 xl:flex-row xl:items-start xl:justify-between xl:gap-16">
+					{design.description && (
+						<section aria-labelledby="design-description" className="w-full max-w-[70ch] min-w-0">
+							<h2 id="design-description" className="text-2xl font-semibold tracking-tight">
+								{m.design_description({}, { locale })}
+							</h2>
+							<Markdown className="mt-4" headingLevel={2}>
+								{design.description}
+							</Markdown>
+						</section>
+					)}
+					{design.specs.length > 0 && (
+						// As wide as the description when under it; only as wide as needed beside it.
+						<section
+							aria-labelledby="design-specs"
+							className="w-full max-w-[70ch] xl:w-auto xl:max-w-full"
+						>
+							<h2 id="design-specs" className="text-2xl font-semibold tracking-tight">
+								{m.design_specs({}, { locale })}
+							</h2>
+							<SpecList fit specs={design.specs} className="mt-4 w-full xl:w-fit" />
+						</section>
+					)}
+				</div>
+			)}
+		</>
 	);
 }
 

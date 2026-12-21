@@ -21,6 +21,7 @@ type Attribute = {
 	component?: string;
 	repeatable?: boolean;
 	components?: string[];
+	customField?: string;
 };
 type Schema = {
 	kind?: "collectionType" | "singleType";
@@ -78,6 +79,12 @@ function fieldType(attr: Attribute): { type: string; optional: boolean } {
 		case "datetime":
 		case "time":
 			return { type: nullable("string"), optional: false };
+		case "customField":
+			// Custom fields store one of the types above; only those the CMS uses are known here.
+			if (attr.customField === "plugin::color-picker.color") {
+				return { type: nullable("string"), optional: false };
+			}
+			throw new Error(`Unsupported custom field "${attr.customField}"`);
 		case "json":
 		case "blocks":
 			return { type: "unknown", optional: false };

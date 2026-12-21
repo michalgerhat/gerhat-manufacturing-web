@@ -5,7 +5,8 @@ import { MAX_UPLOAD_BYTES } from "../src/utils/upload-limit";
 /**
  * Uploads: the formats every browser shows (src/admin/media-hints.ts tells editors), plus PDF
  * (e.g. print instructions). HEIC or QuickTime would upload fine and then not play on the site.
- * SVG is left out because it can carry scripts.
+ * SVG (e.g. a feature's icon) can carry scripts: the `svg-guard` middleware refuses one that does,
+ * and the website shows SVGs as images, where scripts never run.
  */
 export const UPLOAD_MIME_TYPES = [
 	"image/jpeg",
@@ -13,12 +14,12 @@ export const UPLOAD_MIME_TYPES = [
 	"image/webp",
 	"image/avif",
 	"image/gif",
+	"image/svg+xml",
 	"video/mp4",
 	"video/webm",
 	"application/pdf",
 ];
 const allowedTypes = UPLOAD_MIME_TYPES;
-const deniedTypes = ["image/svg+xml"];
 
 /**
  * Browsers and Cloudflare keep media for a year. Strapi keeps a file's URL when it is replaced,
@@ -59,7 +60,7 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
 		config: {
 			...r2Provider(env),
 			sizeLimit: MAX_UPLOAD_BYTES,
-			security: { allowedTypes, deniedTypes },
+			security: { allowedTypes },
 		},
 	},
 });

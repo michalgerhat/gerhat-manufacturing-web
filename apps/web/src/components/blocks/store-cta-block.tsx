@@ -12,17 +12,23 @@ export interface StoreCtaBlockProps {
 	design?: string;
 }
 
-/** A call to get the design: a heading, a sentence and the store buttons, centred on a panel. */
+/**
+ * A call to get the design: an optional heading and sentence, and the store buttons, centred on a
+ * panel. Without a heading the panel is still a named region for screen readers.
+ */
 export function StoreCtaBlock({ locale, block, design }: StoreCtaBlockProps) {
 	const id = useId();
 	return (
 		<section
-			aria-labelledby={id}
-			className="flex flex-col items-center bg-surface-muted px-5 py-10 text-center sm:px-12 sm:py-14"
+			aria-labelledby={block.heading ? id : undefined}
+			aria-label={block.heading ? undefined : m.design_get({}, { locale })}
+			className="flex flex-col items-center bg-surface-muted px-5 py-10 text-center *:first:mt-0 sm:px-12 sm:py-14"
 		>
-			<h2 id={id} className={blockHeadingClass}>
-				{block.heading ?? m.design_get({}, { locale })}
-			</h2>
+			{block.heading && (
+				<h2 id={id} className={blockHeadingClass}>
+					{block.heading}
+				</h2>
+			)}
 			{block.text && (
 				<p className="mt-3 max-w-2xl text-lg text-pretty whitespace-pre-line text-ink-muted">
 					{block.text}

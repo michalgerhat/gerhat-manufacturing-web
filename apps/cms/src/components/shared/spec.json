@@ -3,7 +3,7 @@
   "info": {
     "displayName": "Spec",
     "icon": "bulletList",
-    "description": "Key/value, e.g. Material: PLA"
+    "description": "Key/value, e.g. Material: PLA. The value can have several lines"
   },
   "attributes": {
     "label": {
@@ -11,7 +11,7 @@
       "required": true
     },
     "value": {
-      "type": "string",
+      "type": "text",
       "required": true
     }
   }

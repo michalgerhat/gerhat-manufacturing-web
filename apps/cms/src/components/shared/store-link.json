@@ -15,14 +15,14 @@
         "cults3d",
         "thingiverse",
         "etsy",
-        "other"
+        "other",
+        "coming-soon"
       ],
       "default": "own-store",
       "required": true
     },
     "url": {
       "type": "string",
-      "required": true,
       "regex": "^https://"
     },
     "price": {
