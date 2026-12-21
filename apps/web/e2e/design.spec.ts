@@ -190,6 +190,63 @@ for (const locale of ["en", "cs"] as const) {
 	});
 }
 
+for (const locale of ["en", "cs"] as const) {
+	test.describe(`a halo design with tabs in ${locale}`, () => {
+		const url = `/${locale}/design/tabbed-design`;
+		const tabs = (page: Page) => page.getByRole("main").locator("h2 > button[aria-expanded]");
+
+		test("has its blocks above the tabs and the standard content below them", async ({ page }) => {
+			const errors = collectErrors(page);
+			await page.goto(url);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Tabbed design`);
+			// The empty tab is left out.
+			await expect(tabs(page)).toHaveText([
+				`[${locale}] Features`,
+				`[${locale}] Bill of materials`,
+				`[${locale}] Build guide`,
+				`[${locale}] Resources`,
+			]);
+			await expect(page.getByRole("heading", { name: `[${locale}] Feature 1` })).toBeVisible();
+			await expect(page.getByRole("heading", { name: `[${locale}] In detail` })).toBeVisible();
+			await expect(page.getByRole("heading", { name: `[${locale}] Assembly` })).toBeHidden();
+			const [tabsBox, detailsBox] = await Promise.all([
+				tabs(page).first().boundingBox(),
+				page.locator("#details").boundingBox(),
+			]);
+			expect(detailsBox?.y).toBeGreaterThan(tabsBox?.y ?? Number.POSITIVE_INFINITY);
+			expect(errors).toEqual([]);
+		});
+
+		test("has no accessibility violations", async ({ page }) => {
+			await page.goto(`${url}?tab=build-guide`);
+			const results = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+	});
+}
+
+for (const width of [1280, 1024, 768, 375]) {
+	test(`tabs fit the screen at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto("/en/design/tabbed-design");
+		const [client, scroll] = await page.evaluate(() => [
+			document.documentElement.clientWidth,
+			document.documentElement.scrollWidth,
+		]);
+		expect(scroll).toBe(client);
+		// A row of four tabs from 768 px up, else sections one under another.
+		const boxes = await Promise.all(
+			(await page.getByRole("main").locator("h2 > button[aria-expanded]").all()).map((button) =>
+				button.boundingBox(),
+			),
+		);
+		const rows = new Set(boxes.map((box) => Math.round(box?.y ?? -1)));
+		expect(rows.size).toBe(width >= 768 ? 1 : 4);
+	});
+}
+
 for (const width of [1280, 1024, 768, 375]) {
 	test(`image blocks fill the screen or stay in the page column at ${width} px`, async ({
 		page,
@@ -301,6 +358,16 @@ test("the category description is rendered as Markdown", async ({ page }) => {
 
 test.describe("without JavaScript", () => {
 	test.use({ javaScriptEnabled: false });
+
+	test("an address with a tab shows that tab", async ({ page }) => {
+		await page.goto("/en/design/tabbed-design?tab=build-guide");
+		await expect(page.getByRole("heading", { name: "[en] Assembly" })).toBeVisible();
+		await expect(page.getByRole("heading", { name: "[en] In detail" })).toBeHidden();
+		await expect(page.getByRole("button", { name: "[en] Build guide" })).toHaveAttribute(
+			"aria-expanded",
+			"true",
+		);
+	});
 
 	test("the gallery still scrolls to every image", async ({ page }) => {
 		await page.goto("/en/design/standard-design-1");

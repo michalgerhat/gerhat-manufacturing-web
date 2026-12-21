@@ -239,6 +239,8 @@ interface DesignFixture {
 	manyImages?: boolean;
 	/** Where a halo design's standard content goes; with `bottom` or `hidden` it has `imageBody`. */
 	detailsPosition?: Design["detailsPosition"];
+	/** A halo design whose body is split into tabs (`tabsBody`). */
+	tabs?: true;
 	/** A halo design's own accent colour. */
 	accentColor?: string;
 	/** Related designs picked by hand (document ids, in order). */
@@ -338,6 +340,19 @@ const designFixtures: DesignFixture[] = [
 		categories: ["cat-a1"],
 		sortIndex: null,
 		title: { en: "[en] Standard design 7 (not translated)" },
+	},
+	{
+		documentId: "proj-tabs",
+		slug: "tabbed-design",
+		details: true,
+		kind: "halo",
+		detailsPosition: "bottom",
+		tabs: true,
+		// Orange: light enough that text in it is shown darker.
+		accentColor: "#EA580C",
+		categories: ["cat-b"],
+		sortIndex: null,
+		title: both("Tabbed design"),
 	},
 	// Enough items in one category for several pages; numbered titles test numeric collation.
 	...Array.from(
@@ -475,6 +490,96 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 			heading: t(locale, "Get it"),
 			text: t(locale, "CTA text."),
 			links: [],
+		},
+	];
+}
+
+/**
+ * A body split into tabs, like a design with a build guide: a hero (its button leads to a block in
+ * the third tab), a gallery and features above the tabs, then four tabs. The last tab has no
+ * anchor of its own, and an empty one is left out.
+ */
+export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
+	const tab = (id: number, label: string, anchor: string | null) =>
+		({ __component: "blocks.tab", id, label: t(locale, label), anchor }) as const;
+	return [
+		{
+			__component: "blocks.hero",
+			id: 1,
+			anchor: null,
+			heading: t(locale, "Tabbed design"),
+			text: t(locale, "Hero text."),
+			media: null,
+			mediaPosition: "right",
+			align: "center",
+			ctaLabel: t(locale, "To assembly"),
+			ctaUrl: "#assembly",
+		},
+		{
+			__component: "blocks.gallery",
+			id: 2,
+			anchor: null,
+			heading: null,
+			items: [
+				placeholderMedia("tabs-wide", 1920, 1080),
+				placeholderMedia("tabs-square", 1000, 1000),
+			],
+			layout: "row",
+		},
+		{
+			__component: "blocks.feature-grid",
+			id: 3,
+			anchor: null,
+			heading: null,
+			items: [1, 2, 3].map((n) => ({
+				id: n,
+				icon: null,
+				tintIcon: true,
+				title: t(locale, `Feature ${n}`),
+				text: t(locale, "Feature text."),
+			})),
+		},
+		tab(4, "Features", "features"),
+		{
+			__component: "blocks.media-text",
+			id: 5,
+			anchor: null,
+			heading: t(locale, "In detail"),
+			body: placeholderMarkdown(locale),
+			media: placeholderMedia("tabs-detail", 1000, 1000),
+			mediaPosition: "right",
+		},
+		tab(6, "Bill of materials", "bill-of-materials"),
+		{
+			__component: "blocks.specs",
+			id: 7,
+			anchor: null,
+			heading: t(locale, "Parts"),
+			items: [
+				{ id: 1, label: t(locale, "Screws M3×8"), value: "12" },
+				{ id: 2, label: t(locale, "Magnets 6×3"), value: "4" },
+			],
+		},
+		tab(8, "Empty", "empty"),
+		tab(9, "Build guide", "build-guide"),
+		{
+			__component: "blocks.steps",
+			id: 10,
+			anchor: "assembly",
+			heading: t(locale, "Assembly"),
+			items: [1, 2].map((n) => ({
+				id: n,
+				title: t(locale, `Step ${n}`),
+				body: t(locale, "Step text."),
+				media: null,
+			})),
+		},
+		tab(11, "Resources", null),
+		{
+			__component: "blocks.rich-text",
+			id: 12,
+			anchor: null,
+			body: `[${t(locale, "Back to the assembly")}](#assembly)`,
 		},
 	];
 }
@@ -646,9 +751,11 @@ export function designs(locale: Locale): Design[] {
 				body:
 					fixture.kind !== "halo"
 						? []
-						: fixture.detailsPosition
-							? imageBody(locale)
-							: haloBody(locale),
+						: fixture.tabs
+							? tabsBody(locale)
+							: fixture.detailsPosition
+								? imageBody(locale)
+								: haloBody(locale),
 				seo: seoFixture(fixture.documentId, locale),
 			},
 		];
@@ -775,7 +882,8 @@ export function about(locale: Locale): About {
 	return {
 		...meta("about", locale),
 		title: t(locale, "About"),
-		blocks: haloBody(locale).slice(0, 3),
+		// The first three are a hero, text and media + text, which About has too (it has no Tab).
+		blocks: haloBody(locale).slice(0, 3) as NonNullable<About["blocks"]>,
 		seo: null,
 	};
 }

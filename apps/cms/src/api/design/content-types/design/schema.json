@@ -218,7 +218,8 @@
         "blocks.specs",
         "blocks.store-cta",
         "blocks.large-heading",
-        "blocks.steps"
+        "blocks.steps",
+        "blocks.tab"
       ],
       "pluginOptions": {
         "i18n": {

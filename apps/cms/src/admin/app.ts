@@ -90,6 +90,12 @@ const COMPONENT_HINTS: Record<string, Record<string, string>> = {
 		ctaUrl:
 			"A full https:// link, a page of this site (e.g. /en/category/…) or a block on the same page (e.g. #details). The button shows only with both a label and a link.",
 	},
+	"blocks.tab": {
+		label:
+			"The tab's name, e.g. “Build guide”. The blocks below this one, up to the next Tab, show in this tab; blocks above the first Tab show above the tabs, always open. On phones the tabs are sections that open one at a time. A tab with no blocks doesn't show, and with only one tab its blocks show without a tab.",
+		anchor:
+			"Optional. The tab's name in links: ?tab=build-guide opens it, and so does a button that leads to #build-guide. Lowercase letters, numbers and dashes. Empty: made from the label.",
+	},
 	"blocks.image": {
 		fullWidth:
 			"On: edge to edge across the whole screen. Off: within the page column, never enlarged or taller than the screen.",

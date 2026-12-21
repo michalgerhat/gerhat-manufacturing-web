@@ -130,6 +130,13 @@ export interface BlocksStoreCta {
 	anchor: string | null;
 }
 
+/** Tab · Starts a tab: the blocks below it, up to the next Tab, show in this tab. Blocks above the first Tab show above the tabs. · Source: components/blocks/tab.json */
+export interface BlocksTab {
+	id: number;
+	label: string;
+	anchor: string | null;
+}
+
 /** Video · Uploaded file or YouTube/Vimeo URL · Source: components/blocks/video.json */
 export interface BlocksVideo {
 	id: number;
@@ -225,7 +232,7 @@ export interface Design extends DocumentMeta {
 	specs?: SharedSpec[];
 	detailsPosition: "top" | "bottom" | "hidden" | null;
 	accentColor: string | null;
-	body?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.image", BlocksImage> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps>)[];
+	body?: (DynamicZoneItem<"blocks.hero", BlocksHero> | DynamicZoneItem<"blocks.rich-text", BlocksRichText> | DynamicZoneItem<"blocks.media-text", BlocksMediaText> | DynamicZoneItem<"blocks.image", BlocksImage> | DynamicZoneItem<"blocks.gallery", BlocksGallery> | DynamicZoneItem<"blocks.video", BlocksVideo> | DynamicZoneItem<"blocks.feature-grid", BlocksFeatureGrid> | DynamicZoneItem<"blocks.specs", BlocksSpecs> | DynamicZoneItem<"blocks.store-cta", BlocksStoreCta> | DynamicZoneItem<"blocks.large-heading", BlocksLargeHeading> | DynamicZoneItem<"blocks.steps", BlocksSteps> | DynamicZoneItem<"blocks.tab", BlocksTab>)[];
 	seo?: SharedSeo | null;
 }
 

@@ -222,6 +222,40 @@ describe("loadDesignPage", () => {
 		}
 	});
 
+	it("splits a halo design's body into the blocks above its tabs and the tabs", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const data = await loadDesignPage({ locale: "cs", slug: "tabbed-design" });
+		expect(data?.blocks.map((block) => block.type)).toEqual(["hero", "gallery", "feature-grid"]);
+		expect(data?.tabs.map(({ id, label, blocks }) => [id, label, blocks.length])).toEqual([
+			["features", "[cs] Features", 1],
+			["bill-of-materials", "[cs] Bill of materials", 1],
+			["build-guide", "[cs] Build guide", 1],
+			["cs-resources", "[cs] Resources", 1],
+		]);
+		expect(data?.detailsPosition).toBe("bottom");
+		expect(warn).toHaveBeenCalledWith(
+			'Design tabbed-design (cs): skipped blocks.tab: "[cs] Empty" has no blocks',
+		);
+	});
+
+	it("loads a design without tabs from a CMS that doesn't have them yet", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		server.use(
+			http.get("*/api/designs/proj-tabs", ({ request }) => {
+				if (!decodeURIComponent(request.url).includes("blocks.tab")) return undefined;
+				return HttpResponse.json(
+					{ data: null, error: { status: 400, name: "ValidationError" } },
+					{ status: 400 },
+				);
+			}),
+		);
+		const data = await loadDesignPage({ locale: "en", slug: "tabbed-design" });
+		expect(data?.blocks[0]).toMatchObject({ type: "hero" });
+		expect(warn).toHaveBeenCalledWith(
+			"Design proj-tabs (en): the CMS rejected the newest block fields; loaded without them",
+		);
+	});
+
 	it("keeps the standard content on a hidden one without blocks to show", async () => {
 		server.use(
 			http.get("*/api/designs/proj-d30", ({ request }) => {
@@ -276,6 +310,7 @@ describe("loadDesignPage", () => {
 			"store-cta",
 			"large-heading",
 			"steps",
+			"tab",
 		]) {
 			expect(query).toContain(`populate[body][on][blocks.${component}][populate]`);
 		}

@@ -1254,6 +1254,204 @@ test.describe("halo design page", () => {
 	});
 });
 
+test.describe("design tabs", () => {
+	const url = "/en/design/tabbed-design";
+	/** Below `md` the tabs are an accordion. */
+	const narrow = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+	const tab = (page: Page, name: string) => page.getByRole("button", { name: `[en] ${name}` });
+	/** The panel a tab's button opens. */
+	const panel = async (page: Page, name: string) =>
+		page.locator(`[id="${await tab(page, name).getAttribute("aria-controls")}"]`);
+	const activate = async (page: Page, name: string) => {
+		if (narrow(page)) await tab(page, name).tap();
+		else await tab(page, name).click();
+	};
+
+	/** The element is in view, clear of the sticky header. */
+	const expectClearOfHeader = async (page: Page, target: Locator) => {
+		await expect
+			.poll(async () => {
+				const header = await page.getByRole("banner").boundingBox();
+				const box = await target.boundingBox();
+				const viewport = page.viewportSize()?.height ?? 0;
+				if (!header || !box) return false;
+				return box.y >= header.y + header.height - 1 && box.y < viewport;
+			})
+			.toBe(true);
+	};
+
+	test("a tab opens its blocks, closes the others and goes into the address", async ({ page }) => {
+		await page.goto(url);
+		await hydrated(page);
+		await expect(await panel(page, "Features")).toBeVisible();
+		await expect(await panel(page, "Bill of materials")).toBeHidden();
+		await activate(page, "Bill of materials");
+		await expect(page).toHaveURL(/\/en\/design\/tabbed-design\?tab=bill-of-materials$/);
+		await expect(page.getByRole("heading", { name: "[en] Parts" })).toBeVisible();
+		await expect(await panel(page, "Features")).toBeHidden();
+		await expect(tab(page, "Bill of materials")).toHaveAttribute("aria-expanded", "true");
+		await expect(tab(page, "Features")).toHaveAttribute("aria-expanded", "false");
+		// Its heading stays in view as the section above it closes.
+		await expectClearOfHeader(page, tab(page, "Bill of materials"));
+		// The first tab needs no `?tab=`.
+		await activate(page, "Features");
+		await expect(page).toHaveURL(/\/en\/design\/tabbed-design$/);
+		await expect(await panel(page, "Features")).toBeVisible();
+	});
+
+	test("switching tabs loads nothing from the server", async ({ page }) => {
+		await page.goto(url);
+		await hydrated(page);
+		const requests: string[] = [];
+		page.on("request", (request) => {
+			if (request.resourceType() === "fetch") requests.push(request.url());
+		});
+		await activate(page, "Bill of materials");
+		await expect(page).toHaveURL(/\?tab=bill-of-materials$/);
+		await activate(page, "Build guide");
+		await expect(page).toHaveURL(/\?tab=build-guide$/);
+		await page.waitForTimeout(500);
+		expect(requests).toEqual([]);
+	});
+
+	test("the selected tab of a row stays open when clicked again", async ({ page }) => {
+		test.skip(narrow(page), "a row of tabs");
+		await page.goto(`${url}?tab=build-guide`);
+		await hydrated(page);
+		// It says it can't be used (`aria-disabled`), which Playwright waits out; a visitor can click.
+		await expect(tab(page, "Build guide")).toHaveAttribute("aria-disabled", "true");
+		await tab(page, "Build guide").click({ force: true });
+		await expect(await panel(page, "Build guide")).toBeVisible();
+		await expect(tab(page, "Build guide")).toHaveAttribute("aria-expanded", "true");
+		await expect(page).toHaveURL(/\?tab=build-guide$/);
+	});
+
+	test("an open section of the accordion closes when tapped again", async ({ page }) => {
+		test.skip(!narrow(page), "an accordion");
+		await page.goto(`${url}?tab=build-guide`);
+		await hydrated(page);
+		await tab(page, "Build guide").tap();
+		await expect(await panel(page, "Build guide")).toBeHidden();
+		await expect(tab(page, "Build guide")).toHaveAttribute("aria-expanded", "false");
+		// No tab is open, so the address names none.
+		await expect(page).toHaveURL(/\/en\/design\/tabbed-design$/);
+		for (const name of ["Features", "Bill of materials", "Resources"]) {
+			await expect(await panel(page, name)).toBeHidden();
+		}
+		// Tapped again, it opens again.
+		await tab(page, "Build guide").tap();
+		await expect(await panel(page, "Build guide")).toBeVisible();
+	});
+
+	test("tabs open with the keyboard", async ({ page }) => {
+		await page.goto(url);
+		await hydrated(page);
+		// Each tab is followed by its panel: from an open tab, Tab reaches its content first.
+		await tab(page, "Bill of materials").focus();
+		await page.keyboard.press("Shift+Tab");
+		await expect(page.getByRole("link", { name: "link", exact: true })).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(tab(page, "Bill of materials")).toBeFocused();
+		await page.keyboard.press("Enter");
+		await expect(await panel(page, "Bill of materials")).toBeVisible();
+		await expect(await panel(page, "Features")).toBeHidden();
+		await expect(page).toHaveURL(/\?tab=bill-of-materials$/);
+		await tab(page, "Build guide").focus();
+		await page.keyboard.press(" ");
+		await expect(await panel(page, "Build guide")).toBeVisible();
+		await expect(page).toHaveURL(/\?tab=build-guide$/);
+	});
+
+	test("an address with a tab opens that tab", async ({ page }) => {
+		await page.goto(`${url}?tab=build-guide`);
+		await expect(await panel(page, "Build guide")).toBeVisible();
+		await expect(await panel(page, "Features")).toBeHidden();
+		// An unknown one opens the first.
+		await page.goto(`${url}?tab=nothing`);
+		await expect(await panel(page, "Features")).toBeVisible();
+	});
+
+	test("a button leads to a block in a closed tab", async ({ page }) => {
+		await page.goto(url);
+		await hydrated(page);
+		await page.getByRole("link", { name: "[en] To assembly" }).click();
+		await expect(page).toHaveURL(/\/en\/design\/tabbed-design\?tab=build-guide#assembly$/);
+		await expect(tab(page, "Build guide")).toHaveAttribute("aria-expanded", "true");
+		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+		// Another tab drops the anchor, so a reload opens the tab chosen, not the anchor's.
+		await activate(page, "Bill of materials");
+		await expect(page).toHaveURL(/\/en\/design\/tabbed-design\?tab=bill-of-materials$/);
+		await page.reload();
+		await expect(await panel(page, "Bill of materials")).toBeVisible();
+		await expect(await panel(page, "Build guide")).toBeHidden();
+	});
+
+	/** Clicks the button and counts the scroll positions the page passes on the way to the block. */
+	const scrollPositions = async (page: Page) => {
+		await page.goto(url);
+		await hydrated(page);
+		const recording = page.evaluate(
+			() =>
+				new Promise<number[]>((resolve) => {
+					const positions: number[] = [];
+					const start = performance.now();
+					const frame = () => {
+						positions.push(Math.round(scrollY));
+						if (performance.now() - start < 1500) requestAnimationFrame(frame);
+						else resolve(positions);
+					};
+					requestAnimationFrame(frame);
+				}),
+		);
+		await page.getByRole("link", { name: "[en] To assembly" }).click();
+		// Positions between the top and where it stops.
+		return new Set(await recording).size - 2;
+	};
+
+	test("a button scrolls into a closed tab smoothly", async ({ page }) => {
+		expect(await scrollPositions(page)).toBeGreaterThan(5);
+		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+	});
+
+	test("with reduced motion a button jumps into a closed tab", async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		expect(await scrollPositions(page)).toBeLessThanOrEqual(1);
+		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+	});
+
+	test("the same button leads there again from another tab", async ({ page }) => {
+		await page.goto(`${url}#assembly`);
+		await hydrated(page);
+		await activate(page, "Features");
+		await expect(await panel(page, "Build guide")).toBeHidden();
+		// The address already ends with #assembly: the browser sees no change of anchor.
+		await page.getByRole("link", { name: "[en] To assembly" }).click();
+		await expect(await panel(page, "Build guide")).toBeVisible();
+		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+	});
+
+	test("a link in one tab leads to a block in another", async ({ page }) => {
+		await page.goto(`${url}?tab=en-resources`);
+		await hydrated(page);
+		await page.getByRole("link", { name: "[en] Back to the assembly" }).click();
+		await expect(page).toHaveURL(/\?tab=build-guide#assembly$/);
+		await expect(await panel(page, "Resources")).toBeHidden();
+		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+	});
+
+	test("an address with a block's anchor opens the tab it is in", async ({ page }) => {
+		await page.goto(`${url}#assembly`);
+		await expect(await panel(page, "Build guide")).toBeVisible();
+		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+	});
+
+	test("an address with a tab's anchor opens it", async ({ page }) => {
+		await page.goto(`${url}#bill-of-materials`);
+		await expect(await panel(page, "Bill of materials")).toBeVisible();
+		await expectClearOfHeader(page, tab(page, "Bill of materials"));
+	});
+});
+
 test.describe("search", () => {
 	const openSearch = async (page: Page, czech = false) => {
 		await page
