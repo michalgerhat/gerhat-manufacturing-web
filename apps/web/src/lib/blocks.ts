@@ -144,6 +144,12 @@ export interface BlockOptions {
 	resolveDesigns?: (documentIds: string[]) => DesignCardData[];
 	/** Called for every block left out, with the reason; the page renders without it. */
 	onSkip?: (component: string, reason: string) => void;
+	/**
+	 * The anchors already given out on the page, by blocks mapped in an earlier call (Home's hero
+	 * before its blocks). The anchors this call gives out are added, so pass the same set to every
+	 * call of one page, in page order, and no two of its blocks or steps share an `id`.
+	 */
+	anchors?: Set<string>;
 }
 
 /** The anchor of a design page's standard content (gallery, text, store buttons). Fixed. */
@@ -255,7 +261,7 @@ function isYouTubeShort(url: string): boolean {
  */
 export function toBlocks(
 	raw: readonly (CmsBlock | { __component: string; id?: number })[] | null | undefined,
-	{ resolve, fallbackStoreLinks = [], resolveDesigns, onSkip }: BlockOptions,
+	{ resolve, fallbackStoreLinks = [], resolveDesigns, onSkip, anchors }: BlockOptions,
 ): Block[] {
 	const media = (file: Media | null | undefined) => (file ? mediaItem(file, resolve) : null);
 	// A media field's files, each once. A CMS from before the field took several files (the web
@@ -268,18 +274,19 @@ export function toBlocks(
 	// The first block or step with an anchor keeps it, in page order (a Steps block's own before its
 	// steps'); a repeated or reserved one is dropped. A tab always gets one: its own, else one made
 	// from its label, numbered when that is taken too.
-	const taken = new Set(RESERVED_ANCHORS);
+	const given = anchors ?? new Set<string>();
+	const isTaken = (anchor: string) => RESERVED_ANCHORS.has(anchor) || given.has(anchor);
 	const anchorOf = (value: string | null | undefined, label?: string) => {
 		const own = text(value)?.replace(/^#/, "");
-		if (own && !/\s/.test(own) && !taken.has(own)) {
-			taken.add(own);
+		if (own && !/\s/.test(own) && !isTaken(own)) {
+			given.add(own);
 			return { anchor: own };
 		}
 		if (label === undefined) return {};
 		const base = anchorFromLabel(label);
 		let anchor = base;
-		for (let n = 2; taken.has(anchor); n++) anchor = `${base}-${n}`;
-		taken.add(anchor);
+		for (let n = 2; isTaken(anchor); n++) anchor = `${base}-${n}`;
+		given.add(anchor);
 		return { anchor };
 	};
 

@@ -190,6 +190,41 @@ describe("toBlocks", () => {
 		expect(blocks.map((block) => block.anchor)).toEqual(["intro", "assembly", undefined]);
 	});
 
+	it("shares anchors between calls for one page, the earlier call first", () => {
+		const anchors = new Set<string>();
+		const [hero] = toBlocks(
+			[
+				{
+					__component: "blocks.hero",
+					id: 1,
+					heading: "Hero",
+					text: null,
+					ctaLabel: null,
+					ctaUrl: null,
+					media: null,
+					anchor: "assembly",
+				},
+			] as never,
+			{ resolve, anchors },
+		);
+		const [steps] = toBlocks(
+			[
+				{
+					__component: "blocks.steps",
+					id: 2,
+					heading: null,
+					anchor: "assembly",
+					items: [{ id: 1, title: "Base", body: null, media: [], anchor: "assembly" }],
+				},
+			] as never,
+			{ resolve, anchors },
+		);
+		expect(hero?.anchor).toBe("assembly");
+		expect(steps?.anchor).toBeUndefined();
+		expect(steps?.type === "steps" && steps.items[0]?.anchor).toBeUndefined();
+		expect([...anchors]).toEqual(["assembly"]);
+	});
+
 	it("keeps the hero's media position, right when unknown", () => {
 		const hero = (mediaPosition: string) =>
 			toBlocks(

@@ -38,13 +38,14 @@ function resolveDesigns(locale: Locale) {
 /** The home page built from the fixtures. */
 function homePageFixture(locale: Locale): HomePageData {
 	const data = home(locale);
+	const anchors = new Set<string>();
 	const [hero] = data.hero
-		? toBlocks([{ __component: "blocks.hero", ...data.hero }], { resolve })
+		? toBlocks([{ __component: "blocks.hero", ...data.hero }], { resolve, anchors })
 		: [];
 	return {
 		hero: hero?.type === "hero" ? hero : null,
 		featuredCategories: categoryCardsFixture(locale),
-		blocks: toBlocks(data.blocks, { resolve, resolveDesigns: resolveDesigns(locale) }),
+		blocks: toBlocks(data.blocks, { resolve, resolveDesigns: resolveDesigns(locale), anchors }),
 		seo: { metaTitle: null, metaDescription: null, image: null, noindex: false },
 		shareImage: null,
 		alternateLocales: ["en", "cs"],

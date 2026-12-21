@@ -24,7 +24,7 @@ export type { PageSeo };
 function mapBlocks(
 	raw: Parameters<typeof toBlocks>[0],
 	source: string,
-	options: Pick<BlockOptions, "resolveDesigns"> = {},
+	options: Pick<BlockOptions, "resolveDesigns" | "anchors"> = {},
 ): Block[] {
 	return toBlocks(raw, {
 		...options,
@@ -142,13 +142,17 @@ export function loadHomePage(locale: Locale): Promise<HomePageData> {
 		});
 
 		const source = `Home (${locale})`;
+		// The hero and the blocks share the page's anchors: the hero, above them, comes first.
+		const anchors = new Set<string>();
 		const [hero] = localized?.hero
-			? mapBlocks([{ __component: "blocks.hero", ...localized.hero }], `${source} hero`)
+			? mapBlocks([{ __component: "blocks.hero", ...localized.hero }], `${source} hero`, {
+					anchors,
+				})
 			: [];
 		return {
 			hero: hero?.type === "hero" ? hero : null,
 			featuredCategories,
-			blocks: mapBlocks(localized?.blocks, source, { resolveDesigns }),
+			blocks: mapBlocks(localized?.blocks, source, { resolveDesigns, anchors }),
 			seo: toSeo(localized?.seo),
 			// Without an image of its own, a link to the home page previews with the hero image.
 			shareImage: shareImage(localized?.hero?.media, cmsMediaUrl),
