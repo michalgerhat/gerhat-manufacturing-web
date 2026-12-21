@@ -392,6 +392,65 @@ describe("toBlocks", () => {
 	});
 });
 
+describe("several files", () => {
+	const ids = (items: { id: string }[]) => items.map((item) => item.id);
+	const wide = placeholderMedia("wide", 1600, 900);
+	const square = placeholderMedia("square", 1000, 1000);
+	const tall = placeholderMedia("tall", 900, 1200);
+
+	it("gives a Media + text block its files in order, each once", () => {
+		const [block] = toBlocks(
+			[
+				{
+					__component: "blocks.media-text",
+					id: 1,
+					heading: "Heading",
+					body: null,
+					media: [square, wide, square, tall],
+					mediaPosition: "left",
+					anchor: null,
+				},
+			],
+			{ resolve },
+		);
+		expect(block?.type === "media-text" && ids(block.media)).toEqual([
+			square.documentId,
+			wide.documentId,
+			tall.documentId,
+		]);
+	});
+
+	it("gives each step its files, also the one file of a CMS from before the field took several", () => {
+		const [block] = toBlocks(
+			[
+				{
+					__component: "blocks.steps",
+					id: 1,
+					heading: null,
+					anchor: null,
+					items: [
+						{ id: 1, title: "Several", body: null, media: [wide, tall] },
+						{ id: 2, title: "One", body: null, media: [square] },
+						{ id: 3, title: "None", body: null, media: [] },
+						{ id: 4, title: "Not populated", body: null },
+						{ id: 5, title: "Older CMS", body: null, media: square },
+						{ id: 6, title: "Older CMS, none", body: null, media: null },
+					],
+				},
+			] as never,
+			{ resolve },
+		);
+		expect(block?.type === "steps" && block.items.map((step) => ids(step.media))).toEqual([
+			[wide.documentId, tall.documentId],
+			[square.documentId],
+			[],
+			[],
+			[square.documentId],
+			[],
+		]);
+	});
+});
+
 describe("tabs", () => {
 	const text = (id: number, anchor: string | null = null) =>
 		({ __component: "blocks.rich-text", id, body: `Text ${id}`, anchor }) as const;

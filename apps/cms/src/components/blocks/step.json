@@ -14,7 +14,7 @@
     },
     "media": {
       "type": "media",
-      "multiple": false,
+      "multiple": true,
       "allowedTypes": [
         "images",
         "videos"

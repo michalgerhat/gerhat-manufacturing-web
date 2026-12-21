@@ -32,6 +32,8 @@ export interface DesignGalleryProps {
 	items: GalleryItem[];
 	/** Whether the gallery is in the first screenful: its first image then loads with high priority. */
 	aboveFold?: boolean;
+	/** How wide the stage is shown, for picking each image's file; by default the design page's. */
+	stageSizes?: readonly SizeRule[];
 }
 
 /**
@@ -40,7 +42,13 @@ export interface DesignGalleryProps {
  * show while the pointer moves and fade out when it rests; touch screens swipe and get no
  * arrows. Without JavaScript the carousel still scrolls and snaps.
  */
-export function DesignGallery({ locale, title, items, aboveFold = true }: DesignGalleryProps) {
+export function DesignGallery({
+	locale,
+	title,
+	items,
+	aboveFold = true,
+	stageSizes = STAGE_SIZES,
+}: DesignGalleryProps) {
 	const trackRef = useRef<HTMLDivElement>(null);
 	const lightboxRef = useRef<LightboxHandle>(null);
 	const [status, setStatus] = useState("");
@@ -118,7 +126,7 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 									<CmsImage
 										image={item.image}
 										alt={alts[index]}
-										sizes={containedSizes(item.image, STAGE_RATIO, STAGE_SIZES)}
+										sizes={containedSizes(item.image, STAGE_RATIO, stageSizes)}
 										loading={index === 0 && aboveFold ? "high" : "lazy"}
 										className="size-full object-contain"
 									/>
@@ -228,7 +236,7 @@ function Thumbnails({
 			<ul
 				ref={trackRef}
 				// With a mouse, padding as wide as the buttons keeps them off the thumbnails at rest.
-				className="flex snap-x snap-mandatory scroll-px-1 justify-center-safe gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] pointer-fine:scroll-px-10 pointer-fine:px-10 motion-safe:scroll-smooth"
+				className="flex snap-x snap-mandatory scroll-px-1 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] pointer-fine:scroll-px-10 pointer-fine:px-10 motion-safe:scroll-smooth"
 			>
 				{items.map((item, index) => (
 					<li key={item.id} className="shrink-0 snap-start">
@@ -241,16 +249,21 @@ function Thumbnails({
 									? m.gallery_show({ index: index + 1 }, { locale })
 									: m.gallery_show_video({ index: index + 1 }, { locale })
 							}
-							// The current thumbnail gets a thick ring, not only a colour change.
-							className="focus-ring flex h-12 w-16 items-center justify-center overflow-hidden bg-surface-muted text-ink-muted opacity-70 ring-offset-2 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ink sm:h-15 sm:w-20"
+							// Each thumbnail is as wide as its image's shape needs (a video's is 4:3), framed by
+							// a thin light grey ring; the current one gets a thick dark ring, not only a
+							// colour change.
+							className={cn(
+								"focus-ring flex h-12 min-w-8 items-center justify-center overflow-hidden bg-surface-muted text-ink-muted opacity-70 ring-1 ring-line-strong ring-offset-2 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ink sm:h-15",
+								item.type === "video" && "w-16 sm:w-20",
+							)}
 						>
 							{item.type === "image" ? (
 								<CmsImage
 									image={item.image}
 									alt=""
-									sizes="5rem"
+									sizes="8rem"
 									loading="lazy"
-									className="size-full object-cover"
+									className="h-full w-auto max-w-none"
 								/>
 							) : (
 								<PlayIcon />
