@@ -267,6 +267,8 @@ async function seed(app) {
 			mediaPosition: "right",
 		},
 		{ __component: "blocks.image", image: img.wide, fullWidth: true, anchor: "image" },
+		// The blocks after a Tab, up to the next one, are that tab's.
+		{ __component: "blocks.tab", label: t(locale, "Features"), anchor: "features" },
 		{
 			__component: "blocks.gallery",
 			heading: t(locale, "Gallery"),
@@ -288,7 +290,9 @@ async function seed(app) {
 				text: t(locale, "Feature text."),
 			})),
 		},
+		{ __component: "blocks.tab", label: t(locale, "Specs"), anchor: "specs" },
 		{ __component: "blocks.specs", heading: t(locale, "Specs"), items: specs(locale) },
+		{ __component: "blocks.tab", label: t(locale, "Build guide"), anchor: "build-guide" },
 		{
 			__component: "blocks.steps",
 			heading: t(locale, "Steps"),
@@ -298,6 +302,7 @@ async function seed(app) {
 				media: img.square,
 			})),
 		},
+		{ __component: "blocks.tab", label: t(locale, "About") },
 		{
 			__component: "blocks.large-heading",
 			above: "“",

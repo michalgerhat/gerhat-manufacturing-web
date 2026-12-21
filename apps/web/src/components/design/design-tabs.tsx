@@ -1,0 +1,358 @@
+import {
+	useEffect,
+	useEffectEvent,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { flushSync } from "react-dom";
+import { BlockRenderer } from "#/components/blocks/block-renderer";
+import { ChevronDownIcon } from "#/icons";
+import type { DesignTab } from "#/lib/blocks";
+import { cn } from "#/lib/cn";
+import type { Locale } from "#/lib/i18n";
+
+/** Tailwind's `md`: a row of tabs from here up, an accordion below. */
+const WIDE = "(min-width: 48rem)";
+
+function subscribeWide(onChange: () => void) {
+	const query = window.matchMedia(WIDE);
+	query.addEventListener("change", onChange);
+	return () => query.removeEventListener("change", onChange);
+}
+
+/** Whether the tabs are a row. Behaviour only: the markup is the same either way. */
+function useWide(): boolean {
+	return useSyncExternalStore(
+		subscribeWide,
+		() => window.matchMedia(WIDE).matches,
+		() => false,
+	);
+}
+
+/** A link that led to a tab: to `#hash` in it. `push`: a click, a new history entry like any link. */
+export interface TabLink {
+	hash: string;
+	push: boolean;
+}
+
+/** An element's `scroll-margin-top`, in pixels: where scrolling it into view puts it. */
+function scrollMargin(element: Element): number {
+	return Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+}
+
+/** Scrolls the page by `top` pixels at once, whatever the page's `scroll-behavior`. */
+function jumpBy(top: number) {
+	if (Math.abs(top) >= 1) window.scrollBy({ top, behavior: "instant" });
+}
+
+/** Whether the page the browser loaded has had its tabs' first look at the URL (`landOnTab`). */
+let documentLanded = false;
+
+export interface DesignTabsProps {
+	locale: Locale;
+	/** At least two. */
+	tabs: DesignTab[];
+	/** The page's title, naming a gallery carousel that has no heading of its own. */
+	title: string;
+	/** The design's slug, for the store buttons' analytics event. */
+	design?: string;
+	/** The open tab's id, from the URL (`?tab=`). Missing or unknown: the first. */
+	selected?: string;
+	/**
+	 * The `?tab=` for what the visitor opened: `undefined` for the first tab, which needs none, and
+	 * when they shut every section of the accordion. With `link`, a link led them there.
+	 */
+	onSelect?: (tab: string | undefined, link?: TabLink) => void;
+}
+
+/**
+ * A design's tabs. From `md` up a row of tabs with the open one's blocks below, else an accordion
+ * whose sections open one at a time (the open one can also be closed, leaving all of them shut).
+ * One set of markup, so the server renders the same page for any screen: each tab is an `h2` with
+ * a button, then its panel; from `md` up the buttons line up in a row (flex `order`) with the
+ * panels below them.
+ *
+ * Every panel is in the HTML, for search engines; the closed ones are hidden `until-found`, so the
+ * browser's find in page opens the tab with a match (where supported). A link to a tab (`#id`) or
+ * to a block inside a closed one opens that tab, then scrolls to the target: the browser can't
+ * scroll to what is hidden.
+ */
+export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: DesignTabsProps) {
+	const baseId = useId();
+	const rootRef = useRef<HTMLDivElement>(null);
+	const wide = useWide();
+	const first = tabs[0]?.id ?? null;
+	const resolve = (id: string | undefined) =>
+		tabs.some((tab) => tab.id === id) ? (id as string) : first;
+
+	// What shows changes at once; the URL follows when the router gets there (`requested`).
+	const [open, setOpen] = useState<string | null>(() => resolve(selected));
+	const [requested, setRequested] = useState(selected);
+	const [prevSelected, setPrevSelected] = useState(selected);
+	if (selected !== prevSelected) {
+		setPrevSelected(selected);
+		// Not the tab asked for here: a link with another `?tab=`, Back or Forward. Follow it.
+		if (selected !== requested) {
+			setRequested(selected);
+			setOpen(resolve(selected));
+		}
+	}
+	// A row of tabs always shows one, also after an accordion with all sections shut gets wider.
+	const shown = open ?? (wide ? first : null);
+	// A tab the visitor opens fades in; the one the page opens with doesn't.
+	const [switched, setSwitched] = useState(false);
+
+	const select = (id: string | null, link?: TabLink) => {
+		const tab = id === null || id === first ? undefined : id;
+		if (id !== null) setSwitched(true);
+		setOpen(id);
+		setRequested(tab);
+		onSelect?.(tab, link);
+	};
+
+	/**
+	 * Opens the tab of a button the visitor clicked, or closes its open section. What they clicked
+	 * stays where it is on the screen while the content around it changes: no jump.
+	 * - A row of tabs stuck under the header stays there; the page goes back to the start of the
+	 *   tab's content, under it, at once. A row further down the screen glides up to the top.
+	 * - A section's heading stays put as the open section above it, or its own, closes (the page
+	 *   moves by as much, at once). One that opens then glides up to the top.
+	 */
+	const toggle = (id: string) => {
+		const root = rootRef.current;
+		const heading = document.getElementById(id);
+		if (!root || !heading) return;
+		if (wide) {
+			// The selected tab of a row stays selected.
+			if (id === shown) return;
+			const offset = root.getBoundingClientRect().top - scrollMargin(root);
+			flushSync(() => select(id));
+			if (offset < 0) jumpBy(root.getBoundingClientRect().top - scrollMargin(root));
+			else root.scrollIntoView();
+			return;
+		}
+		const before = heading.getBoundingClientRect().top;
+		const opening = id !== shown;
+		flushSync(() => select(opening ? id : null));
+		jumpBy(heading.getBoundingClientRect().top - before);
+		// No `behavior`: the page's `scroll-behavior` applies (smooth, unless motion is reduced).
+		if (opening) heading.scrollIntoView();
+	};
+
+	/**
+	 * Brings an opened tab to the top of the screen, clear of the sticky header (`scroll-mt`), so its
+	 * content starts in view. From `md` up the row of tabs, which sticks there: the new tab starts at
+	 * its beginning, also when the visitor was far down the last one. Below, the section's heading,
+	 * as the one above it closes. No `behavior`: the page's `scroll-behavior` applies (smooth, unless
+	 * motion is reduced).
+	 */
+	const scrollToTab = (id: string) => {
+		const target = window.matchMedia(WIDE).matches ? rootRef.current : document.getElementById(id);
+		target?.scrollIntoView();
+	};
+
+	// React writes `hidden` as a boolean: closed panels become findable once the page runs.
+	useLayoutEffect(() => {
+		for (const panel of rootRef.current?.querySelectorAll<HTMLElement>("[data-tab-panel]") ?? []) {
+			if (panel.hidden) panel.setAttribute("hidden", "until-found");
+		}
+	});
+
+	/**
+	 * Opens the tab `#id` names, or the one holding the block it names, and scrolls to it. `false`
+	 * when there is nothing to open (the target is outside the tabs or already shown): then the
+	 * browser scrolls as usual. `push`: a click, so the hash goes into a new history entry; else the
+	 * URL already has it.
+	 */
+	const reveal = useEffectEvent((hash: string, push: boolean): boolean => {
+		const root = rootRef.current;
+		let id: string;
+		try {
+			id = decodeURIComponent(hash.replace(/^#/, ""));
+		} catch {
+			return false; // Not a valid escape (`#%E0`): nothing here has that id.
+		}
+		const target = id ? document.getElementById(id) : null;
+		if (!root || !target || !root.contains(target)) return false;
+		const tab =
+			tabs.find((candidate) => candidate.id === id)?.id ??
+			target.closest("[data-tab-panel]")?.getAttribute("data-tab-panel");
+		if (!tab || tab === shown) return false;
+		flushSync(() => select(tab, { hash: id, push }));
+		if (tab === id) scrollToTab(tab);
+		// No `behavior`: the page's `scroll-behavior` applies (smooth, unless motion is reduced).
+		else target.scrollIntoView();
+		return true;
+	});
+
+	/**
+	 * A page opened at a tab (`?tab=`, no anchor) scrolls down to that tab once it runs, also when
+	 * reloaded. Not after Back or Forward, where the router restores the visitor's place: on the
+	 * page the browser loaded (`loaded`), the navigation's type says so; on a later one the router
+	 * starts a new page at the top, so a scrolled one was restored.
+	 */
+	const landOnTab = useEffectEvent((loaded: boolean) => {
+		const restored = loaded
+			? performance
+					.getEntriesByType("navigation")
+					.some((entry) => (entry as PerformanceNavigationTiming).type === "back_forward")
+			: window.scrollY > 0;
+		if (window.location.hash || restored) return;
+		if (!selected || !tabs.some((tab) => tab.id === selected)) return;
+		scrollToTab(selected);
+	});
+
+	// Find in page revealed a closed panel itself: make its tab the open one.
+	const onBeforeMatch = useEffectEvent((event: Event) => {
+		const tab = (event.target as Element)
+			.closest("[data-tab-panel]")
+			?.getAttribute("data-tab-panel");
+		if (tab && tab !== shown) select(tab);
+	});
+
+	useEffect(() => {
+		const root = rootRef.current;
+		// Links on this page to `#…`: buttons, text links. Clicks the browser would handle another way
+		// (a new tab, a download…) are left to it.
+		const onClick = (event: MouseEvent) => {
+			if (event.defaultPrevented || event.button !== 0) return;
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			const link = (event.target as Element | null)?.closest?.("a[href]");
+			if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self")) return;
+			if (link.hasAttribute("download")) return;
+			const url = new URL(link.href);
+			const here = window.location;
+			if (!url.hash || url.origin !== here.origin || url.pathname !== here.pathname) return;
+			if (url.search !== here.search) return;
+			if (reveal(url.hash, true)) event.preventDefault();
+		};
+		// A typed or shared link (`…#id`), or Back and Forward between anchors.
+		const onHashChange = () => reveal(window.location.hash, false);
+		document.addEventListener("click", onClick, { capture: true });
+		window.addEventListener("hashchange", onHashChange);
+		root?.addEventListener("beforematch", onBeforeMatch);
+		// After hydration, outside React's render: `reveal` renders synchronously. The page the browser
+		// loaded is the first one seen here, and only if it has this URL: a visit can start elsewhere.
+		const frame = requestAnimationFrame(() => {
+			const [entry] = performance.getEntriesByType("navigation");
+			const loaded = !documentLanded && entry?.name === window.location.href;
+			documentLanded = true;
+			if (!reveal(window.location.hash, false)) landOnTab(loaded);
+		});
+		// The height of what sticks under the header (`--tab-row`): the row of tabs, or an open
+		// section's heading, both as tall as their labels make them. A row of tabs that wraps onto more
+		// lines doesn't stick (`data-wrapped`): its tabs would stick on top of each other.
+		const measure = () => {
+			if (!root) return;
+			const headings = [...root.querySelectorAll<HTMLElement>("[data-tab-heading]")];
+			let row = 0;
+			if (window.matchMedia(WIDE).matches) {
+				const width = headings.reduce((sum, h) => sum + h.getBoundingClientRect().width, 0);
+				const wrapped = width > root.clientWidth + 0.5;
+				root.toggleAttribute("data-wrapped", wrapped);
+				if (!wrapped) row = headings[0]?.offsetHeight ?? 0;
+			} else {
+				root.removeAttribute("data-wrapped");
+				row = headings.find((h) => h.querySelector("[aria-expanded=true]"))?.offsetHeight ?? 0;
+			}
+			root.style.setProperty("--tab-row", `${row}px`);
+		};
+		const resize = new ResizeObserver(measure);
+		if (root) resize.observe(root);
+		return () => {
+			document.removeEventListener("click", onClick, { capture: true });
+			window.removeEventListener("hashchange", onHashChange);
+			root?.removeEventListener("beforematch", onBeforeMatch);
+			cancelAnimationFrame(frame);
+			resize.disconnect();
+		};
+	}, []);
+
+	return (
+		<div
+			ref={rootRef}
+			// `--tab-row`: the height of what sticks under the header (set once the page runs), the row of
+			// tabs or an open section's heading: a block opened by its anchor stays clear of both
+			// (`scroll-mt`).
+			className={cn(
+				"group/tabs flex flex-col border-b border-line [--tab-row:calc(3.75rem+2px)] md:scroll-mt-(--site-header) md:flex-row md:flex-wrap md:border-b-0 md:[--tab-row:3.75rem]",
+				"[&_[data-tab-panel]_[id]]:scroll-mt-[calc(var(--site-header)+var(--tab-row)+0.5rem)] lg:[&_[data-tab-panel]_[id]]:scroll-mt-[calc(var(--site-header)+var(--tab-row)+1.5rem)]",
+			)}
+		>
+			{tabs.map((tab, index) => {
+				const isOpen = tab.id === shown;
+				const panelId = `${baseId}-panel-${index}`;
+				return (
+					// A section of the accordion, which its heading sticks in; from `md` up no box of its own
+					// (`contents`): the headings and panels line up in the root, the row of tabs sticking in it.
+					<div key={tab.id} className="md:contents">
+						{/* The anchor of the tab: scrolled to, it sits right under the sticky header
+						    (`--site-header`). It sticks there too, under the header (z-40): from `md` up the row
+						    of tabs; below, an open section's heading, out to the screen's edges and see-through
+						    like the header, till the section ends. */}
+						<h2
+							id={tab.id}
+							data-tab-heading
+							className={cn(
+								"scroll-mt-(--site-header) border-t border-line md:sticky md:top-(--site-header) md:z-30 md:border-t-0 md:group-data-wrapped/tabs:static",
+								isOpen &&
+									"max-md:full-bleed max-md:sticky max-md:top-(--site-header) max-md:z-30 max-md:border-b max-md:bg-surface/95 max-md:px-[clamp(1rem,4vw,2rem)] max-md:backdrop-blur-sm",
+							)}
+						>
+							<button
+								type="button"
+								aria-expanded={isOpen}
+								aria-controls={panelId}
+								// The selected tab of a row can't be closed; it stays focusable.
+								aria-disabled={wide && isOpen ? true : undefined}
+								onClick={() => toggle(tab.id)}
+								className={[
+									"group focus-ring relative flex w-full cursor-pointer items-center gap-2 py-4 text-start text-lg font-semibold tracking-tight transition-colors",
+									"md:w-auto md:px-6 md:py-4 md:text-lg md:text-ink-muted md:hover:text-ink",
+									"md:aria-disabled:cursor-default md:aria-expanded:text-accent md:aria-expanded:hover:text-accent",
+									// The selected tab's underline: a border, which forced colours keep.
+									"md:aria-expanded:after:absolute md:aria-expanded:after:inset-x-0 md:aria-expanded:after:bottom-0 md:aria-expanded:after:border-b-3 md:aria-expanded:after:border-current md:aria-expanded:after:content-['']",
+								].join(" ")}
+							>
+								<ChevronDownIcon
+									size={20}
+									aria-hidden
+									className="shrink-0 -rotate-90 text-ink-muted transition-transform group-aria-expanded:rotate-0 motion-reduce:transition-none md:hidden"
+								/>
+								{tab.label}
+							</button>
+						</h2>
+						{/* No padding or border on the panel itself: a panel hidden `until-found` still has
+						    its box. From `md` up the panels follow every button (`order`). */}
+						<div
+							id={panelId}
+							data-tab-panel={tab.id}
+							hidden={!isOpen}
+							className="basis-full md:order-1"
+						>
+							{/* Only the content fades in: the line under the row of tabs stays put. */}
+							<div
+								className={cn(
+									"pt-4 pb-12 md:pt-12 md:pb-0",
+									isOpen && switched && "motion-safe:animate-[tab-in_250ms_ease-out]",
+								)}
+							>
+								<BlockRenderer locale={locale} blocks={tab.blocks} title={title} design={design} />
+							</div>
+						</div>
+					</div>
+				);
+			})}
+			{/* The rest of the row of tabs, sticking with them, and the band behind the whole row: out to
+			    the screen's edges, see-through and with the line under it like the header's. Under the
+			    tabs (z-30), which have no background of their own. */}
+			<div
+				aria-hidden
+				className="hidden md:sticky md:top-(--site-header) md:z-20 md:group-data-wrapped/tabs:static md:block md:flex-1 md:bleed-backdrop md:before:border-b md:before:border-line md:before:bg-surface/95 md:before:backdrop-blur-sm"
+			/>
+		</div>
+	);
+}

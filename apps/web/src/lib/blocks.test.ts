@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { haloBody, placeholderMedia } from "#/mocks/fixtures";
-import { embedFor, isSafeHref, toBlocks } from "./blocks";
+import { haloBody, placeholderMedia, tabsBody } from "#/mocks/fixtures";
+import { anchorFromLabel, embedFor, isSafeHref, splitTabs, toBlocks } from "./blocks";
 
 const resolve = (url: string) => (url.startsWith("/") ? `https://cms.test${url}` : url);
 const design = [
@@ -388,6 +388,110 @@ describe("toBlocks", () => {
 		expect(gallery).toMatchObject({ type: "gallery", layout: "row" });
 		expect(gallery?.type === "gallery" && gallery.items.map((item) => item.id)).toEqual([
 			"media-ok",
+		]);
+	});
+});
+
+describe("tabs", () => {
+	const text = (id: number, anchor: string | null = null) =>
+		({ __component: "blocks.rich-text", id, body: `Text ${id}`, anchor }) as const;
+	const tab = (id: number, label: string, anchor: string | null = null) =>
+		({ __component: "blocks.tab", id, label, anchor }) as const;
+	const split = (raw: Parameters<typeof toBlocks>[0], onSkip?: () => void) =>
+		splitTabs(toBlocks(raw, { resolve, onSkip }), onSkip);
+	const ids = (blocks: { key: string }[]) => blocks.map((block) => block.key);
+
+	it("makes an anchor from a label: lower case, no diacritics, dashes", () => {
+		expect(anchorFromLabel("Návod ke stavbě")).toBe("navod-ke-stavbe");
+		expect(anchorFromLabel("  Bill of materials (BOM) ")).toBe("bill-of-materials-bom");
+		expect(anchorFromLabel("Žluťoučký kůň")).toBe("zlutoucky-kun");
+		expect(anchorFromLabel("!!!")).toBe("tab");
+	});
+
+	it("keeps a body without tabs as it is", () => {
+		const { intro, tabs } = split([text(1), text(2)]);
+		expect(ids(intro)).toEqual(["blocks.rich-text:1", "blocks.rich-text:2"]);
+		expect(tabs).toEqual([]);
+	});
+
+	it("puts the blocks before the first tab above the tabs, and each block in the tab before it", () => {
+		const { intro, tabs } = split([
+			text(1),
+			tab(2, "Features", "features"),
+			text(3),
+			text(4),
+			tab(5, "Build guide"),
+			text(6),
+		]);
+		expect(ids(intro)).toEqual(["blocks.rich-text:1"]);
+		expect(tabs.map(({ id, label }) => ({ id, label }))).toEqual([
+			{ id: "features", label: "Features" },
+			{ id: "build-guide", label: "Build guide" },
+		]);
+		expect(tabs.map((t) => ids(t.blocks))).toEqual([
+			["blocks.rich-text:3", "blocks.rich-text:4"],
+			["blocks.rich-text:6"],
+		]);
+	});
+
+	it("leaves out and reports a tab without blocks, and one without a label", () => {
+		const onSkip = vi.fn();
+		const { tabs } = split(
+			[
+				tab(1, "One"),
+				text(2),
+				tab(3, "Empty"),
+				tab(4, "  "),
+				tab(5, "Two"),
+				// Its only block can't render.
+				tab(6, "Broken"),
+				{ __component: "blocks.rich-text", id: 7, body: " ", anchor: null },
+				tab(8, "Three"),
+				text(9),
+			],
+			onSkip,
+		);
+		expect(tabs.map((t) => t.id)).toEqual(["one", "three"]);
+		expect(onSkip).toHaveBeenCalledWith("blocks.tab", '"Empty" has no blocks');
+		expect(onSkip).toHaveBeenCalledWith("blocks.tab", '"Two" has no blocks');
+		expect(onSkip).toHaveBeenCalledWith("blocks.tab", "no label");
+		expect(onSkip).toHaveBeenCalledWith("blocks.tab", '"Broken" has no blocks');
+	});
+
+	it("shows the blocks of a single tab without tabs", () => {
+		const { intro, tabs } = split([text(1), tab(2, "Only"), text(3), tab(4, "Empty")]);
+		expect(ids(intro)).toEqual(["blocks.rich-text:1", "blocks.rich-text:3"]);
+		expect(tabs).toEqual([]); // A link to the tab lands on its first block.
+		expect(intro[1]?.anchor).toBe("only");
+		// One with its own anchor keeps it.
+		const own = split([tab(1, "Only"), text(2, "mine")]).intro;
+		expect(own[0]?.anchor).toBe("mine");
+	});
+
+	it("gives every tab a unique anchor, its own when free, else one from its label", () => {
+		const { tabs } = split([
+			text(1, "guide"),
+			tab(2, "Guide", "guide"),
+			text(3),
+			tab(4, "Guide"),
+			text(5),
+			tab(6, "Details"),
+			text(7),
+			tab(8, "Specs", "two words"),
+			text(9),
+		]);
+		// "guide" is the text's; "details" is the page's own.
+		expect(tabs.map((t) => t.id)).toEqual(["guide-2", "guide-3", "details-2", "specs"]);
+	});
+
+	it("splits the tabbed fixture like a design with a build guide", () => {
+		const { intro, tabs } = splitTabs(toBlocks(tabsBody("cs"), { resolve }));
+		expect(intro.map((block) => block.type)).toEqual(["hero", "gallery", "feature-grid"]);
+		expect(tabs.map((t) => t.id)).toEqual([
+			"features",
+			"bill-of-materials",
+			"build-guide",
+			"cs-resources",
 		]);
 	});
 });

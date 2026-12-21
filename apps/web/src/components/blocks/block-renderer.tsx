@@ -66,6 +66,9 @@ export function BlockView({
 			return <DesignLaneBlock locale={locale} block={block} priority={priority} />;
 		case "rich-design-lane":
 			return <RichDesignLaneBlock locale={locale} block={block} priority={priority} />;
+		case "tab":
+			// A divider of a design's body, which `splitTabs` turns into tabs before rendering.
+			return null;
 		default:
 			return block satisfies never;
 	}

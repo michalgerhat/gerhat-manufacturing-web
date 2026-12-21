@@ -1,4 +1,4 @@
-import type { Home, Media } from "@gerhat/cms-types";
+import type { Design, Home, Media } from "@gerhat/cms-types";
 import type { DesignCardData } from "#/server/catalog";
 import {
 	type GalleryItem,
@@ -12,10 +12,10 @@ import { isHttpUrl } from "./paths";
 import { type StoreLink, storeLinks } from "./store-links";
 
 /**
- * A block of a dynamic zone as Strapi returns it. Home's zone has every type (designs and About
- * share all but the design lanes).
+ * A block of a dynamic zone as Strapi returns it: Home's zone has every type but the design's Tab
+ * (designs and About share all but the design lanes).
  */
-export type CmsBlock = NonNullable<Home["blocks"]>[number];
+export type CmsBlock = NonNullable<Home["blocks"]>[number] | NonNullable<Design["body"]>[number];
 
 /** Where a video block plays from: an uploaded file, or a YouTube/Vimeo embed behind a façade. */
 export type VideoSource =
@@ -108,6 +108,11 @@ export type Block = {
 	| { type: "store-cta"; heading: string | null; text: string | null; links: StoreLink[] }
 	| { type: "large-heading"; above: string | null; heading: string; below: string | null }
 	| { type: "steps"; heading: string | null; items: StepItem[] }
+	/**
+	 * Starts a tab of a design's body (a divider, not shown itself): see `splitTabs`. Always has an
+	 * anchor, its id in `?tab=` and `#anchor` links.
+	 */
+	| { type: "tab"; label: string }
 	| { type: "design-lane"; heading: string | null; designs: DesignCardData[] }
 	| {
 			type: "rich-design-lane";
@@ -154,6 +159,18 @@ const RESERVED_ANCHORS = new Set([
 ]);
 
 const text = (value: string | null | undefined) => value?.trim() || null;
+
+/** An anchor made from a label: lower case, without diacritics, words joined by dashes. */
+export function anchorFromLabel(label: string): string {
+	return (
+		label
+			.normalize("NFD")
+			.replace(/\p{M}/gu, "")
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-")
+			.replace(/^-|-$/g, "") || "tab"
+	);
+}
 
 /**
  * A CTA target: an http(s) URL, a path on this site or an anchor on the page (`#details`), never
@@ -240,11 +257,19 @@ export function toBlocks(
 	const image = (file: Media | null | undefined) =>
 		file?.mime.startsWith("image/") ? imageData(file, resolve) : null;
 
-	// The first block with an anchor keeps it; a repeated or reserved one is dropped.
+	// The first block with an anchor keeps it; a repeated or reserved one is dropped. A tab always
+	// gets one: its own, else one made from its label, numbered when that is taken too.
 	const taken = new Set(RESERVED_ANCHORS);
-	const anchorOf = (value: string | null | undefined) => {
-		const anchor = text(value)?.replace(/^#/, "");
-		if (!anchor || /\s/.test(anchor) || taken.has(anchor)) return {};
+	const anchorOf = (value: string | null | undefined, label?: string) => {
+		const own = text(value)?.replace(/^#/, "");
+		if (own && !/\s/.test(own) && !taken.has(own)) {
+			taken.add(own);
+			return { anchor: own };
+		}
+		if (label === undefined) return {};
+		const base = anchorFromLabel(label);
+		let anchor = base;
+		for (let n = 2; taken.has(anchor); n++) anchor = `${base}-${n}`;
 		taken.add(anchor);
 		return { anchor };
 	};
@@ -433,6 +458,10 @@ export function toBlocks(
 					},
 				];
 			}
+			case "blocks.tab": {
+				const label = text(block.label);
+				return label ? [{ key, type: "tab", label }] : skip("no label");
+			}
 			default:
 				return skip("unknown block type");
 		}
@@ -441,7 +470,57 @@ export function toBlocks(
 	return (raw ?? []).flatMap((entry, index) =>
 		toBlock(entry, index).map((block) => ({
 			...block,
-			...anchorOf((entry as Partial<CmsBlock>).anchor),
+			...anchorOf(
+				(entry as Partial<CmsBlock>).anchor,
+				block.type === "tab" ? block.label : undefined,
+			),
 		})),
 	);
+}
+
+/** A tab of a design's body: its blocks, under its label. */
+export interface DesignTab {
+	/** The tab's anchor: its value in `?tab=` and its `id` on the page. */
+	id: string;
+	label: string;
+	blocks: Block[];
+}
+
+/**
+ * A design's body split at its Tab blocks: the blocks before the first Tab (`intro`, always
+ * shown), then each Tab with the blocks after it up to the next one. A tab without blocks is left
+ * out and reported through `onSkip`. A single tab left is no choice to offer: its blocks join the
+ * intro, with no tabs, the first one taking the tab's anchor unless it has its own, so a link to
+ * the tab (`#id`) still lands there.
+ */
+export function splitTabs(
+	blocks: readonly Block[],
+	onSkip?: (component: string, reason: string) => void,
+): { intro: Block[]; tabs: DesignTab[] } {
+	const intro: Block[] = [];
+	const all: DesignTab[] = [];
+	for (const block of blocks) {
+		if (block.type === "tab") {
+			all.push({
+				id: block.anchor ?? anchorFromLabel(block.label),
+				label: block.label,
+				blocks: [],
+			});
+		} else {
+			(all.at(-1)?.blocks ?? intro).push(block);
+		}
+	}
+	const tabs = all.filter((tab) => {
+		if (tab.blocks.length === 0) onSkip?.("blocks.tab", `"${tab.label}" has no blocks`);
+		return tab.blocks.length > 0;
+	});
+	const [only] = tabs;
+	if (tabs.length === 1 && only) {
+		const [first, ...rest] = only.blocks;
+		return {
+			intro: first ? [...intro, { ...first, anchor: first.anchor ?? only.id }, ...rest] : intro,
+			tabs: [],
+		};
+	}
+	return { intro, tabs };
 }

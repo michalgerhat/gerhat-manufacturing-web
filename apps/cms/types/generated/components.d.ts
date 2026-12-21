@@ -231,6 +231,19 @@ export interface BlocksStoreCta extends Struct.ComponentSchema {
   };
 }
 
+export interface BlocksTab extends Struct.ComponentSchema {
+  collectionName: 'components_blocks_tabs';
+  info: {
+    description: 'Starts a tab: the blocks below it, up to the next Tab, show in this tab. Blocks above the first Tab show above the tabs.';
+    displayName: 'Tab';
+    icon: 'layer';
+  };
+  attributes: {
+    anchor: Schema.Attribute.String;
+    label: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface BlocksVideo extends Struct.ComponentSchema {
   collectionName: 'components_blocks_video';
   info: {
@@ -367,6 +380,7 @@ declare module '@strapi/strapi' {
       'blocks.step': BlocksStep;
       'blocks.steps': BlocksSteps;
       'blocks.store-cta': BlocksStoreCta;
+      'blocks.tab': BlocksTab;
       'blocks.video': BlocksVideo;
       'shared.contact': SharedContact;
       'shared.seo': SharedSeo;

@@ -6,6 +6,7 @@ import { VideoBlock } from "#/components/blocks/video-block";
 import { Breadcrumbs } from "#/components/catalog/breadcrumbs";
 import { DesignGrid } from "#/components/catalog/design-grid";
 import { DesignGallery } from "#/components/design/design-gallery";
+import { DesignTabs } from "#/components/design/design-tabs";
 import { SpecList } from "#/components/design/spec-list";
 import { StoreLinks } from "#/components/design/store-links";
 import { TagList } from "#/components/design/tag-list";
@@ -19,10 +20,22 @@ import { absoluteUrl, breadcrumbLd, designLd, pageHead, pageTitle } from "#/lib/
 import { m } from "#/paraglide/messages";
 import { type DesignPageData, getDesignPage } from "#/server/design";
 
+interface DesignSearch {
+	/** The open tab of a halo design with tabs; the first without it. */
+	tab?: string;
+}
+
+const TAB_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 /**
- * A design's page. Halo designs show their CMS blocks instead of the description.
+ * A design's page. Halo designs show their CMS blocks instead of the description. `?tab=` opens
+ * one of a halo design's tabs; an invalid or unknown one is ignored (the first tab). It only
+ * changes what shows, so it loads nothing, and the canonical URL leaves it out.
  */
 export const Route = createFileRoute("/$locale/design/$slug")({
+	validateSearch: (search: Record<string, unknown>): DesignSearch => ({
+		tab: typeof search.tab === "string" && TAB_ID.test(search.tab) ? search.tab : undefined,
+	}),
 	loader: async ({ params }) => {
 		const data = await getDesignPage({
 			data: { locale: params.locale, slug: params.slug },
@@ -84,8 +97,8 @@ interface DesignProps {
 
 /**
  * The standard content (`DesignDetails`), then related designs. A halo design also has the owner's
- * CMS blocks (`design.blocks`), and the owner chooses where the standard content goes: above them,
- * below them or nowhere (`design.detailsPosition`). When the blocks open the page, the breadcrumbs
+ * CMS blocks (`design.blocks`, then its tabs, `design.tabs`), and the owner chooses where the
+ * standard content goes: above them, below them or nowhere (`design.detailsPosition`). When the blocks open the page, the breadcrumbs
  * stay on top and a leading Hero's heading is the page's `h1`; without one the title is a visually
  * hidden `h1`, as on the About page. A halo design's own accent colour applies to the design
  * itself; related designs below it keep the site's.
@@ -93,8 +106,31 @@ interface DesignProps {
 function DesignPage() {
 	const locale = Route.useParams().locale as Locale;
 	const design = Route.useLoaderData();
-	const { blocks, detailsPosition } = design;
+	const { tab } = Route.useSearch();
+	const navigate = Route.useNavigate();
+	const { blocks, tabs, detailsPosition } = design;
 	const onTop = detailsPosition === "top";
+	// Switching tabs replaces the URL (taps would fill the history) and drops an anchor of the tab
+	// left behind; clicking a link to an anchor in a tab adds an entry, like any anchor. The tabs
+	// scroll themselves.
+	const tabsView = tabs.length > 0 && (
+		<DesignTabs
+			locale={locale}
+			tabs={tabs}
+			title={design.title}
+			design={design.slug}
+			selected={tab}
+			onSelect={(selected, link) =>
+				navigate({
+					search: (prev) => ({ ...prev, tab: selected }),
+					hash: link?.hash ?? "",
+					replace: !link?.push,
+					resetScroll: false,
+					hashScrollIntoView: false,
+				})
+			}
+		/>
+	);
 	const renderBlocks = (aboveFold: boolean, shown = blocks) =>
 		shown.length > 0 && (
 			<BlockRenderer
@@ -115,6 +151,7 @@ function DesignPage() {
 					<>
 						<DesignDetails locale={locale} design={design} />
 						{blocks.length > 0 && <div className="mt-14 sm:mt-16">{renderBlocks(false)}</div>}
+						{tabsView && <div className="mt-14 sm:mt-16">{tabsView}</div>}
 					</>
 				) : (
 					<>
@@ -133,6 +170,7 @@ function DesignPage() {
 								</div>
 							)}
 							{hero ? renderBlocks(false, rest) : renderBlocks(true)}
+							{tabsView}
 							{detailsPosition === "bottom" && (
 								<DesignDetails locale={locale} design={design} belowBlocks />
 							)}
@@ -160,7 +198,7 @@ function DesignDetails({
 	const Title = belowBlocks ? "h2" : "h1";
 	const Label = belowBlocks ? "h3" : "h2";
 	const labelClass = "mb-3 text-sm font-semibold text-ink-muted";
-	const hasBlocks = design.blocks.length > 0;
+	const hasBlocks = design.blocks.length > 0 || design.tabs.length > 0;
 	return (
 		<div id={DETAILS_ANCHOR} className="scroll-mt-24 lg:scroll-mt-32">
 			<div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-rows-[auto_1fr]">

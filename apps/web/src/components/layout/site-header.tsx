@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Logotype } from "#/components/brand/logotype";
 import type { SuggestionSource } from "#/components/search/search-box";
 import { SearchDialog } from "#/components/search/search-dialog";
@@ -40,8 +41,28 @@ export function SiteHeader({
 	hasAbout = false,
 	suggest,
 }: SiteHeaderProps) {
+	const headerRef = useRef<HTMLElement>(null);
+	// Its height (`--site-header`), for what sticks under it.
+	useLayoutEffect(() => {
+		const header = headerRef.current;
+		if (!header) return;
+		const root = document.documentElement;
+		const observer = new ResizeObserver(([entry]) => {
+			const height = entry?.borderBoxSize[0]?.blockSize;
+			if (height) root.style.setProperty("--site-header", `${height}px`);
+		});
+		observer.observe(header);
+		return () => {
+			observer.disconnect();
+			root.style.removeProperty("--site-header");
+		};
+	}, []);
+
 	return (
-		<header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
+		<header
+			ref={headerRef}
+			className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm"
+		>
 			<div className="page-container flex min-h-16 items-center gap-x-3 gap-y-1 py-2 sm:gap-x-6 lg:max-xl:gap-x-4">
 				<a
 					href={paths.home(locale)}

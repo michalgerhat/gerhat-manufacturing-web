@@ -674,6 +674,7 @@ export interface ApiDesignDesign extends Struct.CollectionTypeSchema {
         'blocks.store-cta',
         'blocks.large-heading',
         'blocks.steps',
+        'blocks.tab',
       ]
     > &
       Schema.Attribute.SetPluginOptions<{

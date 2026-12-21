@@ -68,6 +68,15 @@
 }
 
 /*
+ * The sticky header's height with its border: what sticks under it (a design's row of tabs) sits
+ * there. 4rem and 1px on one line; the header sets the real one once the page runs, as its menu
+ * may wrap onto a second line.
+ */
+:root {
+	--site-header: calc(4rem + 1px);
+}
+
+/*
  * An image or video in the page column, whole and never taller than the screen: what the sticky
  * header leaves of it, with some air. On very short screens (a phone on its side) 20rem, so it
  * doesn't get tiny. It keeps its shape by getting narrower, centred. Set `--media-ratio` on it.
@@ -114,6 +123,22 @@
  */
 @utility full-bleed {
 	margin-inline: calc((min(100cqw, 80rem) - 100cqw) / 2 - clamp(1rem, 4vw, 2rem));
+}
+
+/*
+ * A backdrop out to the screen's edges, behind a sticky bar that ends at the page column's right
+ * edge (a design's row of tabs): `::before`, under the element's content. Its right edge mirrors
+ * `full-bleed`; overflow to the left doesn't scroll.
+ */
+@utility bleed-backdrop {
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset-block: 0;
+		inset-inline-start: -100cqw;
+		inset-inline-end: calc((min(100cqw, 80rem) - 100cqw) / 2 - clamp(1rem, 4vw, 2rem));
+	}
 }
 
 /* Shared focus ring: visible on keyboard focus, 3:1 against the surface. */
@@ -263,6 +288,14 @@
 @keyframes fade-out {
 	to {
 		opacity: 0;
+	}
+}
+
+/* A design's tab as it opens: fades in, rising a little. */
+@keyframes tab-in {
+	from {
+		opacity: 0;
+		translate: 0 0.75rem;
 	}
 }
 

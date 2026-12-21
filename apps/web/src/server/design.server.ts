@@ -1,6 +1,6 @@
 import type { Design, Media, SharedSpec, Tag } from "@gerhat/cms-types";
 import { type AccentTheme, accentTheme } from "#/lib/accent";
-import { type Block, toBlocks } from "#/lib/blocks";
+import { type Block, type DesignTab, splitTabs, toBlocks } from "#/lib/blocks";
 import { ancestorsOf, relatedTo, sortListing } from "#/lib/catalog";
 import { DEFAULT_LOCALE, LOCALES, type Locale } from "#/lib/i18n";
 import { type GalleryItem, galleryItems } from "#/lib/media";
@@ -121,7 +121,11 @@ export async function withBlocks<P extends { on: typeof blocksPopulate.on }, T>(
 		return await load(populate);
 	} catch (error) {
 		if (!(error instanceof CmsError) || error.status !== 400) throw error;
-		const { "blocks.image": _, ...rest } = populate.on;
+		const {
+			"blocks.image": _image,
+			"blocks.tab": _tab,
+			...rest
+		} = populate.on as P["on"] & { "blocks.tab"?: unknown };
 		const on = { ...rest, "blocks.feature-grid": { populate: "*" } } as unknown as P["on"];
 		// Another bad query fails again without the block: then the first error is the one to see.
 		const page = await load({ ...populate, on }).catch(() => {
@@ -132,13 +136,18 @@ export async function withBlocks<P extends { on: typeof blocksPopulate.on }, T>(
 	}
 }
 
+/** A design's body: the shared blocks plus the Tab, which only designs have. */
+const designBodyPopulate = {
+	on: { ...blocksPopulate.on, "blocks.tab": { populate: "*" } },
+};
+
 /**
  * Localized text and body blocks of a design, or `null` without a published translation in the
  * locale. The body is localized as a whole (blocks and their media), so it comes from `locale`.
  */
 function loadLocalizedDesign(documentId: string, locale: Locale) {
 	return cached(`design:text:${documentId}:${locale}`, TTL_MS, () =>
-		withBlocks(blocksPopulate, `Design ${documentId} (${locale})`, (body) =>
+		withBlocks(designBodyPopulate, `Design ${documentId} (${locale})`, (body) =>
 			cmsGetSingle<LocalizedDesign>(`/designs/${encodeURIComponent(documentId)}`, {
 				locale,
 				fields: ["title", "excerpt", "description"],
@@ -178,10 +187,13 @@ export interface DesignPageData {
 	 */
 	related: DesignCardData[];
 	/**
-	 * A halo design's blocks, in the locale. Empty for standard designs, and for a halo design
-	 * without a block that can render, which then uses the standard template.
+	 * A halo design's blocks, in the locale: those above its tabs (all of them without tabs). Empty
+	 * for standard designs; a halo design with neither blocks nor tabs that can render uses the
+	 * standard template.
 	 */
 	blocks: Block[];
+	/** A halo design's tabs, after `blocks`: none, or at least two. */
+	tabs: DesignTab[];
 	/**
 	 * Where a halo design's standard content (gallery, text, store buttons) is relative to its
 	 * blocks. Always `top` without blocks, so the page is never empty.
@@ -253,14 +265,16 @@ export async function loadDesignPage({
 	// Mapped once per cache period, so a broken block is logged then rather than on every view.
 	const onSkip = (component: string, reason: string) =>
 		console.warn(`Design ${entry.slug} (${locale}): skipped ${component}: ${reason}`);
-	const [blocks, video] = await cached(
+	const [{ intro: blocks, tabs }, video] = await cached(
 		`design:blocks:${entry.documentId}:${locale}`,
 		TTL_MS,
 		async () => {
-			const body =
+			const body = splitTabs(
 				shared.kind === "halo"
 					? toBlocks(localized.body, { resolve: cmsMediaUrl, fallbackStoreLinks: links, onSkip })
-					: [];
+					: [],
+				onSkip,
+			);
 			const [mapped] = localized.video
 				? toBlocks([{ __component: "blocks.video", ...localized.video }], {
 						resolve: cmsMediaUrl,
@@ -270,6 +284,7 @@ export async function loadDesignPage({
 			return [body, mapped?.type === "video" ? mapped : null] as const;
 		},
 	);
+	const hasBlocks = blocks.length > 0 || tabs.length > 0;
 	const availableLocales = textsByLocale
 		.filter(([, localeTexts]) => localeTexts.has(entry.documentId))
 		.map(([l]) => l);
@@ -302,9 +317,10 @@ export async function loadDesignPage({
 				? []
 				: (pickedAny ? picked : relatedTo(listing, entry, RELATED_LIMIT)).map(toCard),
 		blocks,
-		detailsPosition: (blocks.length > 0 && shared.detailsPosition) || "top",
+		tabs,
+		detailsPosition: (hasBlocks && shared.detailsPosition) || "top",
 		accent: shared.kind === "halo" ? accentTheme(shared.accentColor) : null,
-		video: blocks.length === 0 ? video : null,
+		video: hasBlocks ? null : video,
 		summary: markdownSummary(localized.description),
 		seo: toSeo(localized.seo),
 		shareImage:
