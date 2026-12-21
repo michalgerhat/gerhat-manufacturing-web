@@ -111,6 +111,7 @@ export interface BlocksStep {
 	title: string;
 	body: string | null;
 	media?: Media[];
+	anchor: string | null;
 }
 
 /** Steps · Source: components/blocks/steps.json */

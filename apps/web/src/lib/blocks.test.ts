@@ -149,6 +149,47 @@ describe("toBlocks", () => {
 		]);
 	});
 
+	it("gives steps anchors from the same names as blocks, the block's own first", () => {
+		const step = (title: string, anchor: string | null) => ({
+			id: 1,
+			title,
+			body: null,
+			media: [],
+			anchor,
+		});
+		const blocks = toBlocks(
+			[
+				{ __component: "blocks.rich-text", id: 1, body: "Text", anchor: "intro" },
+				{
+					__component: "blocks.steps",
+					id: 2,
+					heading: null,
+					anchor: "assembly",
+					items: [
+						step("Base", " base "),
+						step("Again", "assembly"),
+						step("Taken", "intro"),
+						step("Reserved", "details"),
+						step("None", null),
+						step("Lid", "lid"),
+					],
+				},
+				{ __component: "blocks.rich-text", id: 3, body: "Text", anchor: "lid" },
+			] as never,
+			{ resolve },
+		);
+		const steps = blocks[1];
+		expect(steps?.type === "steps" && steps.items.map((item) => item.anchor)).toEqual([
+			"base",
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			"lid",
+		]);
+		expect(blocks.map((block) => block.anchor)).toEqual(["intro", "assembly", undefined]);
+	});
+
 	it("keeps the hero's media position, right when unknown", () => {
 		const hero = (mediaPosition: string) =>
 			toBlocks(

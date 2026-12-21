@@ -1042,6 +1042,11 @@ test.describe("halo design page", () => {
 		await expectClearOfHeader(page, page.getByRole("img", { name: "Placeholder image-contained" }));
 	});
 
+	test("a link with a step's anchor opens the page at that step", async ({ page }) => {
+		await page.goto("/en/design/halo-design#last-step");
+		await expectClearOfHeader(page, page.getByRole("heading", { name: /\[en\] Step 3$/ }));
+	});
+
 	test("a store that is coming soon can't be opened", async ({ page }) => {
 		await page.goto("/en/design/item-29");
 		const soon = page.getByRole("button", { name: "Coming soon", exact: true });
@@ -1493,6 +1498,28 @@ test.describe("design tabs", () => {
 		await expect(page).toHaveURL(/\?tab=build-guide#assembly$/);
 		await expect(await panel(page, "Resources")).toBeHidden();
 		await expectClearOfHeader(page, page.getByRole("heading", { name: "[en] Assembly" }));
+	});
+
+	for (const key of ["click", "Enter"] as const) {
+		test(`a link in one tab leads to a step in another (${key})`, async ({ page }) => {
+			await page.goto(`${url}?tab=en-resources`);
+			await hydrated(page);
+			const link = page.getByRole("link", { name: "[en] Back to the lid" });
+			if (key === "click") await link.click();
+			else {
+				await link.focus();
+				await page.keyboard.press("Enter");
+			}
+			await expect(page).toHaveURL(/\?tab=build-guide#fit-the-lid$/);
+			await expect(await panel(page, "Resources")).toBeHidden();
+			await expectClearOfHeader(page, page.getByRole("heading", { name: /\[en\] Step 2$/ }));
+		});
+	}
+
+	test("an address with a step's anchor opens the tab it is in", async ({ page }) => {
+		await page.goto(`${url}#fit-the-lid`);
+		await expect(await panel(page, "Build guide")).toBeVisible();
+		await expectClearOfHeader(page, page.getByRole("heading", { name: /\[en\] Step 2$/ }));
 	});
 
 	test("an address with a block's anchor opens the tab it is in", async ({ page }) => {

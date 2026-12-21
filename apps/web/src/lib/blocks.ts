@@ -61,6 +61,8 @@ export interface StepItem {
 	body: string | null;
 	/** The step's files, each once: none, one, or a carousel's. */
 	media: GalleryItem[];
+	/** The step's `id` on the page, for links to it (`#anchor`). Unique among the page's anchors. */
+	anchor?: string;
 }
 
 /** A block ready to render: text trimmed (blank = `null`), URLs checked, media resolved. */
@@ -263,8 +265,9 @@ export function toBlocks(
 	const image = (file: Media | null | undefined) =>
 		file?.mime.startsWith("image/") ? imageData(file, resolve) : null;
 
-	// The first block with an anchor keeps it; a repeated or reserved one is dropped. A tab always
-	// gets one: its own, else one made from its label, numbered when that is taken too.
+	// The first block or step with an anchor keeps it, in page order (a Steps block's own before its
+	// steps'); a repeated or reserved one is dropped. A tab always gets one: its own, else one made
+	// from its label, numbered when that is taken too.
 	const taken = new Set(RESERVED_ANCHORS);
 	const anchorOf = (value: string | null | undefined, label?: string) => {
 		const own = text(value)?.replace(/^#/, "");
@@ -434,7 +437,17 @@ export function toBlocks(
 			case "blocks.steps": {
 				const items = (block.items ?? []).flatMap((item): StepItem[] => {
 					const title = text(item.title);
-					return title ? [{ title, body: text(item.body), media: files(item.media) }] : [];
+					// The anchor as the CMS has it: checked below, with the block's own.
+					return title
+						? [
+								{
+									title,
+									body: text(item.body),
+									media: files(item.media),
+									anchor: item.anchor ?? undefined,
+								},
+							]
+						: [];
 				});
 				if (items.length === 0) return skip("no steps");
 				return [{ key, type: "steps", heading: text(block.heading), items }];
@@ -474,13 +487,15 @@ export function toBlocks(
 	};
 
 	return (raw ?? []).flatMap((entry, index) =>
-		toBlock(entry, index).map((block) => ({
-			...block,
-			...anchorOf(
+		toBlock(entry, index).map((block) => {
+			const own = anchorOf(
 				(entry as Partial<CmsBlock>).anchor,
 				block.type === "tab" ? block.label : undefined,
-			),
-		})),
+			);
+			if (block.type !== "steps") return { ...block, ...own };
+			const items = block.items.map(({ anchor, ...item }) => ({ ...item, ...anchorOf(anchor) }));
+			return { ...block, ...own, items };
+		}),
 	);
 }
 
