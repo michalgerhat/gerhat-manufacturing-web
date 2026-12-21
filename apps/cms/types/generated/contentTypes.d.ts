@@ -501,6 +501,7 @@ export interface ApiAboutAbout extends Struct.SingleTypeSchema {
         'blocks.hero',
         'blocks.rich-text',
         'blocks.media-text',
+        'blocks.image',
         'blocks.gallery',
         'blocks.video',
         'blocks.feature-grid',
@@ -653,11 +654,19 @@ export interface ApiDesignDesign extends Struct.CollectionTypeSchema {
     };
   };
   attributes: {
+    accentColor: Schema.Attribute.String &
+      Schema.Attribute.CustomField<'plugin::color-picker.color'> &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: false;
+        };
+      }>;
     body: Schema.Attribute.DynamicZone<
       [
         'blocks.hero',
         'blocks.rich-text',
         'blocks.media-text',
+        'blocks.image',
         'blocks.gallery',
         'blocks.video',
         'blocks.feature-grid',
@@ -697,6 +706,13 @@ export interface ApiDesignDesign extends Struct.CollectionTypeSchema {
           localized: true;
         };
       }>;
+    detailsPosition: Schema.Attribute.Enumeration<['top', 'bottom', 'hidden']> &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: false;
+        };
+      }> &
+      Schema.Attribute.DefaultTo<'top'>;
     excerpt: Schema.Attribute.Text &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
@@ -732,12 +748,28 @@ export interface ApiDesignDesign extends Struct.CollectionTypeSchema {
         };
       }>;
     publishedAt: Schema.Attribute.DateTime;
+    relatedDesigns: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::design.design'
+    > &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: false;
+        };
+      }>;
     seo: Schema.Attribute.Component<'shared.seo', false> &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
           localized: true;
         };
       }>;
+    showRelatedDesigns: Schema.Attribute.Boolean &
+      Schema.Attribute.SetPluginOptions<{
+        i18n: {
+          localized: false;
+        };
+      }> &
+      Schema.Attribute.DefaultTo<true>;
     slug: Schema.Attribute.UID<'title'> &
       Schema.Attribute.Required &
       Schema.Attribute.SetPluginOptions<{
@@ -885,6 +917,7 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
         'blocks.hero',
         'blocks.rich-text',
         'blocks.media-text',
+        'blocks.image',
         'blocks.gallery',
         'blocks.video',
         'blocks.feature-grid',

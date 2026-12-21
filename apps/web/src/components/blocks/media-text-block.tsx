@@ -17,17 +17,20 @@ export interface MediaTextBlockProps {
 
 /**
  * An image or video beside a heading and Markdown text, on the side the owner chose. On narrow
- * screens the media goes first and the text follows. The image opens full size in a lightbox.
+ * screens the media goes first and the text follows. The image opens full size in a lightbox,
+ * unless it has no text beside it.
  */
 export function MediaTextBlock({ locale, block, title, priority = false }: MediaTextBlockProps) {
 	const id = useId();
 	const lightboxRef = useRef<LightboxHandle>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
 	const image = block.media?.type === "image" ? block.media : null;
 	const name = block.heading ?? title;
 	const Wrapper = block.heading ? "section" : "div";
 	const hasText = block.heading !== null || block.body !== null;
 	return (
 		<Wrapper
+			ref={rootRef}
 			aria-labelledby={block.heading ? id : undefined}
 			className={cn(
 				"grid items-center gap-x-12 gap-y-6",
@@ -40,12 +43,21 @@ export function MediaTextBlock({ locale, block, title, priority = false }: Media
 					media={block.media}
 					sizes={hasText ? "(min-width: 80rem) 38rem, (min-width: 48rem) 46vw, 92vw" : "92vw"}
 					priority={priority}
-					onOpen={image ? () => lightboxRef.current?.open(0) : undefined}
+					fitScreen
+					onOpen={image && hasText ? () => lightboxRef.current?.open(0) : undefined}
 					alt={image ? image.image.alt || name : undefined}
 					className={cn("bg-surface-muted", block.mediaPosition === "right" && "md:order-last")}
 				/>
 			)}
-			{image && <Lightbox ref={lightboxRef} locale={locale} title={name} items={[image]} />}
+			{image && hasText && (
+				<Lightbox
+					ref={lightboxRef}
+					locale={locale}
+					title={name}
+					items={[image]}
+					sourceFor={() => rootRef.current?.querySelector("button img") ?? null}
+				/>
+			)}
 			{hasText && (
 				<div>
 					{block.heading && (

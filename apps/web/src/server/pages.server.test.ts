@@ -154,12 +154,14 @@ describe("loadHomePage", () => {
 		]);
 	});
 
-	it("loads the home without rich lanes from a CMS that doesn't have them yet", async () => {
+	it("loads the home without the newest block fields from a CMS that doesn't have them yet", async () => {
 		vi.spyOn(console, "warn").mockImplementation(() => {});
-		// Strapi rejects a populate of a component it doesn't know.
+		// Strapi rejects a populate of a component it doesn't know, or of a field that isn't media
+		// there (features' icons were a list of names).
 		server.use(
 			http.get("*/api/home", ({ request }) => {
-				if (!decodeURIComponent(request.url).includes("blocks.rich-design-lane")) return undefined;
+				const url = decodeURIComponent(request.url);
+				if (!url.includes("blocks.image") && !url.includes("[icon]")) return undefined;
 				return HttpResponse.json(
 					{ data: null, error: { status: 400, name: "ValidationError" } },
 					{ status: 400 },
@@ -172,7 +174,7 @@ describe("loadHomePage", () => {
 			"[en] New designs",
 		]);
 		expect(console.warn).toHaveBeenCalledWith(
-			"Home (en): the CMS rejected the rich design lane; loaded without it",
+			"Home (en): the CMS rejected the newest block fields; loaded without them",
 		);
 	});
 

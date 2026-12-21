@@ -156,6 +156,9 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 				locale={locale}
 				title={title}
 				items={items}
+				sourceFor={(index) =>
+					trackRef.current?.querySelectorAll("[data-slide]")[index]?.querySelector("img") ?? null
+				}
 				onClose={onLightboxClose}
 			/>
 		</section>

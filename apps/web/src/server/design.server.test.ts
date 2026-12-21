@@ -94,6 +94,40 @@ describe("loadDesignPage", () => {
 		expect(data?.related.map((design) => design.slug)).toEqual(["standard-design-2"]);
 	});
 
+	it("shows the related designs picked in the CMS instead, in their order", async () => {
+		const en = await loadDesignPage({ locale: "en", slug: "standard-design-4" });
+		// The design itself is left out.
+		expect(en?.related.map((design) => design.slug)).toEqual([
+			"halo-design",
+			"standard-design-7",
+			"standard-design-5",
+		]);
+		// So is one without a translation.
+		const cs = await loadDesignPage({ locale: "cs", slug: "standard-design-4" });
+		expect(cs?.related.map((design) => design.slug)).toEqual(["halo-design", "standard-design-5"]);
+	});
+
+	it("shows none rather than automatic ones where none of the picked designs is translated", async () => {
+		const en = await loadDesignPage({ locale: "en", slug: "standard-design-3" });
+		expect(en?.related.map((design) => design.slug)).toEqual(["standard-design-7"]);
+		const cs = await loadDesignPage({ locale: "cs", slug: "standard-design-3" });
+		expect(cs?.related).toEqual([]);
+	});
+
+	it("shows no related designs when the owner turned them off", async () => {
+		const data = await loadDesignPage({ locale: "en", slug: "standard-design-5" });
+		expect(data?.related).toEqual([]);
+	});
+
+	it("gives a halo design its own accent colour", async () => {
+		expect((await loadDesignPage({ locale: "en", slug: "halo-design" }))?.accent).toMatchObject({
+			fill: "#0f766e",
+			onFill: "#ffffff",
+			text: "#0f766e",
+		});
+		expect((await loadDesignPage({ locale: "en", slug: "item-29" }))?.accent).toBeNull();
+	});
+
 	it("returns null for unknown and untranslated designs", async () => {
 		expect(await loadDesignPage({ locale: "en", slug: "nope" })).toBeNull();
 		expect(await loadDesignPage({ locale: "cs", slug: "standard-design-7" })).toBeNull();
@@ -172,12 +206,53 @@ describe("loadDesignPage", () => {
 	it("maps a halo design's blocks from the page's locale", async () => {
 		const data = await loadDesignPage({ locale: "cs", slug: "halo-design" });
 		expect(data?.kind).toBe("halo");
-		expect(data?.blocks).toHaveLength(10);
+		expect(data?.blocks).toHaveLength(11);
+		expect(data?.detailsPosition).toBe("top");
 		expect(data?.blocks[0]).toMatchObject({ type: "hero", heading: "[cs] Hero heading" });
 		// The Store CTA has no links of its own, so it gets the design's.
 		expect(data?.blocks.find((block) => block.type === "store-cta")).toMatchObject({
 			links: [{ platform: "own-store" }, { platform: "printables" }],
 		});
+	});
+
+	it("puts a halo design's standard content where the owner chose, in every locale", async () => {
+		for (const locale of ["en", "cs"] as const) {
+			expect((await loadDesignPage({ locale, slug: "item-29" }))?.detailsPosition).toBe("bottom");
+			expect((await loadDesignPage({ locale, slug: "item-30" }))?.detailsPosition).toBe("hidden");
+		}
+	});
+
+	it("keeps the standard content on a hidden one without blocks to show", async () => {
+		server.use(
+			http.get("*/api/designs/proj-d30", ({ request }) => {
+				if (new URL(request.url).searchParams.get("locale") !== "cs") return;
+				return HttpResponse.json({ data: { title: "[cs] Item 30", body: [] }, meta: {} });
+			}),
+		);
+		const data = await loadDesignPage({ locale: "cs", slug: "item-30" });
+		expect(data?.blocks).toEqual([]);
+		expect(data?.detailsPosition).toBe("top");
+	});
+
+	it("leaves out specs without a value", async () => {
+		server.use(
+			http.get("*/api/designs/proj-1", ({ request }) => {
+				if (new URL(request.url).searchParams.get("locale") !== "cs") return;
+				return HttpResponse.json({
+					data: {
+						title: "[cs] Design",
+						specs: [
+							{ id: 1, label: "Empty", value: null },
+							{ id: 2, label: "Hardware", value: "M3 screws\nM3 nuts\n" },
+						],
+					},
+					meta: {},
+				});
+			}),
+		);
+		expect((await loadDesignPage({ locale: "cs", slug: "standard-design-1" }))?.specs).toEqual([
+			{ label: "Hardware", value: "M3 screws\nM3 nuts" },
+		]);
 	});
 
 	it("asks Strapi for every block type with its media", async () => {
@@ -193,6 +268,7 @@ describe("loadDesignPage", () => {
 			"hero",
 			"rich-text",
 			"media-text",
+			"image",
 			"gallery",
 			"video",
 			"feature-grid",

@@ -6,19 +6,15 @@
   },
   "attributes": {
     "icon": {
-      "type": "enumeration",
-      "enum": [
-        "material",
-        "clock",
-        "layers",
-        "support",
-        "ruler",
-        "weight",
-        "printer",
-        "tool",
-        "check",
-        "star"
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
       ]
+    },
+    "tintIcon": {
+      "type": "boolean",
+      "default": true
     },
     "title": {
       "type": "string",

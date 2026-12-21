@@ -13,13 +13,18 @@ export interface DesignLaneBlockProps {
 }
 
 /**
- * A titled row of hand-picked designs: a sideways-scrolling row from `md` up, a grid of the
+ * A row (with an optional title) of hand-picked designs: a sideways-scrolling row from `md` up, a grid of the
  * first four below it (see `LaneTrack`).
  */
 export function DesignLaneBlock({ locale, block, priority = false }: DesignLaneBlockProps) {
 	return (
 		<BlockSection heading={block.heading} className={laneVars}>
-			<LaneTrack locale={locale} designs={block.designs} priority={priority} />
+			<LaneTrack
+				locale={locale}
+				designs={block.designs}
+				priority={priority}
+				cardHeadingLevel={block.heading ? 3 : 2}
+			/>
 		</BlockSection>
 	);
 }

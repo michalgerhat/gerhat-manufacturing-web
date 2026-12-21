@@ -45,6 +45,62 @@ const RICH_LANE_MEDIA_HINT =
 const RICH_LANE_CTA_URL_HINT =
 	"Where the button below the designs leads: a page of this site (e.g. /en/category/…) or a full https:// link. The button shows only with both a label and a link.";
 
+const DETAILS_POSITION_HINT =
+	"Halo designs only: where the gallery, title, text and store buttons go. Top: above the body blocks. Bottom: below them. Hidden: only the blocks show. A button can link to them with #details.";
+
+const ACCENT_COLOR_HINT =
+	"Halo designs only: the colour of this page's buttons, links, icons and step numbers, instead of the site's blue. Buttons and step numbers use it as it is, with white or black text, whichever reads better. Links and other text in it are shown a shade darker when it is too light to read on white. Empty: the site's blue.";
+
+const RELATED_DESIGNS_HINT =
+	"Optional. The designs shown under “Related designs”, in this order, instead of the ones picked automatically from the same category. Only published designs show, each in the languages it is translated to (a language with none of them translated has no such section).";
+
+const SHOW_RELATED_DESIGNS_HINT =
+	"Off: no “Related designs” section on this design's page, neither the ones picked above nor automatic ones.";
+
+const ANCHOR_HINT =
+	"Optional. A name to link to this block with, e.g. “hardware” for a button that leads to #hardware. Lowercase letters, numbers and dashes, each name once per page (“details” is taken by the design's gallery and store buttons).";
+
+/** Hints for a document's own fields, by field name. */
+const ROOT_HINTS: Record<string, string> = {
+	detailsPosition: DETAILS_POSITION_HINT,
+	accentColor: ACCENT_COLOR_HINT,
+	relatedDesigns: RELATED_DESIGNS_HINT,
+	showRelatedDesigns: SHOW_RELATED_DESIGNS_HINT,
+};
+
+/** Hints for the fields of one component, by component and field name. */
+const COMPONENT_HINTS: Record<string, Record<string, string>> = {
+	"blocks.video": { orientation: VIDEO_ORIENTATION_HINT },
+	"blocks.gallery": {
+		layout:
+			"Row: every file whole at its own shape, all the same height, on one line that scrolls sideways. Carousel: one large file at a time with thumbnails, like a design's own gallery. A click on an image opens it full screen either way.",
+	},
+	"blocks.feature-item": {
+		icon: "Optional. Shown 48 px tall above the title. SVG works best; an SVG with scripts or links to other files is refused.",
+		tintIcon:
+			"On: the icon is filled with the page's accent colour (the site's blue, or a halo design's own), using its shape only; best for one-colour icons. Off: shown in its own colours.",
+	},
+	"blocks.rich-design-lane": {
+		media: RICH_LANE_MEDIA_HINT,
+		mediaPosition: RICH_LANE_MEDIA_POSITION_HINT,
+		ctaUrl: RICH_LANE_CTA_URL_HINT,
+	},
+	"blocks.hero": {
+		align: "How the heading, text and button line up. On phones the button is centered either way.",
+		ctaUrl:
+			"A full https:// link, a page of this site (e.g. /en/category/…) or a block on the same page (e.g. #details). The button shows only with both a label and a link.",
+	},
+	"blocks.image": {
+		fullWidth:
+			"On: edge to edge across the whole screen. Off: within the page column, never enlarged or taller than the screen.",
+	},
+	"shared.store-link": {
+		platform:
+			"Coming soon: a disabled “Coming soon” button, without a store, until the design is out. Its link and price aren't used.",
+		url: "Required, except for Coming soon.",
+	},
+};
+
 /** The design's own video (a Video block as a field; only designs have one). */
 const isDesignVideo = (field: Field) =>
 	field.name === "video" && field.attribute.component === "blocks.video";
@@ -70,6 +126,8 @@ function withHint(field: Field, hint: string): Field {
  *   `src/locale-sync.ts` copies them from. Not on a create page, where a document that only
  *   exists in another locale needs them filled in;
  * - media fields say which formats they take and how to reorder several files;
+ * - the standard content's position, the accent colour, related designs, anchors, images and
+ *   coming-soon links say what they do;
  * - the design's video says where it shows, a video's orientation what it is for, and a rich
  *   lane's media how it is cropped, where it sits, and what its text colour applies to.
  */
@@ -90,7 +148,11 @@ function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 		)?.labelAction;
 
 	const rootField = (field: Field): Field => {
-		const decorated = isDesignVideo(field) ? withHint(field, DESIGN_VIDEO_HINT) : mediaField(field);
+		const decorated = isDesignVideo(field)
+			? withHint(field, DESIGN_VIDEO_HINT)
+			: Object.hasOwn(ROOT_HINTS, field.name)
+				? withHint(field, ROOT_HINTS[field.name] as string)
+				: mediaField(field);
 		if (!isSharedField(field.attribute)) return decorated;
 		if (!locked) return { ...decorated, labelAction: sharedLabelAction };
 		// Without a field of Strapi's own to take the lock from (e.g. Tag, Home), a hint says why.
@@ -109,17 +171,12 @@ function mutateEditViewLayout({ layout, query }: HookPayload): HookPayload {
 					{
 						...component,
 						layout: component.layout.map((row) =>
-							row.map((field) =>
-								uid === "blocks.video" && field.name === "orientation"
-									? withHint(field, VIDEO_ORIENTATION_HINT)
-									: uid === "blocks.rich-design-lane" && field.name === "media"
-										? withHint(mediaField(field), RICH_LANE_MEDIA_HINT)
-										: uid === "blocks.rich-design-lane" && field.name === "mediaPosition"
-											? withHint(field, RICH_LANE_MEDIA_POSITION_HINT)
-											: uid === "blocks.rich-design-lane" && field.name === "ctaUrl"
-												? withHint(field, RICH_LANE_CTA_URL_HINT)
-												: mediaField(field),
-							),
+							row.map((field) => {
+								const hint =
+									COMPONENT_HINTS[uid]?.[field.name] ??
+									(uid.startsWith("blocks.") && field.name === "anchor" ? ANCHOR_HINT : undefined);
+								return hint ? withHint(mediaField(field), hint) : mediaField(field);
+							}),
 						),
 					},
 				]),

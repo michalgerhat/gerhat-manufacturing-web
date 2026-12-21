@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { isLocale, type Locale } from "#/lib/i18n";
 import { loadDesignPage } from "./design.server";
 
-export type { DesignPageData, StoreLink } from "./design.server";
+export type { DesignPageData, DetailsPosition, StoreLink } from "./design.server";
 
 export const getDesignPage = createServerFn({ method: "GET" })
 	.validator((input: unknown): { locale: Locale; slug: string } => {

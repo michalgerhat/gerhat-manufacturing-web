@@ -34,6 +34,21 @@ export const Default = meta.story({
 	},
 });
 
+/** Not out yet: a disabled "Coming soon" button, without a store. */
+export const ComingSoon = meta.story({
+	args: {
+		links: [
+			{ platform: "coming-soon", url: null, price: null },
+			{ platform: "makerworld", url: "https://example.com/makerworld", price: null },
+		],
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByRole("button", { name: "Coming soon" })).toBeDisabled();
+		await expect(canvas.getAllByRole("link")).toHaveLength(1);
+	},
+});
+
 /** A click is counted in Umami as `store_click`, with the design, the platform and the locale. */
 /** Czech writes prices its own way. */
 export const Czech = meta.story({

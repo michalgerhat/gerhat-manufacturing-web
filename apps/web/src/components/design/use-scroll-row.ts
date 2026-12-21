@@ -21,17 +21,17 @@ export function useScrollStep(trackRef: RefObject<HTMLElement | null>): (delta: 
 		const track = trackRef.current;
 		if (!track) return;
 		const max = track.scrollWidth - track.clientWidth;
-		const page = itemStep(track);
+		const points = snapPoints(track).map((point) => Math.min(max, Math.max(0, point)));
 		const from = target.current ?? track.scrollLeft;
 		const left =
 			delta > 0
 				? from < max - 1
-					? Math.min(max, from + page)
+					? (points.find((point) => point > from + 1) ?? max)
 					: wrap
 						? 0
 						: max
 				: from > 1
-					? Math.max(0, from - page)
+					? (points.findLast((point) => point < from - 1) ?? 0)
 					: wrap
 						? max
 						: 0;
@@ -110,6 +110,20 @@ export function useScrollStep(trackRef: RefObject<HTMLElement | null>): (delta: 
 function wheelDelta(event: WheelEvent): number {
 	const legacy = event as WheelEvent & { wheelDeltaX?: number; wheelDeltaY?: number };
 	return (legacy.wheelDeltaX || (event.shiftKey ? legacy.wheelDeltaY : 0)) ?? 0;
+}
+
+/**
+ * Where the track scrolls to bring each item to its start (its `snap-start` position, after the
+ * scroll padding). Items may differ in width (the gallery row's images), so a step goes to the next
+ * item's own position rather than a fixed distance.
+ */
+function snapPoints(track: HTMLElement): number[] {
+	const box = track.getBoundingClientRect();
+	const padding = Number.parseFloat(getComputedStyle(track).scrollPaddingInlineStart) || 0;
+	return Array.from(
+		track.children,
+		(item) => item.getBoundingClientRect().left - box.left + track.scrollLeft - padding,
+	);
 }
 
 /** How far one button press moves: one item and the gap after it, from one snap point to the next. */

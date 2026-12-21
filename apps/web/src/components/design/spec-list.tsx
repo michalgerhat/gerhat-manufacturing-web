@@ -12,7 +12,7 @@ export interface SpecListProps {
 
 /**
  * Key/value specifications (material, print time…) as a description list. Label and value sit
- * side by side and wrap rather than overflow on narrow screens.
+ * side by side and wrap rather than overflow on narrow screens. Line breaks in a value are kept.
  */
 export function SpecList({ specs, fit = false, className }: SpecListProps) {
 	return (
@@ -37,7 +37,7 @@ export function SpecList({ specs, fit = false, className }: SpecListProps) {
 					)}
 				>
 					<dt className="text-ink-muted">{spec.label}</dt>
-					<dd className="font-medium break-words">{spec.value}</dd>
+					<dd className="font-medium break-words whitespace-pre-line">{spec.value}</dd>
 				</div>
 			))}
 		</dl>

@@ -30,6 +30,7 @@
         "blocks.hero",
         "blocks.rich-text",
         "blocks.media-text",
+        "blocks.image",
         "blocks.gallery",
         "blocks.video",
         "blocks.feature-grid",

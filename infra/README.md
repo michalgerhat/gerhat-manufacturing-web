@@ -76,6 +76,12 @@ testing, not for a growing library.)
    gives files uploaded before that the same year, where Cloudflare would otherwise tell browsers
    to check again after 4 hours. A year is safe because the website adds the file's last change
    to every media URL (`?v=…`): a replaced file, which keeps its name, still gets a new URL.
+   Then **Rules → Transform Rules → Modify Response Header → Create rule** "Media CORS":
+   _Hostname equals media.gerhat.cz_ → **Set static** `Access-Control-Allow-Origin` = `*`. The
+   website fills feature icons with the accent colour through a CSS mask, which browsers load
+   from another domain only with that header. Media is public, so any origin is fine. A header
+   rule rather than the bucket's CORS policy: R2 adds its CORS headers only to requests with an
+   `Origin`, and Cloudflare's cache would hand the copy without them to the next request.
 2. Create bucket `gerhat-backups` (no public access). Settings → **Object lifecycle rules** →
    delete objects after e.g. 30 days.
 3. R2 → Manage API tokens: one token with _Object Read & Write_ on `gerhat-media`

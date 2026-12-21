@@ -7,8 +7,7 @@
   },
   "attributes": {
     "heading": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "text": {
       "type": "text"
@@ -40,6 +39,10 @@
     },
     "ctaUrl": {
       "type": "string"
+    },
+    "anchor": {
+      "type": "string",
+      "regex": "^[a-z0-9]+(-[a-z0-9]+)*$"
     }
   }
 }

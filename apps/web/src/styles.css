@@ -46,6 +46,14 @@
 	--color-accent: oklch(0.424 0.199 265.638);
 	--color-accent-strong: oklch(0.379 0.146 265.522);
 	--color-accent-soft: oklch(0.97 0.014 254.604);
+	/*
+	 * Backgrounds in the accent (buttons, step numbers) and the text on them. The same blue here; a
+	 * halo design's own accent may be light, with dark text on it, while `accent` (text, icons and
+	 * focus rings on the white page) stays readable (src/lib/accent.ts).
+	 */
+	--color-accent-fill: oklch(0.424 0.199 265.638);
+	--color-accent-fill-strong: oklch(0.379 0.146 265.522);
+	--color-on-accent: oklch(1 0 0);
 
 	--shadow-popover:
 		0 12px 32px -8px oklch(0.21 0.006 285 / 0.18), 0 2px 6px oklch(0.21 0.006 285 / 0.06);
@@ -57,6 +65,17 @@
  */
 :root {
 	--video-max-height: min(40rem, 80svh);
+}
+
+/*
+ * An image or video in the page column, whole and never taller than the screen: what the sticky
+ * header leaves of it, with some air. On very short screens (a phone on its side) 20rem, so it
+ * doesn't get tiny. It keeps its shape by getting narrower, centred. Set `--media-ratio` on it.
+ */
+@utility fit-screen {
+	--media-max-height: max(20rem, 100svh - 10rem);
+	max-inline-size: min(100%, var(--media-max-height) * var(--media-ratio));
+	margin-inline: auto;
 }
 
 /*
@@ -87,6 +106,14 @@
 	max-inline-size: 80rem;
 	margin-inline: auto;
 	padding-inline: clamp(1rem, 4vw, 2rem);
+}
+
+/*
+ * Out of the page column to the screen's edges (`<main>` is the size container, so a scrollbar
+ * isn't counted in). Mirrors `page-container`.
+ */
+@utility full-bleed {
+	margin-inline: calc((min(100cqw, 80rem) - 100cqw) / 2 - clamp(1rem, 4vw, 2rem));
 }
 
 /* Shared focus ring: visible on keyboard focus, 3:1 against the surface. */
@@ -167,8 +194,8 @@
  */
 @utility store-button {
 	/* The site's accent for a platform without a colour of its own yet. */
-	--store-bg: var(--color-accent);
-	--store-fg: var(--color-surface);
+	--store-bg: var(--color-accent-fill);
+	--store-fg: var(--color-on-accent);
 	--store-hover: black;
 	background: var(--store-bg);
 	color: var(--store-fg);
@@ -209,6 +236,10 @@
 @layer base {
 	html {
 		color-scheme: light;
+		/* A link to a place on the page (e.g. #details) scrolls there instead of jumping. */
+		@media (prefers-reduced-motion: no-preference) {
+			scroll-behavior: smooth;
+		}
 		-webkit-text-size-adjust: 100%;
 	}
 
@@ -307,6 +338,20 @@ dialog::backdrop {
  */
 html:has(.lightbox:modal) {
 	overflow: hidden;
+}
+
+/*
+ * Opening and closing the lightbox (lightbox.tsx): the image morphs between its place on the page
+ * and the lightbox while the page fades to or from black around it.
+ */
+::view-transition-group(lightbox-media) {
+	animation-duration: 0.35s;
+	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 0.35s;
 }
 
 /* Long-form Markdown from the CMS: readable line length and vertical rhythm. */

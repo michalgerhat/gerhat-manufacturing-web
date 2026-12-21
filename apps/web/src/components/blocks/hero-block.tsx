@@ -1,3 +1,5 @@
+import { useRef } from "react";
+import { Lightbox, type LightboxHandle } from "#/components/design/lightbox";
 import { Button } from "#/components/ui/button";
 import { ExternalLinkIcon } from "#/icons";
 import type { Block } from "#/lib/blocks";
@@ -14,32 +16,54 @@ export interface HeroBlockProps {
 	/** 1 when the hero opens the page and its heading is the page title; 2 elsewhere. */
 	headingLevel?: 1 | 2;
 	priority?: boolean;
+	/** Names the lightbox when the block has no heading (the page's title). */
+	title?: string;
 }
 
 const SIDE_SIZES = "(min-width: 80rem) 44rem, (min-width: 64rem) 55vw, 92vw";
 const FULL_SIZES = "(min-width: 80rem) 76rem, 92vw";
 
 /**
- * A large heading with a short text and an optional call to action, with an image or video
+ * A large heading with a short text and a call to action (each optional), with an image or video
  * where the owner placed it (`mediaPosition`). Beside the text (left or right) on wide screens,
- * below it on narrow ones; above or below the text at every width.
+ * below it on narrow ones; above or below the text at every width. The text lines up as the owner
+ * chose (`align`); on phones the button is always centred. An image beside the text opens full size in a lightbox.
  */
-export function HeroBlock({ locale, block, headingLevel = 2, priority = false }: HeroBlockProps) {
+export function HeroBlock({
+	locale,
+	block,
+	headingLevel = 2,
+	priority = false,
+	title = "",
+}: HeroBlockProps) {
+	const lightboxRef = useRef<LightboxHandle>(null);
+	const rootRef = useRef<HTMLDivElement>(null);
 	const Heading = headingLevel === 1 ? "h1" : "h2";
 	const external = block.cta !== null && isHttpUrl(block.cta.url);
 	const { media, mediaPosition } = block;
-	const beside = media !== null && (mediaPosition === "left" || mediaPosition === "right");
+	const name = block.heading ?? title;
+	const centered = block.align === "center";
+	const hasText = block.heading !== null || block.text !== null || block.cta !== null;
+	const beside =
+		media !== null && hasText && (mediaPosition === "left" || mediaPosition === "right");
+	const image = media?.type === "image" ? media : null;
+	// Only an image beside the text opens: above, below or alone it already has the full width.
+	const opens = image !== null && beside;
 	const mediaElement = media && (
 		<BlockMedia
 			locale={locale}
 			media={media}
 			sizes={beside ? SIDE_SIZES : FULL_SIZES}
 			priority={priority}
+			fitScreen
+			onOpen={opens ? () => lightboxRef.current?.open(0) : undefined}
+			alt={image ? image.image.alt || name : undefined}
 			className={cn("bg-surface-muted", mediaPosition === "left" && "lg:order-first")}
 		/>
 	);
 	return (
 		<div
+			ref={rootRef}
 			className={cn(
 				"grid items-center gap-x-12 gap-y-8",
 				beside && mediaPosition === "right" && "lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
@@ -47,25 +71,47 @@ export function HeroBlock({ locale, block, headingLevel = 2, priority = false }:
 			)}
 		>
 			{mediaPosition === "above" && mediaElement}
-			<div className={cn(!beside && "max-w-3xl")}>
-				<Heading className="text-4xl font-semibold tracking-tight sm:text-5xl">
-					{block.heading}
-				</Heading>
-				{block.text && (
-					<p className="mt-5 text-lg text-pretty whitespace-pre-line text-ink-muted">
-						{block.text}
-					</p>
-				)}
-				{block.cta && (
-					<Button asChild className="mt-8">
-						<a href={block.cta.url}>
-							{block.cta.label}
-							{external && <ExternalLinkIcon size={18} />}
-						</a>
-					</Button>
-				)}
-			</div>
+			{hasText && (
+				<div
+					className={cn(
+						!beside && "max-w-3xl",
+						centered && "text-center",
+						centered && !beside && "mx-auto",
+						"*:first:mt-0",
+					)}
+				>
+					{block.heading && (
+						<Heading className="text-4xl font-semibold tracking-tight sm:text-5xl">
+							{block.heading}
+						</Heading>
+					)}
+					{block.text && (
+						<p className="mt-5 text-lg text-pretty whitespace-pre-line text-ink-muted">
+							{block.text}
+						</p>
+					)}
+					{block.cta && (
+						<div className="mt-8 max-md:text-center">
+							<Button asChild>
+								<a href={block.cta.url}>
+									{block.cta.label}
+									{external && <ExternalLinkIcon size={18} />}
+								</a>
+							</Button>
+						</div>
+					)}
+				</div>
+			)}
 			{mediaPosition !== "above" && mediaElement}
+			{opens && (
+				<Lightbox
+					ref={lightboxRef}
+					locale={locale}
+					title={name}
+					items={[image]}
+					sourceFor={() => rootRef.current?.querySelector("button img") ?? null}
+				/>
+			)}
 		</div>
 	);
 }

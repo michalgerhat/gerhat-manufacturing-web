@@ -30,6 +30,19 @@ describe("storeLinks", () => {
 		]);
 	});
 
+	it("keeps a coming-soon link without a URL or price, whatever was entered", () => {
+		expect(
+			storeLinks([
+				{ platform: "coming-soon", url: null, price: null, currency: "CZK" },
+				{ platform: "coming-soon", url: "https://example.com/secret", price: 99, currency: "CZK" },
+				{ platform: "etsy", url: null, price: null, currency: "CZK" },
+			]),
+		).toEqual([
+			{ platform: "coming-soon", url: null, price: null },
+			{ platform: "coming-soon", url: null, price: null },
+		]);
+	});
+
 	it("handles a missing list", () => {
 		expect(storeLinks(undefined)).toEqual([]);
 	});

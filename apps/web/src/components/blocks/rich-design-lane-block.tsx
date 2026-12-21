@@ -51,11 +51,13 @@ const MEDIA_SIZES = "(min-width: 64rem) 50vw, (min-width: 48rem) 60vw, 100vw";
 export function RichDesignLaneBlock({ locale, block, priority = false }: RichDesignLaneBlockProps) {
 	const id = useId();
 	const { media } = block;
+	const hasText = block.heading !== null || block.text !== null;
+	const Wrapper = block.heading ? "section" : "div";
 	const right = block.mediaPosition === "right";
 
 	return (
-		<section
-			aria-labelledby={id}
+		<Wrapper
+			aria-labelledby={block.heading ? id : undefined}
 			className={cn(
 				laneVars,
 				panelVars,
@@ -99,27 +101,32 @@ export function RichDesignLaneBlock({ locale, block, priority = false }: RichDes
 					</div>
 				</div>
 			)}
-			<div
-				className={cn(
-					// Positioned, so it paints over the media reaching down behind it.
-					"relative mb-6 text-center",
-					// Centred over the cards: clear of the lane's fading end next to the media.
-					media &&
-						(right
-							? "md:col-start-1 md:row-start-1 md:pe-[calc(var(--lane-fade)-var(--lane-overlap))]"
-							: "md:col-start-2 md:row-start-1 md:ps-[calc(var(--lane-fade)-var(--lane-overlap))]"),
-				)}
-			>
-				<h2 id={id} className={blockHeadingClass}>
-					{block.heading}
-				</h2>
-				{block.text && (
-					<p className="mx-auto mt-2 max-w-2xl text-pretty whitespace-pre-line text-ink-muted">
-						{block.text}
-					</p>
-				)}
-			</div>
+			{hasText && (
+				<div
+					className={cn(
+						// Positioned, so it paints over the media reaching down behind it.
+						"relative mb-6 text-center",
+						// Centred over the cards: clear of the lane's fading end next to the media.
+						media &&
+							(right
+								? "md:col-start-1 md:row-start-1 md:pe-[calc(var(--lane-fade)-var(--lane-overlap))]"
+								: "md:col-start-2 md:row-start-1 md:ps-[calc(var(--lane-fade)-var(--lane-overlap))]"),
+					)}
+				>
+					{block.heading && (
+						<h2 id={id} className={blockHeadingClass}>
+							{block.heading}
+						</h2>
+					)}
+					{block.text && (
+						<p className="mx-auto mt-2 max-w-2xl text-pretty whitespace-pre-line text-ink-muted">
+							{block.text}
+						</p>
+					)}
+				</div>
+			)}
 			<LaneTrack
+				cardHeadingLevel={block.heading ? 3 : 2}
 				locale={locale}
 				designs={block.designs}
 				// A background video has no poster to prioritise, so the first cover is the likely LCP.
@@ -161,7 +168,7 @@ export function RichDesignLaneBlock({ locale, block, priority = false }: RichDes
 					className="pointer-events-none absolute -inset-x-[clamp(1rem,4vw,2rem)] top-[calc(-1*var(--block-space,0px))] bottom-[calc(-1*var(--block-space,0px))] shadow-[inset_0_-28px_28px_-28px_rgb(0_0_0/0.12)] md:-inset-x-(--lane-gutter)"
 				/>
 			)}
-		</section>
+		</Wrapper>
 	);
 }
 

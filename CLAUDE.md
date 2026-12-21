@@ -32,6 +32,7 @@ Catalog of 3D-printable designs (en/cs). Full plan and progress: `docs/PLAN.md`.
 - Saving the English version creates any missing locale as a copy. A copy still equal to the English text follows it and is published with it, until someone translates it. Existing content is backfilled on startup. `pnpm --filter @gerhat/cms check:locale-sync` covers this. **The web app must read relations (categories, tags, parent, featured categories) from the default-locale (en) published version** and only localized fields from the requested locale. Exception: relations inside localized dynamic-zone blocks (Home's design lanes) are localized with the block and read from the requested locale.
 - After changing a schema: restart Strapi, run `pnpm cms:types`, commit the schema, Strapi's `types/generated` and `packages/cms-types/src/cms.gen.ts` together.
 - Renaming or deleting a field drops its data on deploy. Call it out in the PR.
+- Renaming an enumeration value needs a data migration, or Strapi refuses to save content still holding the old one: a TypeScript file in `apps/cms/database/migrations` (`up(knex)`), run once on the next startup from `dist`.
 - The web app reads Strapi with a read-only API token, server-side only. The Public role has no permissions.
 
 ## Conventions

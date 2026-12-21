@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { CmsImage } from "#/components/ui/cms-image";
 import { ExpandIcon } from "#/icons";
 import { cn } from "#/lib/cn";
@@ -18,6 +19,8 @@ export interface BlockMediaProps {
 	openLabel?: string;
 	/** The image's alt text, when it differs from its own (a gallery's fallback, see `galleryAlts`). */
 	alt?: string;
+	/** Never taller than the screen: it gets narrower instead (`fit-screen` in styles.css). */
+	fitScreen?: boolean;
 	/** Classes for the element itself: the image, the open button or the video. */
 	className?: string;
 	/** Extra classes for the image inside the open button. */
@@ -37,9 +40,14 @@ export function BlockMedia({
 	onOpen,
 	openLabel,
 	alt,
-	className,
+	fitScreen = false,
+	className: ownClassName,
 	imageClassName,
 }: BlockMediaProps) {
+	const { width, height } = media.type === "image" ? media.image : media;
+	const fit = fitScreen && width && height;
+	const className = cn(fit && "fit-screen", ownClassName);
+	const style = fit ? ({ "--media-ratio": width / height } as CSSProperties) : undefined;
 	if (media.type === "image") {
 		const image = (
 			<CmsImage
@@ -47,6 +55,7 @@ export function BlockMedia({
 				alt={alt}
 				sizes={sizes}
 				loading={priority ? "high" : "lazy"}
+				style={onOpen ? undefined : style}
 				className={cn("h-auto w-full", imageClassName, !onOpen && className)}
 			/>
 		);
@@ -55,6 +64,7 @@ export function BlockMedia({
 			<button
 				type="button"
 				onClick={onOpen}
+				style={style}
 				aria-label={openLabel ?? m.lightbox_open({}, { locale })}
 				className={cn("group/open focus-ring relative block w-full cursor-zoom-in", className)}
 			>
@@ -73,6 +83,7 @@ export function BlockMedia({
 			preload="metadata"
 			width={media.width ?? 1600}
 			height={media.height ?? 900}
+			style={style}
 			aria-label={media.label || m.block_video_title({}, { locale })}
 			className={cn("h-auto w-full bg-neutral-950", className)}
 		>

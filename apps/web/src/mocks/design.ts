@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, type Design, type Locale } from "@gerhat/cms-types";
+import { accentTheme } from "#/lib/accent";
 import { toBlocks } from "#/lib/blocks";
 import { galleryItems } from "#/lib/media";
 import { storeLinks as storeLinksOf } from "#/lib/store-links";
@@ -15,6 +16,10 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 	const primary = shared.primaryCategory ? names.get(shared.primaryCategory.documentId) : undefined;
 	const tagNames = new Map(tags(locale).map((tag) => [tag.documentId, tag.name]));
 	const storeLinks = storeLinksOf(shared.storeLinks);
+	const blocks =
+		design.kind === "halo"
+			? toBlocks(design.body, { resolve: (url) => url, fallbackStoreLinks: storeLinks })
+			: [];
 	return {
 		slug: design.slug,
 		kind: design.kind,
@@ -26,16 +31,15 @@ export function designPageFixture(locale: Locale, slug = "standard-design-1"): D
 			(url) => url,
 		),
 		storeLinks,
-		specs: (design.specs ?? []).map(({ label, value }) => ({ label, value })),
+		specs: (design.specs ?? []).map(({ label, value }) => ({ label, value: value.trim() })),
 		tags: (shared.tags ?? []).flatMap((tag) => tagNames.get(tag.documentId) ?? []),
 		categories: primary ? [{ slug: primary.slug, name: primary.name }] : [],
 		related: designCardsFixture(locale)
 			.filter((card) => card.slug !== slug)
 			.slice(0, 4),
-		blocks:
-			design.kind === "halo"
-				? toBlocks(design.body, { resolve: (url) => url, fallbackStoreLinks: storeLinks })
-				: [],
+		blocks,
+		detailsPosition: (blocks.length > 0 && shared.detailsPosition) || "top",
+		accent: design.kind === "halo" ? accentTheme(shared.accentColor) : null,
 		video: videoFixture(design.video),
 		summary: null,
 		seo: { metaTitle: null, metaDescription: null, image: null, noindex: false },

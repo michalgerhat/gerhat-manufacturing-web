@@ -27,4 +27,8 @@ describe("generate", () => {
 		expect(output).toMatch(/\tcover\?: Media \| null;/);
 		expect(output).toMatch(/\tkind: "standard" \| "halo";/);
 	});
+
+	it("types a colour picker as the string it stores", () => {
+		expect(output).toMatch(/\taccentColor: string \| null;/);
+	});
 });

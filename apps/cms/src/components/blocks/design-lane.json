@@ -7,13 +7,16 @@
   },
   "attributes": {
     "heading": {
-      "type": "string",
-      "required": true
+      "type": "string"
     },
     "designs": {
       "type": "relation",
       "relation": "oneToMany",
       "target": "api::design.design"
+    },
+    "anchor": {
+      "type": "string",
+      "regex": "^[a-z0-9]+(-[a-z0-9]+)*$"
     }
   }
 }

@@ -237,6 +237,14 @@ interface DesignFixture {
 	details?: boolean;
 	/** More gallery images than fit in a row of thumbnails. */
 	manyImages?: boolean;
+	/** Where a halo design's standard content goes; with `bottom` or `hidden` it has `imageBody`. */
+	detailsPosition?: Design["detailsPosition"];
+	/** A halo design's own accent colour. */
+	accentColor?: string;
+	/** Related designs picked by hand (document ids, in order). */
+	related?: string[];
+	/** The owner turned the related designs off. */
+	noRelated?: true;
 	sortIndex: number | null;
 	/** Localized titles; a missing locale means no published translation there. */
 	title: Partial<Record<Locale, string>>;
@@ -270,6 +278,8 @@ const designFixtures: DesignFixture[] = [
 		documentId: "proj-3",
 		slug: "standard-design-3",
 		tags: ["tag-3"],
+		// Only one without a Czech translation.
+		related: ["proj-7"],
 		details: true,
 		kind: "standard",
 		categories: ["cat-a2a"],
@@ -280,6 +290,8 @@ const designFixtures: DesignFixture[] = [
 		documentId: "proj-4",
 		slug: "standard-design-4",
 		details: true,
+		// Itself and one without a Czech translation are left out on the site.
+		related: ["proj-halo", "proj-4", "proj-7", "proj-5"],
 		kind: "standard",
 		categories: ["cat-a2"],
 		sortIndex: null,
@@ -288,6 +300,7 @@ const designFixtures: DesignFixture[] = [
 	{
 		documentId: "proj-5",
 		slug: "standard-design-5",
+		noRelated: true,
 		tags: ["tag-2"],
 		details: true,
 		manyImages: true,
@@ -310,6 +323,8 @@ const designFixtures: DesignFixture[] = [
 		slug: "halo-design",
 		tags: ["tag-1", "tag-3"],
 		details: true,
+		// Teal: dark enough to be used as it is.
+		accentColor: "#0F766E",
 		kind: "halo",
 		categories: ["cat-a", "cat-b1"],
 		sortIndex: 0,
@@ -334,6 +349,9 @@ const designFixtures: DesignFixture[] = [
 			categories: ["cat-d"],
 			sortIndex: null,
 			title: both(`Item ${index + 1}`),
+			// Two halo designs whose blocks open the page.
+			...(index === 28 && { kind: "halo", detailsPosition: "bottom", details: true }),
+			...(index === 29 && { kind: "halo", detailsPosition: "hidden", details: true }),
 		}),
 	),
 ];
@@ -365,36 +383,48 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 		{
 			__component: "blocks.hero",
 			id: 1,
+			anchor: null,
 			heading: t(locale, "Hero heading"),
 			text: t(locale, "Hero text."),
 			media: placeholderMedia("hero", 1920, 1080),
 			mediaPosition: "right",
+			align: "left",
 			ctaLabel: t(locale, "Hero action"),
 			ctaUrl: "https://example.com/store/item",
 		},
-		{ __component: "blocks.rich-text", id: 2, body: placeholderMarkdown(locale) },
+		{ __component: "blocks.rich-text", id: 2, anchor: null, body: placeholderMarkdown(locale) },
 		{
 			__component: "blocks.media-text",
 			id: 3,
+			anchor: null,
 			heading: t(locale, "Media + text"),
 			body: placeholderMarkdown(locale),
 			media: placeholderMedia("media-text", 1000, 1000),
 			mediaPosition: "right",
 		},
 		{
+			__component: "blocks.image",
+			id: 11,
+			image: placeholderMedia("image", 1920, 1080),
+			fullWidth: false,
+			anchor: "image",
+		},
+		{
 			__component: "blocks.gallery",
 			id: 4,
+			anchor: null,
 			heading: t(locale, "Gallery"),
 			items: [
 				placeholderMedia("block-wide", 1920, 1080),
 				placeholderMedia("block-square", 1000, 1000),
 				placeholderMedia("block-tall", 900, 1200),
 			],
-			layout: "grid",
+			layout: "row",
 		},
 		{
 			__component: "blocks.video",
 			id: 5,
+			anchor: null,
 			heading: t(locale, "Video"),
 			file: null,
 			embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
@@ -405,18 +435,23 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 		{
 			__component: "blocks.feature-grid",
 			id: 6,
+			anchor: null,
 			heading: t(locale, "Features"),
-			items: (["material", "clock", "layers"] as const).map((icon, index) => ({
-				id: index + 1,
-				icon,
+			// Square SVG icons, as the owner uploads them; the last feature has none.
+			items: [1, 2, 3].map((n, index) => ({
+				id: n,
+				icon: n < 3 ? placeholderMedia(`icon-${n}`, 48, 48) : null,
+				// The second keeps its own colours.
+				tintIcon: n !== 2,
 				title: t(locale, `Feature ${index + 1}`),
 				text: t(locale, "Feature text."),
 			})),
 		},
-		{ __component: "blocks.specs", id: 7, heading: t(locale, "Specs"), items: specs },
+		{ __component: "blocks.specs", id: 7, anchor: null, heading: t(locale, "Specs"), items: specs },
 		{
 			__component: "blocks.steps",
 			id: 8,
+			anchor: null,
 			heading: t(locale, "Steps"),
 			items: [1, 2, 3].map((n) => ({
 				id: n,
@@ -428,6 +463,7 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 		{
 			__component: "blocks.large-heading",
 			id: 9,
+			anchor: null,
 			above: "“",
 			heading: t(locale, "Quote text."),
 			below: "Author",
@@ -435,9 +471,62 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 		{
 			__component: "blocks.store-cta",
 			id: 10,
+			anchor: null,
 			heading: t(locale, "Get it"),
 			text: t(locale, "CTA text."),
 			links: [],
+		},
+	];
+}
+
+/**
+ * Blocks that open a page: an image across the screen, a hero without a heading whose button leads
+ * to the standard content, an image in the page column, a Store CTA with a store that is coming
+ * soon, and text with an anchor. None has a heading of its own.
+ */
+export function imageBody(locale: Locale): NonNullable<Design["body"]> {
+	return [
+		{
+			__component: "blocks.image",
+			id: 1,
+			image: placeholderMedia("image-full", 1920, 800),
+			fullWidth: true,
+			anchor: null,
+		},
+		{
+			__component: "blocks.hero",
+			id: 2,
+			heading: null,
+			text: t(locale, "Hero text."),
+			media: null,
+			mediaPosition: "right",
+			align: "left",
+			ctaLabel: t(locale, "To details"),
+			ctaUrl: "#details",
+			anchor: null,
+		},
+		{
+			__component: "blocks.image",
+			id: 3,
+			image: placeholderMedia("image-contained", 1000, 1000),
+			fullWidth: false,
+			anchor: "photo",
+		},
+		{
+			__component: "blocks.store-cta",
+			id: 4,
+			heading: null,
+			text: null,
+			links: [
+				{
+					id: 1,
+					platform: "coming-soon",
+					url: null,
+					price: null,
+					currency: "CZK",
+				},
+			],
+			anchor: "get",
 		},
 	];
 }
@@ -483,6 +572,7 @@ export function designs(locale: Locale): Design[] {
 								heading: null,
 								file: null,
 								embedUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+								anchor: null,
 								orientation: "horizontal",
 								poster: placeholderMedia("design-video-poster", 1920, 1080),
 								caption: t(locale, "Design video caption"),
@@ -495,6 +585,7 @@ export function designs(locale: Locale): Design[] {
 									embedUrl: "https://www.youtube.com/watch?v=mOFw8Q8zpjs",
 									orientation: "vertical",
 									poster: null,
+									anchor: null,
 									caption: t(locale, "Vertical video caption"),
 								}
 							: fixture.slug === "standard-design-4"
@@ -508,6 +599,7 @@ export function designs(locale: Locale): Design[] {
 											mime: "video/mp4",
 										},
 										embedUrl: null,
+										anchor: null,
 										orientation: "horizontal",
 										poster: null,
 										caption: t(locale, "Uploaded video caption"),
@@ -542,7 +634,21 @@ export function designs(locale: Locale): Design[] {
 						]
 					: [],
 				sortIndex: fixture.sortIndex,
-				body: fixture.kind === "halo" ? haloBody(locale) : [],
+				detailsPosition: fixture.detailsPosition ?? "top",
+				accentColor: fixture.accentColor ?? null,
+				relatedDesigns: (fixture.related ?? []).flatMap((id) => {
+					const related = designFixtures.find((other) => other.documentId === id);
+					return related
+						? [{ ...meta(related.documentId, DEFAULT_LOCALE), slug: related.slug }]
+						: [];
+				}) as Design[],
+				showRelatedDesigns: !fixture.noRelated,
+				body:
+					fixture.kind !== "halo"
+						? []
+						: fixture.detailsPosition
+							? imageBody(locale)
+							: haloBody(locale),
 				seo: seoFixture(fixture.documentId, locale),
 			},
 		];
@@ -592,11 +698,13 @@ export function home(locale: Locale): Home {
 	return {
 		...meta("home", locale),
 		hero: {
+			anchor: null,
 			id: 1,
 			heading: t(locale, "Home hero heading"),
 			text: t(locale, "Home hero text."),
 			media: placeholderMedia("home-hero", 1920, 1080),
 			mediaPosition: "right",
+			align: "left",
 			ctaLabel: t(locale, "Hero action"),
 			ctaUrl: `/${locale}/category/category-a`,
 		},
@@ -605,6 +713,7 @@ export function home(locale: Locale): Home {
 			{
 				__component: "blocks.design-lane",
 				id: 1,
+				anchor: null,
 				heading: t(locale, "Featured designs"),
 				// More than fit a row, and more than the four a phone shows.
 				designs: inOrder(designs(locale), [
@@ -620,12 +729,14 @@ export function home(locale: Locale): Home {
 			{
 				__component: "blocks.design-lane",
 				id: 2,
+				anchor: null,
 				heading: t(locale, "New designs"),
 				designs: inOrder(designs(locale), ["proj-6", "proj-5"]),
 			},
 			{
 				__component: "blocks.rich-design-lane",
 				id: 4,
+				anchor: null,
 				heading: t(locale, "Rich lane heading"),
 				text: t(locale, "Rich lane text."),
 				mediaPosition: "left",
@@ -644,6 +755,7 @@ export function home(locale: Locale): Home {
 			{
 				__component: "blocks.rich-design-lane",
 				id: 5,
+				anchor: null,
 				heading: t(locale, "Rich lane, media right"),
 				text: null,
 				mediaPosition: "right",
@@ -652,7 +764,7 @@ export function home(locale: Locale): Home {
 				ctaLabel: null,
 				ctaUrl: null,
 			},
-			{ __component: "blocks.rich-text", id: 3, body: placeholderMarkdown(locale) },
+			{ __component: "blocks.rich-text", id: 3, anchor: null, body: placeholderMarkdown(locale) },
 		],
 		seo: null,
 	};

@@ -1,0 +1,26 @@
+{
+  "collectionName": "components_blocks_images",
+  "info": {
+    "displayName": "Image",
+    "icon": "picture",
+    "description": "One image on its own, without a title or caption"
+  },
+  "attributes": {
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ],
+      "required": true
+    },
+    "fullWidth": {
+      "type": "boolean",
+      "default": false
+    },
+    "anchor": {
+      "type": "string",
+      "regex": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  }
+}

@@ -5,6 +5,8 @@ export function getRouter() {
 	return createRouter({
 		routeTree,
 		scrollRestoration: true,
+		// Page navigations jump; only links to a place on the same page scroll smoothly (styles.css).
+		scrollRestorationBehavior: "instant",
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
 	});

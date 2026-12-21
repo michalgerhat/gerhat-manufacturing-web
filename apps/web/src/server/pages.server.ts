@@ -11,8 +11,8 @@ import {
 	toCard,
 	withTexts,
 } from "./catalog.server";
-import { CmsError, cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
-import { blocksPopulate } from "./design.server";
+import { cmsGetSingle, cmsMediaUrl, MEDIA_FIELDS } from "./cms.server";
+import { blocksPopulate, withBlocks } from "./design.server";
 import { indexableSingleLocales } from "./indexable.server";
 import { seoPopulate, toSeo } from "./seo.server";
 
@@ -79,13 +79,9 @@ function loadSharedHome(): Promise<SharedHome | null> {
 
 type LocalizedHome = Pick<Home, "hero" | "blocks"> & { seo?: RawSeo };
 
-/**
- * The Home's localized fields. A CMS that doesn't have the rich design lane yet (the web
- * deployed before it) rejects its populate with a 400: then the home loads without rich lanes,
- * which that CMS can't hold anyway, rather than failing.
- */
-async function loadLocalizedHome(locale: Locale): Promise<LocalizedHome | null> {
-	const load = (blocks: typeof homeBlocksPopulate) =>
+/** The Home's localized fields. */
+function loadLocalizedHome(locale: Locale): Promise<LocalizedHome | null> {
+	return withBlocks(homeBlocksPopulate, `Home (${locale})`, (blocks) =>
 		cmsGetSingle<LocalizedHome>("/home", {
 			locale,
 			populate: {
@@ -93,19 +89,8 @@ async function loadLocalizedHome(locale: Locale): Promise<LocalizedHome | null> 
 				blocks,
 				seo: seoPopulate,
 			},
-		});
-	try {
-		return await load(homeBlocksPopulate);
-	} catch (error) {
-		if (!(error instanceof CmsError) || error.status !== 400) throw error;
-		const { "blocks.rich-design-lane": _, ...on } = homeBlocksPopulate.on;
-		// Another bad query fails again without the lane: then the first error is the one to see.
-		const home = await load({ on } as typeof homeBlocksPopulate).catch(() => {
-			throw error;
-		});
-		console.warn(`Home (${locale}): the CMS rejected the rich design lane; loaded without it`);
-		return home;
-	}
+		}),
+	);
 }
 
 export interface HomePageData {
@@ -217,11 +202,13 @@ type AboutContent = Omit<AboutPageData, "availableLocales" | "alternateLocales">
 /** The About page's content in a locale, or `null` without a translation that can render. */
 function loadAboutContent(locale: Locale): Promise<AboutContent | null> {
 	return cached(`about:page:${locale}`, TTL_MS, async () => {
-		const about = await cmsGetSingle<LocalizedAbout>("/about", {
-			locale,
-			fields: ["title"],
-			populate: { blocks: blocksPopulate, seo: seoPopulate },
-		});
+		const about = await withBlocks(blocksPopulate, `About (${locale})`, (blocks) =>
+			cmsGetSingle<LocalizedAbout>("/about", {
+				locale,
+				fields: ["title"],
+				populate: { blocks, seo: seoPopulate },
+			}),
+		);
 		if (!hasTitle(about)) return null;
 		return {
 			title: about.title.trim(),

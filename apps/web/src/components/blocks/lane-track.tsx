@@ -47,6 +47,8 @@ export interface LaneTrackProps {
 	 * the panel, and are gone once they come to rest.
 	 */
 	panel?: "start" | "end";
+	/** The cards' heading level: under the lane's own heading, or in its place without one. */
+	cardHeadingLevel?: 2 | 3;
 	className?: string;
 }
 
@@ -61,7 +63,14 @@ export interface LaneTrackProps {
  *
  * Expects `laneVars` on an ancestor.
  */
-export function LaneTrack({ locale, designs, priority = false, panel, className }: LaneTrackProps) {
+export function LaneTrack({
+	locale,
+	designs,
+	priority = false,
+	panel,
+	cardHeadingLevel = 3,
+	className,
+}: LaneTrackProps) {
 	const trackRef = useRef<HTMLUListElement>(null);
 	const edges = useScrollEdges(trackRef);
 	const controls = useIdle();
@@ -106,7 +115,7 @@ export function LaneTrack({ locale, designs, priority = false, panel, className 
 							<DesignCard
 								locale={locale}
 								design={design}
-								headingLevel={3}
+								headingLevel={cardHeadingLevel}
 								imageLoading={priority && index === 0 ? "high" : "lazy"}
 							/>
 						</li>

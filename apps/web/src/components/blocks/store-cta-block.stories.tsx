@@ -19,12 +19,13 @@ export const Default = meta.story({
 	},
 });
 
-export const DefaultHeading = meta.story({
+/** Only the buttons; the panel keeps a name for screen readers. */
+export const WithoutHeading = meta.story({
 	args: { block: { ...block, heading: null, text: null } },
 	play: async ({ canvasElement }) => {
-		await expect(
-			within(canvasElement).getByRole("heading", { name: "Get this design" }),
-		).toBeVisible();
+		const canvas = within(canvasElement);
+		await expect(canvas.queryByRole("heading")).toBeNull();
+		await expect(canvas.getByRole("region", { name: "Get this design" })).toBeVisible();
 	},
 });
 

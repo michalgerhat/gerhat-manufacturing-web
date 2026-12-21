@@ -152,6 +152,66 @@ for (const locale of ["en", "cs"] as const) {
 	});
 }
 
+for (const locale of ["en", "cs"] as const) {
+	test.describe(`a halo design opened by its blocks in ${locale}`, () => {
+		const soon = locale === "en" ? "Coming soon" : "Již brzy";
+
+		test("has the standard content below the blocks", async ({ page }) => {
+			const errors = collectErrors(page);
+			await page.goto(`/${locale}/design/item-29`);
+			// The blocks have no heading, so the title is the page's (hidden) one, and the standard
+			// content repeats it below them.
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Item 29`);
+			await expect(page.getByRole("navigation", { name: /Breadcrumbs|Drobečková/ })).toHaveCount(1);
+			const details = page.locator("#details");
+			await expect(details.getByRole("heading", { level: 2 })).toHaveText(`[${locale}] Item 29`);
+			await expect(details.getByRole("link", { name: /Printables/ })).toBeVisible();
+			const soonBox = await page.getByRole("button", { name: soon }).boundingBox();
+			const detailsBox = await details.boundingBox();
+			expect(detailsBox?.y).toBeGreaterThan(soonBox?.y ?? Number.POSITIVE_INFINITY);
+			expect(errors).toEqual([]);
+		});
+
+		test("shows only the blocks when the standard content is hidden", async ({ page }) => {
+			await page.goto(`/${locale}/design/item-30`);
+			await expect(page.getByRole("heading", { level: 1 })).toHaveText(`[${locale}] Item 30`);
+			await expect(page.getByRole("button", { name: soon })).toBeDisabled();
+			await expect(page.locator("#details")).toHaveCount(0);
+			await expect(page.getByRole("main").getByRole("link", { name: /Printables/ })).toHaveCount(0);
+		});
+
+		test("has no accessibility violations", async ({ page }) => {
+			await page.goto(`/${locale}/design/item-29`);
+			const results = await new AxeBuilder({ page })
+				.withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+	});
+}
+
+for (const width of [1280, 1024, 768, 375]) {
+	test(`image blocks fill the screen or stay in the page column at ${width} px`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto("/en/design/item-29");
+		const [client, scroll] = await page.evaluate(() => [
+			document.documentElement.clientWidth,
+			document.documentElement.scrollWidth,
+		]);
+		expect(scroll).toBe(client);
+		const full = await page.getByRole("img", { name: "Placeholder image-full" }).boundingBox();
+		expect(full?.x).toBeCloseTo(0, 0);
+		expect(full?.width).toBeCloseTo(client ?? 0, 0);
+		const photo = await page
+			.getByRole("img", { name: "Placeholder image-contained" })
+			.boundingBox();
+		expect(photo?.x).toBeGreaterThanOrEqual(15);
+		expect(photo?.width).toBeLessThanOrEqual(1000);
+	});
+}
+
 test("related designs share the primary category", async ({ page }) => {
 	await page.goto("/en/design/standard-design-1");
 	const related = page.getByRole("region", { name: "Related designs" });
@@ -159,6 +219,48 @@ test("related designs share the primary category", async ({ page }) => {
 		"[en] Standard design 2",
 		"[en] Standard design 7 (not translated)",
 	]);
+});
+
+test("the gallery row runs from one edge of the window to the other", async ({ page }) => {
+	await page.goto("/en/design/halo-design");
+	const row = page.getByRole("region", { name: "[en] Gallery", exact: true }).getByRole("list");
+	const box = await row.boundingBox();
+	const width = await page.evaluate(() => document.documentElement.clientWidth);
+	expect(box?.x).toBeCloseTo(0, 0);
+	expect(box?.width).toBeCloseTo(width, 0);
+	// Nothing sticks out of the page.
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+});
+
+test("related designs picked in the CMS replace the automatic ones, in their order", async ({
+	page,
+}) => {
+	await page.goto("/en/design/standard-design-4");
+	const related = page.getByRole("region", { name: "Related designs" });
+	await expect(related.getByRole("heading", { level: 3 })).toHaveText([
+		"[en] Halo design",
+		"[en] Standard design 7 (not translated)",
+		"[en] Standard design 5",
+	]);
+});
+
+test("a design with related designs turned off has no such section", async ({ page }) => {
+	await page.goto("/en/design/standard-design-5");
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+	await expect(page.getByRole("region", { name: "Related designs" })).toHaveCount(0);
+});
+
+test("a halo design's accent colour styles its buttons", async ({ page }) => {
+	const background = async (path: string) => {
+		await page.goto(path);
+		return page
+			.getByRole("link", { name: "99 CZK – Our store" })
+			.first()
+			.evaluate((link) => getComputedStyle(link).backgroundColor);
+	};
+	expect(await background("/en/design/halo-design")).toBe("rgb(15, 118, 110)");
+	// Elsewhere the site's own accent.
+	expect(await background("/en/design/standard-design-1")).not.toBe("rgb(15, 118, 110)");
 });
 
 test("a design without details shows only what it has", async ({ page }) => {
