@@ -1,3 +1,8 @@
+/** An XML namespace prefix, as in `<s:script>`. */
+const PREFIX = "(?:[a-z_][\\w.-]*:)?";
+/** The start of a tag, with or without a prefix. */
+const TAG = `<${PREFIX}`;
+
 /**
  * Why an uploaded SVG is refused, or `null` when it is a plain drawing. The website shows SVGs as
  * images (`<img>`), where scripts never run, but the file's own URL opens it as a document, where
@@ -12,12 +17,15 @@ export function svgProblem(text: string): string | null {
 		// A plain public DOCTYPE (older Illustrator exports) is harmless; one with declarations isn't.
 		[/<!entity|<!doctype[^>]*\[/i.test(text), "entity declarations"],
 		[/&#|&[a-z][a-z0-9]*;/i.test(text), "encoded characters (entities)"],
-		[/<script\b/i.test(text), "a script"],
+		// Tags may carry a namespace prefix (`<s:script xmlns:s="http://www.w3.org/2000/svg">`).
+		[new RegExp(`${TAG}script\\b`, "i").test(text), "a script"],
 		[
-			/<(foreignobject|iframe|embed|object|html|body|link|meta|base)\b/i.test(text),
+			new RegExp(`${TAG}(foreignobject|iframe|embed|object|html|body|link|meta|base)\\b`, "i").test(
+				text,
+			),
 			"embedded HTML",
 		],
-		[/\son[a-z]+\s*=/i.test(text), "an event handler (on… attribute)"],
+		[/[\s:]on[a-z]+\s*=/i.test(text), "an event handler (on… attribute)"],
 		[/(java|vb)script:|data:text\/html/.test(squeezed), "a script link"],
 		// CSS escapes (`@im\70ort`, `https\3a //`) would hide links from the checks around this one;
 		// they work in styles and in attributes alike, and plain drawings never need them.
@@ -37,7 +45,9 @@ export function svgProblem(text: string): string | null {
 
 /** The CSS in an SVG: its style elements and style attributes. */
 function cssOf(text: string): string[] {
-	const elements = [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+	const elements = [
+		...text.matchAll(new RegExp(`${TAG}style\\b[^>]*>([\\s\\S]*?)</${PREFIX}style>`, "gi")),
+	];
 	const attributes = [...text.matchAll(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi)];
 	return [...elements, ...attributes].map((match) => match[1]);
 }

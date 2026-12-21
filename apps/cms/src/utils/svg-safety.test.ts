@@ -29,6 +29,12 @@ describe("svgProblem", () => {
 	it("refuses anything that can run code or load other content", () => {
 		for (const bad of [
 			svg("<script>alert(1)</script>"),
+			svg('<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script>'),
+			svg('<h:iframe xmlns:h="http://www.w3.org/1999/xhtml" src="https://example.com"/>'),
+			svg('<rect s:onclick="alert(1)"/>'),
+			svg(
+				'<s:style xmlns:s="http://www.w3.org/2000/svg">.a{background:image-set("https://example.com/x.png" 1x)}</s:style>',
+			),
 			svg('<rect width="1" height="1"/>', ' onload="alert(1)"'),
 			svg('<a href="javascript:alert(1)"><text>x</text></a>'),
 			svg('<a href="java\nscript:alert(1)"><text>x</text></a>'),
