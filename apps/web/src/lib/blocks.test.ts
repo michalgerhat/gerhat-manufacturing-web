@@ -461,7 +461,11 @@ describe("tabs", () => {
 	it("shows the blocks of a single tab without tabs", () => {
 		const { intro, tabs } = split([text(1), tab(2, "Only"), text(3), tab(4, "Empty")]);
 		expect(ids(intro)).toEqual(["blocks.rich-text:1", "blocks.rich-text:3"]);
-		expect(tabs).toEqual([]);
+		expect(tabs).toEqual([]); // A link to the tab lands on its first block.
+		expect(intro[1]?.anchor).toBe("only");
+		// One with its own anchor keeps it.
+		const own = split([tab(1, "Only"), text(2, "mine")]).intro;
+		expect(own[0]?.anchor).toBe("mine");
 	});
 
 	it("gives every tab a unique anchor, its own when free, else one from its label", () => {

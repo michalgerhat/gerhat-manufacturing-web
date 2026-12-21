@@ -490,7 +490,8 @@ export interface DesignTab {
  * A design's body split at its Tab blocks: the blocks before the first Tab (`intro`, always
  * shown), then each Tab with the blocks after it up to the next one. A tab without blocks is left
  * out and reported through `onSkip`. A single tab left is no choice to offer: its blocks join the
- * intro, with no tabs.
+ * intro, with no tabs, the first one taking the tab's anchor unless it has its own, so a link to
+ * the tab (`#id`) still lands there.
  */
 export function splitTabs(
 	blocks: readonly Block[],
@@ -513,6 +514,13 @@ export function splitTabs(
 		if (tab.blocks.length === 0) onSkip?.("blocks.tab", `"${tab.label}" has no blocks`);
 		return tab.blocks.length > 0;
 	});
-	if (tabs.length === 1) return { intro: [...intro, ...(tabs[0]?.blocks ?? [])], tabs: [] };
+	const [only] = tabs;
+	if (tabs.length === 1 && only) {
+		const [first, ...rest] = only.blocks;
+		return {
+			intro: first ? [...intro, { ...first, anchor: first.anchor ?? only.id }, ...rest] : intro,
+			tabs: [],
+		};
+	}
 	return { intro, tabs };
 }
