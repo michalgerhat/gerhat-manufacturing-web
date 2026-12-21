@@ -1508,6 +1508,62 @@ test.describe("design tabs", () => {
 	});
 });
 
+test.describe("block carousels", () => {
+	const url = "/en/design/tabbed-design";
+	const mobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 1024;
+
+	test("a Media + text block's thumbnails, arrows and lightbox browse its files", async ({
+		page,
+	}) => {
+		await page.goto(url);
+		await hydrated(page);
+		const carousel = page.getByRole("region", { name: "Gallery: [en] In detail" });
+		// The main file once, though it is among the more media too.
+		await expect(carousel.getByRole("group", { name: /of 3$/ })).toHaveCount(3);
+		await carousel.getByRole("button", { name: "Show image 3" }).click();
+		await expect(carousel.getByRole("group", { name: "3 of 3" })).toBeInViewport();
+		if (!mobile(page)) {
+			await carousel.hover();
+			await carousel.getByRole("button", { name: "Next item" }).click();
+			await expect(carousel.getByRole("group", { name: "1 of 3" })).toBeInViewport();
+		}
+		await carousel.getByRole("button", { name: "Show image 2" }).click();
+		await expect(carousel.getByRole("group", { name: "2 of 3" })).toBeInViewport();
+		await carousel.getByRole("button", { name: "Open image 2 full size" }).click();
+		const lightbox = page.getByRole("dialog", { name: "[en] In detail" });
+		await expect(lightbox.getByText("2 / 3")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(lightbox).toBeHidden();
+	});
+
+	test("a step's thumbnails work with the keyboard, and its images open its own lightbox", async ({
+		page,
+	}) => {
+		await page.goto(`${url}?tab=build-guide`);
+		await hydrated(page);
+		const carousel = page.getByRole("region", { name: "Gallery: [en] Step 1" });
+		await carousel.getByRole("button", { name: "Show image 3" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(carousel.getByRole("group", { name: "3 of 3" })).toBeInViewport();
+		await carousel.getByRole("button", { name: "Open image 3 full size" }).click();
+		const lightbox = page.getByRole("dialog", { name: "[en] Step 1" });
+		await expect(lightbox.getByText("3 / 3")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(lightbox).toBeHidden();
+		// The step with one image opens the steps' lightbox, which has only that one.
+		await page
+			.getByRole("region", { name: "[en] Assembly", exact: true })
+			.getByRole("listitem")
+			.filter({ hasText: "[en] Step 2" })
+			.getByRole("button", { name: "Open image 1 full size" })
+			.click();
+		const steps = page.getByRole("dialog", { name: "[en] Assembly" });
+		await expect(steps.getByRole("img", { name: "Placeholder tabs-step-2" })).toBeVisible();
+		await steps.getByRole("button", { name: "Close" }).click();
+		await expect(steps).toBeHidden();
+	});
+});
+
 test.describe("search", () => {
 	const openSearch = async (page: Page, czech = false) => {
 		await page

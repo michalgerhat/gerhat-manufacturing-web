@@ -547,6 +547,12 @@ export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
 			heading: t(locale, "In detail"),
 			body: placeholderMarkdown(locale),
 			media: placeholderMedia("tabs-detail", 1000, 1000),
+			// A carousel beside the text; the main file again is shown once.
+			moreMedia: [
+				placeholderMedia("tabs-detail-wide", 1600, 900),
+				placeholderMedia("tabs-detail", 1000, 1000),
+				placeholderMedia("tabs-detail-tall", 900, 1200),
+			],
 			mediaPosition: "right",
 		},
 		tab(6, "Bill of materials", "bill-of-materials"),
@@ -567,11 +573,19 @@ export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
 			id: 10,
 			anchor: "assembly",
 			heading: t(locale, "Assembly"),
+			// The first step has a carousel, the second one image.
 			items: [1, 2].map((n) => ({
 				id: n,
 				title: t(locale, `Step ${n}`),
 				body: t(locale, "Step text."),
-				media: null,
+				media: placeholderMedia(`tabs-step-${n}`, 1000, 1000),
+				moreMedia:
+					n === 1
+						? [
+								placeholderMedia("tabs-step-1-b", 1600, 900),
+								placeholderMedia("tabs-step-1-c", 900, 1200),
+							]
+						: [],
 			})),
 		},
 		tab(11, "Resources", null),

@@ -94,7 +94,7 @@ export const blocksPopulate = {
 	on: {
 		"blocks.hero": { populate: { media } },
 		"blocks.rich-text": { populate: "*" },
-		"blocks.media-text": { populate: { media } },
+		"blocks.media-text": { populate: { media, moreMedia: media } },
 		"blocks.image": { populate: { image: media } },
 		"blocks.gallery": { populate: { items: media } },
 		"blocks.video": { populate: { file: media, poster: media } },
@@ -102,15 +102,15 @@ export const blocksPopulate = {
 		"blocks.specs": { populate: "*" },
 		"blocks.store-cta": { populate: "*" },
 		"blocks.large-heading": { populate: "*" },
-		"blocks.steps": { populate: { items: { populate: { media } } } },
+		"blocks.steps": { populate: { items: { populate: { media, moreMedia: media } } } },
 	},
 };
 
 /**
  * Loads a page with its blocks. A CMS that doesn't have the newest fields yet (the web deployed
- * before it) rejects their populate with a 400: then the page loads without the Image block and
- * with features' icons unpopulated (that CMS has only their old names, which the site ignores),
- * rather than failing.
+ * before it) rejects their populate with a 400: then the page loads without the Image and Tab
+ * blocks, without the more media of Media + text and steps, and with features' icons unpopulated
+ * (that CMS has only their old names, which the site ignores), rather than failing.
  */
 export async function withBlocks<P extends { on: typeof blocksPopulate.on }, T>(
 	populate: P,
@@ -126,7 +126,12 @@ export async function withBlocks<P extends { on: typeof blocksPopulate.on }, T>(
 			"blocks.tab": _tab,
 			...rest
 		} = populate.on as P["on"] & { "blocks.tab"?: unknown };
-		const on = { ...rest, "blocks.feature-grid": { populate: "*" } } as unknown as P["on"];
+		const on = {
+			...rest,
+			"blocks.feature-grid": { populate: "*" },
+			"blocks.media-text": { populate: { media } },
+			"blocks.steps": { populate: { items: { populate: { media } } } },
+		} as unknown as P["on"];
 		// Another bad query fails again without the block: then the first error is the one to see.
 		const page = await load({ ...populate, on }).catch(() => {
 			throw error;

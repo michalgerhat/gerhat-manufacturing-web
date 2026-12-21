@@ -20,6 +20,14 @@
       ],
       "required": true
     },
+    "moreMedia": {
+      "type": "media",
+      "multiple": true,
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
+    },
     "mediaPosition": {
       "type": "enumeration",
       "enum": [

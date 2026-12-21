@@ -59,7 +59,8 @@ export interface StepItem {
 	title: string;
 	/** Markdown. */
 	body: string | null;
-	media: GalleryItem | null;
+	/** The step's media, then its more media, each file once: none, one, or a carousel's. */
+	media: GalleryItem[];
 }
 
 /** A block ready to render: text trimmed (blank = `null`), URLs checked, media resolved. */
@@ -84,7 +85,8 @@ export type Block = {
 			type: "media-text";
 			heading: string | null;
 			body: string | null;
-			media: GalleryItem | null;
+			/** The media, then the more media, each file once: one, or a carousel's. */
+			media: GalleryItem[];
 			mediaPosition: "left" | "right";
 	  }
 	| {
@@ -254,6 +256,9 @@ export function toBlocks(
 	{ resolve, fallbackStoreLinks = [], resolveDesigns, onSkip }: BlockOptions,
 ): Block[] {
 	const media = (file: Media | null | undefined) => (file ? mediaItem(file, resolve) : null);
+	// A main file and more (absent from a CMS that doesn't have the field yet), each file once.
+	const files = (main: Media | null | undefined, more: readonly Media[] | null | undefined) =>
+		galleryItems([...(main ? [main] : []), ...(more ?? [])], resolve);
 	const image = (file: Media | null | undefined) =>
 		file?.mime.startsWith("image/") ? imageData(file, resolve) : null;
 
@@ -316,8 +321,8 @@ export function toBlocks(
 			case "blocks.media-text": {
 				const heading = text(block.heading);
 				const body = text(block.body);
-				const file = media(block.media);
-				if (!heading && !body && !file) return skip("empty");
+				const file = files(block.media, block.moreMedia);
+				if (!heading && !body && file.length === 0) return skip("empty");
 				return [
 					{
 						key,
@@ -428,7 +433,9 @@ export function toBlocks(
 			case "blocks.steps": {
 				const items = (block.items ?? []).flatMap((item): StepItem[] => {
 					const title = text(item.title);
-					return title ? [{ title, body: text(item.body), media: media(item.media) }] : [];
+					return title
+						? [{ title, body: text(item.body), media: files(item.media, item.moreMedia) }]
+						: [];
 				});
 				if (items.length === 0) return skip("no steps");
 				return [{ key, type: "steps", heading: text(block.heading), items }];

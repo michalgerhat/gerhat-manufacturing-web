@@ -1,12 +1,20 @@
 import { useRef } from "react";
+import { DesignGallery } from "#/components/design/design-gallery";
 import { galleryAlts, Lightbox, type LightboxHandle } from "#/components/design/lightbox";
 import { Markdown } from "#/components/ui/markdown";
 import type { Block } from "#/lib/blocks";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
+import type { SizeRule } from "#/lib/media";
 import { m } from "#/paraglide/messages";
 import { BlockMedia } from "./block-media";
 import { BlockSection } from "./block-section";
+
+/** A step's media column: 18rem from `md` up, else under the text. */
+const STEP_MEDIA_SIZES: readonly SizeRule[] = [
+	{ media: "(min-width: 48rem)", width: 18, unit: "rem" },
+	{ width: 80, unit: "vw" },
+];
 
 export interface StepsBlockProps {
 	locale: Locale;
@@ -17,10 +25,11 @@ export interface StepsBlockProps {
 
 /**
  * Numbered steps on a timeline, centred on the page: each with a title, Markdown text and an
- * optional image right beside it (below it on narrow screens). All steps share one grid
- * (`subgrid`), so the text column is only as wide as the widest text needs (up to 28rem) and the
- * images line up. The list is an `<ol>`, so the numbers are also in the markup. An image opens
- * the lightbox, which browses all the steps' images.
+ * optional image right beside it (below it on narrow screens), or several as a small carousel with
+ * thumbnails. All steps share one grid (`subgrid`), so the text column is only as wide as the
+ * widest text needs (up to 28rem) and the images line up. The list is an `<ol>`, so the numbers
+ * are also in the markup. A step's single image opens the lightbox, which browses the single
+ * images of all the steps; a carousel's image opens the carousel's own.
  */
 export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 	// Under the block's h2, or in its place when it has none, so the outline skips no level.
@@ -28,12 +37,18 @@ export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 	const listRef = useRef<HTMLOListElement>(null);
 	const lightboxRef = useRef<LightboxHandle>(null);
 	const name = block.heading ?? title;
-	const images = block.items.flatMap(({ media }) => (media?.type === "image" ? [media] : []));
+	// The steps with one file each; a step with several has its own carousel.
+	const single = (step: (typeof block.items)[number]) =>
+		step.media.length === 1 ? step.media[0] : undefined;
+	const images = block.items.flatMap((step) => {
+		const media = single(step);
+		return media?.type === "image" ? [media] : [];
+	});
 	const alts = galleryAlts(images, name, locale);
 	// Back from the lightbox, focus the image the visitor ended on.
 	const onLightboxClose = (index: number) =>
 		listRef.current?.querySelectorAll<HTMLElement>("[data-step-image] button")[index]?.focus();
-	const hasMedia = block.items.some((step) => step.media !== null);
+	const hasMedia = block.items.some((step) => step.media.length > 0);
 	return (
 		<BlockSection heading={block.heading} headingClassName="text-center">
 			<ol
@@ -46,7 +61,8 @@ export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 				)}
 			>
 				{block.items.map((step, index) => {
-					const image = step.media?.type === "image" ? images.indexOf(step.media) : -1;
+					const media = single(step);
+					const image = media?.type === "image" ? images.indexOf(media) : -1;
 					return (
 						<li
 							// Titles can repeat; the position is the stable identity.
@@ -80,14 +96,25 @@ export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 									</Markdown>
 								)}
 							</div>
-							{step.media && (
+							{step.media.length > 1 && (
+								<div className="col-start-2 mt-4 min-w-0 md:col-start-3 md:mt-0">
+									<DesignGallery
+										locale={locale}
+										title={step.title}
+										items={step.media}
+										aboveFold={false}
+										stageSizes={STEP_MEDIA_SIZES}
+									/>
+								</div>
+							)}
+							{media && (
 								<div
 									data-step-image={image >= 0 || undefined}
 									className="col-start-2 mt-4 md:col-start-3 md:mt-0"
 								>
 									<BlockMedia
 										locale={locale}
-										media={step.media}
+										media={media}
 										sizes="(min-width: 48rem) 18rem, 80vw"
 										onOpen={() => lightboxRef.current?.open(image)}
 										openLabel={m.gallery_open({ index: image + 1 }, { locale })}

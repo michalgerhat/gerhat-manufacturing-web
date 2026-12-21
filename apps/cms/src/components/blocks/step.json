@@ -19,6 +19,14 @@
         "images",
         "videos"
       ]
+    },
+    "moreMedia": {
+      "type": "media",
+      "multiple": true,
+      "allowedTypes": [
+        "images",
+        "videos"
+      ]
     }
   }
 }

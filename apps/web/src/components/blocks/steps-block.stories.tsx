@@ -1,5 +1,7 @@
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { galleryItems } from "#/lib/media";
 import { blockFixture } from "#/mocks/blocks";
+import { placeholderMedia } from "#/mocks/fixtures";
 import preview from "../../../.storybook/preview";
 import { StepsBlock } from "./steps-block";
 
@@ -22,7 +24,40 @@ export const Default = meta.story({
 });
 
 export const WithoutMedia = meta.story({
-	args: { block: { ...block, items: block.items.map((step) => ({ ...step, media: null })) } },
+	args: { block: { ...block, items: block.items.map((step) => ({ ...step, media: [] })) } },
+});
+
+/** The first step has several photos: a small carousel with thumbnails of its own. */
+export const WithCarousel = meta.story({
+	args: {
+		block: {
+			...block,
+			items: block.items.map((step, index) =>
+				index === 0
+					? {
+							...step,
+							media: galleryItems(
+								[
+									placeholderMedia("step-1-a", 1000, 1000),
+									placeholderMedia("step-1-b", 1600, 900),
+									placeholderMedia("step-1-c", 900, 1200),
+								],
+								(url) => url,
+							),
+						}
+					: step,
+			),
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const carousel = canvas.getByRole("region", { name: "Gallery: [en] Step 1" });
+		const thumbnails = within(carousel).getAllByRole("button", { name: /^Show image/ });
+		await expect(thumbnails).toHaveLength(3);
+		await userEvent.click(thumbnails[1] as HTMLElement);
+		// The stage scrolls to it, then the thumbnail shows it is the current one.
+		await waitFor(() => expect(thumbnails[1]).toHaveAttribute("aria-current", "true"));
+	},
 });
 
 export const Mobile = meta.story({

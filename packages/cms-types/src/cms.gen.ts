@@ -73,6 +73,7 @@ export interface BlocksMediaText {
 	heading: string | null;
 	body: string | null;
 	media?: Media | null;
+	moreMedia?: Media[];
 	mediaPosition: "left" | "right" | null;
 	anchor: string | null;
 }
@@ -111,6 +112,7 @@ export interface BlocksStep {
 	title: string;
 	body: string | null;
 	media?: Media | null;
+	moreMedia?: Media[];
 }
 
 /** Steps · Source: components/blocks/steps.json */

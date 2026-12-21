@@ -238,6 +238,24 @@ describe("loadDesignPage", () => {
 		);
 	});
 
+	it("loads a design without more media from a CMS that doesn't have them yet", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		server.use(
+			http.get("*/api/designs/proj-tabs", ({ request }) => {
+				if (!decodeURIComponent(request.url).includes("moreMedia")) return undefined;
+				return HttpResponse.json(
+					{ data: null, error: { status: 400, name: "ValidationError" } },
+					{ status: 400 },
+				);
+			}),
+		);
+		const data = await loadDesignPage({ locale: "en", slug: "tabbed-design" });
+		expect(data?.blocks[0]).toMatchObject({ type: "hero" });
+		expect(warn).toHaveBeenCalledWith(
+			"Design proj-tabs (en): the CMS rejected the newest block fields; loaded without them",
+		);
+	});
+
 	it("loads a design without tabs from a CMS that doesn't have them yet", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		server.use(
@@ -316,6 +334,12 @@ describe("loadDesignPage", () => {
 		}
 		expect(query).toContain(
 			"populate[body][on][blocks.steps][populate][items][populate][media][fields][0]=url",
+		);
+		expect(query).toContain(
+			"populate[body][on][blocks.steps][populate][items][populate][moreMedia][fields][0]=url",
+		);
+		expect(query).toContain(
+			"populate[body][on][blocks.media-text][populate][moreMedia][fields][0]=url",
 		);
 	});
 

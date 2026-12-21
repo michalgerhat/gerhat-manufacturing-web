@@ -392,6 +392,62 @@ describe("toBlocks", () => {
 	});
 });
 
+describe("more media", () => {
+	const ids = (items: { id: string }[]) => items.map((item) => item.id);
+	const wide = placeholderMedia("wide", 1600, 900);
+	const square = placeholderMedia("square", 1000, 1000);
+	const tall = placeholderMedia("tall", 900, 1200);
+
+	it("puts a Media + text block's media first, then its more media, each file once", () => {
+		const [block] = toBlocks(
+			[
+				{
+					__component: "blocks.media-text",
+					id: 1,
+					heading: "Heading",
+					body: null,
+					media: square,
+					moreMedia: [wide, square, tall],
+					mediaPosition: "left",
+					anchor: null,
+				},
+			],
+			{ resolve },
+		);
+		expect(block?.type === "media-text" && ids(block.media)).toEqual([
+			square.documentId,
+			wide.documentId,
+			tall.documentId,
+		]);
+	});
+
+	it("gives each step its media and more media, and a CMS without the field one file", () => {
+		const [block] = toBlocks(
+			[
+				{
+					__component: "blocks.steps",
+					id: 1,
+					heading: null,
+					anchor: null,
+					items: [
+						{ id: 1, title: "Several", body: null, media: wide, moreMedia: [tall] },
+						{ id: 2, title: "One", body: null, media: square },
+						{ id: 3, title: "None", body: null, media: null, moreMedia: [] },
+						{ id: 4, title: "Only more", body: null, media: null, moreMedia: [tall] },
+					],
+				},
+			] as never,
+			{ resolve },
+		);
+		expect(block?.type === "steps" && block.items.map((step) => ids(step.media))).toEqual([
+			[wide.documentId, tall.documentId],
+			[square.documentId],
+			[],
+			[tall.documentId],
+		]);
+	});
+});
+
 describe("tabs", () => {
 	const text = (id: number, anchor: string | null = null) =>
 		({ __component: "blocks.rich-text", id, body: `Text ${id}`, anchor }) as const;

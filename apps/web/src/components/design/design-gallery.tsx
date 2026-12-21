@@ -32,6 +32,8 @@ export interface DesignGalleryProps {
 	items: GalleryItem[];
 	/** Whether the gallery is in the first screenful: its first image then loads with high priority. */
 	aboveFold?: boolean;
+	/** How wide the stage is shown, for picking each image's file; by default the design page's. */
+	stageSizes?: readonly SizeRule[];
 }
 
 /**
@@ -40,7 +42,13 @@ export interface DesignGalleryProps {
  * show while the pointer moves and fade out when it rests; touch screens swipe and get no
  * arrows. Without JavaScript the carousel still scrolls and snaps.
  */
-export function DesignGallery({ locale, title, items, aboveFold = true }: DesignGalleryProps) {
+export function DesignGallery({
+	locale,
+	title,
+	items,
+	aboveFold = true,
+	stageSizes = STAGE_SIZES,
+}: DesignGalleryProps) {
 	const trackRef = useRef<HTMLDivElement>(null);
 	const lightboxRef = useRef<LightboxHandle>(null);
 	const [status, setStatus] = useState("");
@@ -118,7 +126,7 @@ export function DesignGallery({ locale, title, items, aboveFold = true }: Design
 									<CmsImage
 										image={item.image}
 										alt={alts[index]}
-										sizes={containedSizes(item.image, STAGE_RATIO, STAGE_SIZES)}
+										sizes={containedSizes(item.image, STAGE_RATIO, stageSizes)}
 										loading={index === 0 && aboveFold ? "high" : "lazy"}
 										className="size-full object-contain"
 									/>
