@@ -2,6 +2,7 @@ import type { Core } from "@strapi/strapi";
 import { backfillLocales, registerLocaleSync } from "./locale-sync";
 import { DEFAULT_LOCALE, LOCALES } from "./locales";
 import { registerRevalidate } from "./revalidate";
+import { registerStoreLinkCheck } from "./store-link-check";
 import { backfillVideoSizes, registerVideoSize } from "./video-size";
 
 type LocaleService = {
@@ -15,6 +16,7 @@ export default {
 	register({ strapi }: { strapi: Core.Strapi }) {
 		registerLocaleSync(strapi);
 		registerRevalidate(strapi);
+		registerStoreLinkCheck(strapi);
 		registerVideoSize(strapi);
 	},
 

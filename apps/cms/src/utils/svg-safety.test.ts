@@ -38,6 +38,11 @@ describe("svgProblem", () => {
 			svg('<image href="https://example.com/x.png"/>'),
 			svg('<image xlink:href="https://example.com/x.png"/>'),
 			svg("<style>@import 'https://example.com/x.css';</style>"),
+			svg("<style>@im\\70ort 'https://example.com/x.css';</style>"),
+			svg("<style>.a{fill:url(https\\3a //example.com/x.svg#a)}</style>"),
+			svg('<rect fill="url(https\\3a //example.com/x.svg#a)"/>'),
+			svg(`<style>.a{background:image-set("https://example.com/x.png" 1x)}</style>`),
+			svg(`<rect style='mask:image-set("//example.com/x.png" 1x)'/>`),
 			`<!DOCTYPE svg [<!ENTITY x "y">]>${svg("<text>&x;</text>")}`,
 			"<html><body>not an svg</body></html>",
 		]) {

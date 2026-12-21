@@ -19,8 +19,13 @@ export function svgProblem(text: string): string | null {
 		],
 		[/\son[a-z]+\s*=/i.test(text), "an event handler (on… attribute)"],
 		[/(java|vb)script:|data:text\/html/.test(squeezed), "a script link"],
+		// CSS escapes (`@im\70ort`, `https\3a //`) would hide links from the checks around this one;
+		// they work in styles and in attributes alike, and plain drawings never need them.
+		[text.includes("\\"), "a backslash (CSS escape)"],
 		[
-			/@import|url\(\s*['"]?\s*(https?:|\/\/)/i.test(text),
+			/@import|url\(\s*['"]?\s*(https?:|\/\/)/i.test(text) ||
+				// A quoted address in CSS needs no `url(`: `image-set("https://…")`.
+				cssOf(text).some((css) => /['"(]\s*(https?:|\/\/)/i.test(css)),
 			"a link to an outside file in its styles",
 		],
 		[/[\s:]href\s*=\s*['"]\s*(https?:|\/\/)/i.test(text), "a link to an outside file"],
@@ -28,4 +33,11 @@ export function svgProblem(text: string): string | null {
 	const found = checks.find(([failed]) => failed);
 	if (found) return found[1];
 	return /<svg\b/i.test(text) ? null : "no <svg> element";
+}
+
+/** The CSS in an SVG: its style elements and style attributes. */
+function cssOf(text: string): string[] {
+	const elements = [...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+	const attributes = [...text.matchAll(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi)];
+	return [...elements, ...attributes].map((match) => match[1]);
 }

@@ -4,8 +4,8 @@ const MIN_CONTRAST = 4.5;
 type Rgb = [number, number, number];
 
 const WHITE: Rgb = [255, 255, 255];
-/** The site's ink (`--color-ink`), the dark text on a light accent. */
-const INK: Rgb = [24, 24, 27];
+/** The dark text on a light accent: pure black, as one of white or black always reaches 4.5:1. */
+const BLACK: Rgb = [0, 0, 0];
 
 function parseHex(value: string): Rgb | null {
 	const match = /^#?(?:([0-9a-f]{3})|([0-9a-f]{6})(?:[0-9a-f]{2})?)$/i.exec(value.trim());
@@ -43,7 +43,7 @@ export interface AccentTheme {
 	fill: string;
 	/** A button's background on hover: a step further from its text colour. */
 	fillHover: string;
-	/** Text on the fill: white or the site's ink, whichever contrasts more. */
+	/** Text on the fill: white or black, whichever contrasts more. */
 	onFill: string;
 	/**
 	 * Links, icons, focus rings and other accent text on the white page: the colour as chosen, or,
@@ -63,17 +63,17 @@ export interface AccentTheme {
 export function accentTheme(value: string | null | undefined): AccentTheme | null {
 	const fill = value ? parseHex(value) : null;
 	if (!fill) return null;
-	const whiteText = contrast(fill, WHITE) >= contrast(fill, INK);
+	const whiteText = contrast(fill, WHITE) >= contrast(fill, BLACK);
 	let text = fill;
 	for (let amount = 0.01; contrast(text, WHITE) < MIN_CONTRAST && amount <= 1; amount += 0.01) {
-		text = mix(fill, [0, 0, 0], amount);
+		text = mix(fill, BLACK, amount);
 	}
 	return {
 		fill: toHex(fill),
-		fillHover: toHex(mix(fill, whiteText ? [0, 0, 0] : WHITE, 0.15)),
-		onFill: toHex(whiteText ? WHITE : INK),
+		fillHover: toHex(mix(fill, whiteText ? BLACK : WHITE, 0.15)),
+		onFill: toHex(whiteText ? WHITE : BLACK),
 		text: toHex(text),
-		textHover: toHex(mix(text, [0, 0, 0], 0.2)),
+		textHover: toHex(mix(text, BLACK, 0.2)),
 		soft: toHex(mix(fill, WHITE, 0.9)),
 	};
 }

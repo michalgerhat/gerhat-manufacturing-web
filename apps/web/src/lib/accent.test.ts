@@ -17,10 +17,10 @@ describe("accentTheme", () => {
 		});
 	});
 
-	it("keeps a light colour as the fill, with ink text on it, and darkens only its text shade", () => {
+	it("keeps a light colour as the fill, with black text on it, and darkens only its text shade", () => {
 		const theme = accentTheme("#ffcc00");
 		expect(theme?.fill).toBe("#ffcc00");
-		expect(theme?.onFill).toBe("#18181b");
+		expect(theme?.onFill).toBe("#000000");
 		const text = rgb(theme?.text ?? "");
 		expect(contrast(text, white)).toBeGreaterThanOrEqual(4.5);
 		// Same hue: still yellow, only darker.
@@ -32,13 +32,22 @@ describe("accentTheme", () => {
 		for (const colour of ["#ffcc00", "#00ae42", "#fa6831", "#2b52fe", "#822ef5", "#ffffff"]) {
 			const theme = accentTheme(colour);
 			const fill = rgb(theme?.fill ?? "");
-			const other = theme?.onFill === "#ffffff" ? rgb("#18181b") : white;
+			const other = theme?.onFill === "#ffffff" ? rgb("#000000") : white;
 			expect(contrast(fill, rgb(theme?.onFill ?? ""))).toBeGreaterThanOrEqual(
 				contrast(fill, other),
 			);
 			expect(contrast(rgb(theme?.text ?? ""), white)).toBeGreaterThanOrEqual(4.5);
 			// A tinted icon on its tile: at least 3:1, as graphics need.
 			expect(contrast(rgb(theme?.text ?? ""), rgb(theme?.soft ?? ""))).toBeGreaterThanOrEqual(3);
+		}
+	});
+
+	it("keeps text on the fill at 4.5:1 for mid-tones too", () => {
+		for (const colour of ["#777777", "#757575", "#808080", "#e5484d", "#3e9b4f", "#0091ff"]) {
+			const theme = accentTheme(colour);
+			expect(contrast(rgb(theme?.fill ?? ""), rgb(theme?.onFill ?? ""))).toBeGreaterThanOrEqual(
+				4.5,
+			);
 		}
 	});
 
