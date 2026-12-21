@@ -59,7 +59,7 @@ const SHOW_RELATED_DESIGNS_HINT =
 
 /** A Media + text block's or a step's files: one, or several as a carousel. */
 const carouselHint = (required: boolean) =>
-	`${required ? "At least one" : "Optional. One or more"} image or video. Several become a carousel with thumbnails, in this order. A click on an image opens it full screen.`;
+	`${required ? "At least one image or video." : "Optional. One or more images or videos."} Several become a carousel with thumbnails, in this order. A click on an image opens it full screen.`;
 
 const ANCHOR_HINT =
 	"Optional. A name to link to this block with, e.g. “hardware” for a button that leads to #hardware. Lowercase letters, numbers and dashes, each name once per page (“details” is taken by the design's gallery and store buttons).";
