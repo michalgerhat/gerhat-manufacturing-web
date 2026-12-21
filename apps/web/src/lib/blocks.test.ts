@@ -392,13 +392,13 @@ describe("toBlocks", () => {
 	});
 });
 
-describe("more media", () => {
+describe("several files", () => {
 	const ids = (items: { id: string }[]) => items.map((item) => item.id);
 	const wide = placeholderMedia("wide", 1600, 900);
 	const square = placeholderMedia("square", 1000, 1000);
 	const tall = placeholderMedia("tall", 900, 1200);
 
-	it("puts a Media + text block's media first, then its more media, each file once", () => {
+	it("gives a Media + text block its files in order, each once", () => {
 		const [block] = toBlocks(
 			[
 				{
@@ -406,8 +406,7 @@ describe("more media", () => {
 					id: 1,
 					heading: "Heading",
 					body: null,
-					media: square,
-					moreMedia: [wide, square, tall],
+					media: [square, wide, square, tall],
 					mediaPosition: "left",
 					anchor: null,
 				},
@@ -421,7 +420,7 @@ describe("more media", () => {
 		]);
 	});
 
-	it("gives each step its media and more media, and a CMS without the field one file", () => {
+	it("gives each step its files, also the one file of a CMS from before the field took several", () => {
 		const [block] = toBlocks(
 			[
 				{
@@ -430,10 +429,12 @@ describe("more media", () => {
 					heading: null,
 					anchor: null,
 					items: [
-						{ id: 1, title: "Several", body: null, media: wide, moreMedia: [tall] },
-						{ id: 2, title: "One", body: null, media: square },
-						{ id: 3, title: "None", body: null, media: null, moreMedia: [] },
-						{ id: 4, title: "Only more", body: null, media: null, moreMedia: [tall] },
+						{ id: 1, title: "Several", body: null, media: [wide, tall] },
+						{ id: 2, title: "One", body: null, media: [square] },
+						{ id: 3, title: "None", body: null, media: [] },
+						{ id: 4, title: "Not populated", body: null },
+						{ id: 5, title: "Older CMS", body: null, media: square },
+						{ id: 6, title: "Older CMS, none", body: null, media: null },
 					],
 				},
 			] as never,
@@ -443,7 +444,9 @@ describe("more media", () => {
 			[wide.documentId, tall.documentId],
 			[square.documentId],
 			[],
-			[tall.documentId],
+			[],
+			[square.documentId],
+			[],
 		]);
 	});
 });

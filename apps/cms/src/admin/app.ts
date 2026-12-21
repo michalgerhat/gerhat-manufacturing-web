@@ -57,8 +57,9 @@ const RELATED_DESIGNS_HINT =
 const SHOW_RELATED_DESIGNS_HINT =
 	"Off: no “Related designs” section on this design's page, neither the ones picked above nor automatic ones.";
 
-const MORE_MEDIA_HINT =
-	"Optional. More images or videos to show with the one above: together they become a carousel with thumbnails, the one above first, then these in their order. A click on an image opens it full screen.";
+/** A Media + text block's or a step's files: one, or several as a carousel. */
+const carouselHint = (required: boolean) =>
+	`${required ? "At least one" : "Optional. One or more"} image or video. Several become a carousel with thumbnails, in this order. A click on an image opens it full screen.`;
 
 const ANCHOR_HINT =
 	"Optional. A name to link to this block with, e.g. “hardware” for a button that leads to #hardware. Lowercase letters, numbers and dashes, each name once per page (“details” is taken by the design's gallery and store buttons).";
@@ -100,10 +101,10 @@ const COMPONENT_HINTS: Record<string, Record<string, string>> = {
 			"Optional. The tab's name in links: ?tab=build-guide opens it, and so does a button that leads to #build-guide. Lowercase letters, numbers and dashes. Empty: made from the label.",
 	},
 	"blocks.media-text": {
-		moreMedia: MORE_MEDIA_HINT,
+		media: carouselHint(true),
 	},
 	"blocks.step": {
-		moreMedia: MORE_MEDIA_HINT,
+		media: carouselHint(false),
 	},
 	"blocks.image": {
 		fullWidth:

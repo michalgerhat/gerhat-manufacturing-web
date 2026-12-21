@@ -14,14 +14,6 @@
     },
     "media": {
       "type": "media",
-      "multiple": false,
-      "allowedTypes": [
-        "images",
-        "videos"
-      ]
-    },
-    "moreMedia": {
-      "type": "media",
       "multiple": true,
       "allowedTypes": [
         "images",

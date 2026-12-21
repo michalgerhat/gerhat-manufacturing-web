@@ -414,7 +414,7 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 			anchor: null,
 			heading: t(locale, "Media + text"),
 			body: placeholderMarkdown(locale),
-			media: placeholderMedia("media-text", 1000, 1000),
+			media: [placeholderMedia("media-text", 1000, 1000)],
 			mediaPosition: "right",
 		},
 		{
@@ -472,7 +472,7 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 				id: n,
 				title: t(locale, `Step ${n}`),
 				body: t(locale, "Step text."),
-				media: placeholderMedia(`step-${n}`, 1000, 1000),
+				media: [placeholderMedia(`step-${n}`, 1000, 1000)],
 			})),
 		},
 		{
@@ -546,9 +546,9 @@ export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
 			anchor: null,
 			heading: t(locale, "In detail"),
 			body: placeholderMarkdown(locale),
-			media: placeholderMedia("tabs-detail", 1000, 1000),
-			// A carousel beside the text; the main file again is shown once.
-			moreMedia: [
+			// A carousel beside the text; the first file, picked again, shows once.
+			media: [
+				placeholderMedia("tabs-detail", 1000, 1000),
 				placeholderMedia("tabs-detail-wide", 1600, 900),
 				placeholderMedia("tabs-detail", 1000, 1000),
 				placeholderMedia("tabs-detail-tall", 900, 1200),
@@ -578,14 +578,15 @@ export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
 				id: n,
 				title: t(locale, `Step ${n}`),
 				body: t(locale, "Step text."),
-				media: placeholderMedia(`tabs-step-${n}`, 1000, 1000),
-				moreMedia:
-					n === 1
+				media: [
+					placeholderMedia(`tabs-step-${n}`, 1000, 1000),
+					...(n === 1
 						? [
 								placeholderMedia("tabs-step-1-b", 1600, 900),
 								placeholderMedia("tabs-step-1-c", 900, 1200),
 							]
-						: [],
+						: []),
+				],
 			})),
 		},
 		tab(11, "Resources", null),

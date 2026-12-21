@@ -236,7 +236,7 @@ function Thumbnails({
 			<ul
 				ref={trackRef}
 				// With a mouse, padding as wide as the buttons keeps them off the thumbnails at rest.
-				className="flex snap-x snap-mandatory scroll-px-1 justify-center-safe gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] pointer-fine:scroll-px-10 pointer-fine:px-10 motion-safe:scroll-smooth"
+				className="flex snap-x snap-mandatory scroll-px-1 justify-center-safe gap-3 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] pointer-fine:scroll-px-10 pointer-fine:px-10 motion-safe:scroll-smooth"
 			>
 				{items.map((item, index) => (
 					<li key={item.id} className="shrink-0 snap-start">
@@ -249,16 +249,21 @@ function Thumbnails({
 									? m.gallery_show({ index: index + 1 }, { locale })
 									: m.gallery_show_video({ index: index + 1 }, { locale })
 							}
-							// The current thumbnail gets a thick ring, not only a colour change.
-							className="focus-ring flex h-12 w-16 items-center justify-center overflow-hidden bg-surface-muted text-ink-muted opacity-70 ring-offset-2 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ink sm:h-15 sm:w-20"
+							// Each thumbnail is as wide as its image's shape needs (a video's is 4:3), framed by
+							// a thin light grey ring; the current one gets a thick dark ring, not only a
+							// colour change.
+							className={cn(
+								"focus-ring flex h-12 min-w-8 items-center justify-center overflow-hidden bg-surface-muted text-ink-muted opacity-70 ring-1 ring-line-strong ring-offset-2 transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-2 aria-[current=true]:ring-ink sm:h-15",
+								item.type === "video" && "w-16 sm:w-20",
+							)}
 						>
 							{item.type === "image" ? (
 								<CmsImage
 									image={item.image}
 									alt=""
-									sizes="5rem"
+									sizes="8rem"
 									loading="lazy"
-									className="size-full object-cover"
+									className="h-full w-auto max-w-none"
 								/>
 							) : (
 								<PlayIcon />

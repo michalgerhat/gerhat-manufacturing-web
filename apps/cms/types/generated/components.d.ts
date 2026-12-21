@@ -124,11 +124,10 @@ export interface BlocksMediaText extends Struct.ComponentSchema {
     anchor: Schema.Attribute.String;
     body: Schema.Attribute.RichText;
     heading: Schema.Attribute.String;
-    media: Schema.Attribute.Media<'images' | 'videos'> &
+    media: Schema.Attribute.Media<'images' | 'videos', true> &
       Schema.Attribute.Required;
     mediaPosition: Schema.Attribute.Enumeration<['left', 'right']> &
       Schema.Attribute.DefaultTo<'left'>;
-    moreMedia: Schema.Attribute.Media<'images' | 'videos', true>;
   };
 }
 
@@ -193,8 +192,7 @@ export interface BlocksStep extends Struct.ComponentSchema {
   };
   attributes: {
     body: Schema.Attribute.RichText;
-    media: Schema.Attribute.Media<'images' | 'videos'>;
-    moreMedia: Schema.Attribute.Media<'images' | 'videos', true>;
+    media: Schema.Attribute.Media<'images' | 'videos', true>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }

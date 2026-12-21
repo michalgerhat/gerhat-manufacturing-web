@@ -59,7 +59,7 @@ export interface StepItem {
 	title: string;
 	/** Markdown. */
 	body: string | null;
-	/** The step's media, then its more media, each file once: none, one, or a carousel's. */
+	/** The step's files, each once: none, one, or a carousel's. */
 	media: GalleryItem[];
 }
 
@@ -85,7 +85,7 @@ export type Block = {
 			type: "media-text";
 			heading: string | null;
 			body: string | null;
-			/** The media, then the more media, each file once: one, or a carousel's. */
+			/** The block's files, each once: one, or a carousel's. */
 			media: GalleryItem[];
 			mediaPosition: "left" | "right";
 	  }
@@ -256,9 +256,10 @@ export function toBlocks(
 	{ resolve, fallbackStoreLinks = [], resolveDesigns, onSkip }: BlockOptions,
 ): Block[] {
 	const media = (file: Media | null | undefined) => (file ? mediaItem(file, resolve) : null);
-	// A main file and more (absent from a CMS that doesn't have the field yet), each file once.
-	const files = (main: Media | null | undefined, more: readonly Media[] | null | undefined) =>
-		galleryItems([...(main ? [main] : []), ...(more ?? [])], resolve);
+	// A media field's files, each once. A CMS from before the field took several files (the web
+	// deployed before it) sends one file, not a list: `flat` takes either.
+	const files = (value: readonly Media[] | Media | null | undefined) =>
+		galleryItems([value ?? []].flat(), resolve);
 	const image = (file: Media | null | undefined) =>
 		file?.mime.startsWith("image/") ? imageData(file, resolve) : null;
 
@@ -321,7 +322,7 @@ export function toBlocks(
 			case "blocks.media-text": {
 				const heading = text(block.heading);
 				const body = text(block.body);
-				const file = files(block.media, block.moreMedia);
+				const file = files(block.media);
 				if (!heading && !body && file.length === 0) return skip("empty");
 				return [
 					{
@@ -433,9 +434,7 @@ export function toBlocks(
 			case "blocks.steps": {
 				const items = (block.items ?? []).flatMap((item): StepItem[] => {
 					const title = text(item.title);
-					return title
-						? [{ title, body: text(item.body), media: files(item.media, item.moreMedia) }]
-						: [];
+					return title ? [{ title, body: text(item.body), media: files(item.media) }] : [];
 				});
 				if (items.length === 0) return skip("no steps");
 				return [{ key, type: "steps", heading: text(block.heading), items }];

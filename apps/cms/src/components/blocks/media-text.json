@@ -13,20 +13,12 @@
     },
     "media": {
       "type": "media",
-      "multiple": false,
+      "multiple": true,
       "allowedTypes": [
         "images",
         "videos"
       ],
       "required": true
-    },
-    "moreMedia": {
-      "type": "media",
-      "multiple": true,
-      "allowedTypes": [
-        "images",
-        "videos"
-      ]
     },
     "mediaPosition": {
       "type": "enumeration",

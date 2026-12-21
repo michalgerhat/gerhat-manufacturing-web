@@ -42,9 +42,9 @@ export interface GalleryBlockProps {
  * lightbox, which browses the whole gallery.
  *
  * The row shows every file whole, at its own aspect ratio and all at one height, on one line across
- * the whole window, edge to edge, that scrolls sideways (snapping to each file's start). While the
- * files don't fill the window they are centred. A white fade marks each screen edge
- * with more to scroll to; with a mouse, previous/next buttons at the page column's edges move it a
+ * the whole window, that scrolls sideways (snapping to each file's start), as far from the screen's
+ * edges as the files are from each other. While the files don't fill the window they are centred. A white fade marks each screen edge
+ * with more to scroll to; with a mouse, previous/next buttons near the screen's edges move it a
  * file at a time, and touch screens swipe. A file wider than the window gets narrower, letterboxed.
  */
 export function GalleryBlock({ locale, block, title, priority = false }: GalleryBlockProps) {
@@ -71,9 +71,10 @@ export function GalleryBlock({ locale, block, title, priority = false }: Gallery
 				<>
 					<div className="relative" onPointerMove={controls.wake} onPointerEnter={controls.wake}>
 						<div className="full-bleed relative">
+							{/* As far from the screen's edges as the files are from each other, not glued to them. */}
 							<ul
 								ref={trackRef}
-								className="flex h-56 snap-x snap-mandatory justify-center-safe gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:h-80 sm:gap-4 lg:h-104 motion-safe:scroll-smooth"
+								className="flex h-56 scroll-px-3 px-3 snap-x snap-mandatory justify-center-safe gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:h-80 sm:scroll-px-4 sm:gap-4 sm:px-4 lg:h-104 motion-safe:scroll-smooth"
 							>
 								{block.items.map((item, index) => {
 									const ratio = ratioOf(item);
@@ -108,10 +109,16 @@ export function GalleryBlock({ locale, block, title, priority = false }: Gallery
 								data-visible={edges.end || undefined}
 								className={cn(fadeClass, "end-0 bg-linear-to-l")}
 							/>
+							{/* Near the screen's edges, like the row. */}
+							{(edges.start || edges.end) && (
+								<Arrows
+									locale={locale}
+									awake={controls.awake}
+									onStep={step}
+									className="inset-x-3 sm:inset-x-6"
+								/>
+							)}
 						</div>
-						{(edges.start || edges.end) && (
-							<Arrows locale={locale} awake={controls.awake} onStep={step} className="-inset-x-3" />
-						)}
 					</div>
 					<Lightbox
 						ref={lightboxRef}

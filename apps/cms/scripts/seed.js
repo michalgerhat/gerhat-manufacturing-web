@@ -263,7 +263,7 @@ async function seed(app) {
 			__component: "blocks.media-text",
 			heading: t(locale, "Media + text"),
 			body: markdown(locale),
-			media: img.square,
+			media: [img.square],
 			mediaPosition: "right",
 		},
 		{ __component: "blocks.image", image: img.wide, fullWidth: true, anchor: "image" },
@@ -299,7 +299,8 @@ async function seed(app) {
 			items: [1, 2, 3].map((i) => ({
 				title: t(locale, `Step ${i}`),
 				body: t(locale, "Step text."),
-				media: img.square,
+				// The first step's files are a carousel.
+				media: i === 1 ? [img.square, img.wide] : [img.square],
 			})),
 		},
 		{ __component: "blocks.tab", label: t(locale, "About") },

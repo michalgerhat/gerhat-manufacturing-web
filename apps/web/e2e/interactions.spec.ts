@@ -1518,7 +1518,7 @@ test.describe("block carousels", () => {
 		await page.goto(url);
 		await hydrated(page);
 		const carousel = page.getByRole("region", { name: "Gallery: [en] In detail" });
-		// The main file once, though it is among the more media too.
+		// The first file once, though it was picked twice.
 		await expect(carousel.getByRole("group", { name: /of 3$/ })).toHaveCount(3);
 		await carousel.getByRole("button", { name: "Show image 3" }).click();
 		await expect(carousel.getByRole("group", { name: "3 of 3" })).toBeInViewport();
