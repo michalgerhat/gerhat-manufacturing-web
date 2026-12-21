@@ -1299,6 +1299,62 @@ test.describe("design tabs", () => {
 		await expect(await panel(page, "Features")).toBeVisible();
 	});
 
+	/** The element sticks right under the header (to a pixel). */
+	const expectStuck = async (page: Page, target: Locator) => {
+		await expect
+			.poll(async () => {
+				const header = await page.getByRole("banner").boundingBox();
+				const box = await target.boundingBox();
+				return !!header && !!box && Math.abs(box.y - (header.y + header.height)) <= 1;
+			})
+			.toBe(true);
+	};
+
+	/** Scrolls to the end of a tab's open panel, far down its content. */
+	const scrollToEnd = async (page: Page, name: string) => {
+		await (await panel(page, name)).evaluate((element) =>
+			window.scrollTo({
+				top: element.getBoundingClientRect().bottom + window.scrollY - window.innerHeight,
+				behavior: "instant",
+			}),
+		);
+	};
+
+	test("the row of tabs stays at the top, and a tab opened there starts at its beginning", async ({
+		page,
+	}) => {
+		test.skip(narrow(page), "a row of tabs");
+		// A short screen, so the tab is taller than it.
+		await page.setViewportSize({ width: 1280, height: 320 });
+		await page.goto(`${url}?tab=build-guide`);
+		await hydrated(page);
+		await scrollToEnd(page, "Build guide");
+		await expectStuck(page, tab(page, "Features"));
+		await tab(page, "Features").click();
+		await expect(page).toHaveURL(/\/en\/design\/tabbed-design$/);
+		// The row stays in view (at the top, unless the page ends first), the new tab's content
+		// starting right under it.
+		await expectClearOfHeader(page, tab(page, "Features"));
+		const row = await tab(page, "Features").boundingBox();
+		const content = await (await panel(page, "Features")).boundingBox();
+		expect(Math.round(content?.y ?? 0)).toBe(Math.round((row?.y ?? 0) + (row?.height ?? 0)));
+	});
+
+	test("an open section's heading stays at the top, and closes back in place", async ({ page }) => {
+		test.skip(!narrow(page), "an accordion");
+		// A short screen, so the section is taller than it.
+		await page.setViewportSize({ width: page.viewportSize()?.width ?? 375, height: 360 });
+		await page.goto(`${url}?tab=build-guide`);
+		await hydrated(page);
+		await scrollToEnd(page, "Build guide");
+		await expectStuck(page, tab(page, "Build guide"));
+		await tab(page, "Build guide").tap();
+		await expect(tab(page, "Build guide")).toHaveAttribute("aria-expanded", "false");
+		// It stays in view (at the top, unless the page ends first), the next section's heading under it.
+		await expectClearOfHeader(page, tab(page, "Build guide"));
+		await expect(tab(page, "Resources")).toBeInViewport();
+	});
+
 	test("switching tabs loads nothing from the server", async ({ page }) => {
 		await page.goto(url);
 		await hydrated(page);

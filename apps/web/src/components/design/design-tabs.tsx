@@ -1,5 +1,4 @@
 import {
-	Fragment,
 	useEffect,
 	useEffectEvent,
 	useId,
@@ -12,6 +11,7 @@ import { flushSync } from "react-dom";
 import { BlockRenderer } from "#/components/blocks/block-renderer";
 import { ChevronDownIcon } from "#/icons";
 import type { DesignTab } from "#/lib/blocks";
+import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
 
 /** Tailwind's `md`: a row of tabs from here up, an accordion below. */
@@ -37,6 +37,19 @@ export interface TabLink {
 	hash: string;
 	push: boolean;
 }
+
+/** An element's `scroll-margin-top`, in pixels: where scrolling it into view puts it. */
+function scrollMargin(element: Element): number {
+	return Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+}
+
+/** Scrolls the page by `top` pixels at once, whatever the page's `scroll-behavior`. */
+function jumpBy(top: number) {
+	if (Math.abs(top) >= 1) window.scrollBy({ top, behavior: "instant" });
+}
+
+/** Whether the page the browser loaded has had its tabs' first look at the URL (`landOnTab`). */
+let documentLanded = false;
 
 export interface DesignTabsProps {
 	locale: Locale;
@@ -89,27 +102,56 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 	}
 	// A row of tabs always shows one, also after an accordion with all sections shut gets wider.
 	const shown = open ?? (wide ? first : null);
+	// A tab the visitor opens fades in; the one the page opens with doesn't.
+	const [switched, setSwitched] = useState(false);
 
 	const select = (id: string | null, link?: TabLink) => {
 		const tab = id === null || id === first ? undefined : id;
+		if (id !== null) setSwitched(true);
 		setOpen(id);
 		setRequested(tab);
 		onSelect?.(tab, link);
 	};
 
+	/**
+	 * Opens the tab of a button the visitor clicked, or closes its open section. What they clicked
+	 * stays where it is on the screen while the content around it changes: no jump.
+	 * - A row of tabs stuck under the header stays there; the page goes back to the start of the
+	 *   tab's content, under it, at once. A row further down the screen glides up to the top.
+	 * - A section's heading stays put as the open section above it, or its own, closes (the page
+	 *   moves by as much, at once). One that opens then glides up to the top.
+	 */
 	const toggle = (id: string) => {
-		if (id === shown) {
-			// The selected tab of a row stays selected; an open section closes.
-			if (!wide) select(null);
+		const root = rootRef.current;
+		const heading = document.getElementById(id);
+		if (!root || !heading) return;
+		if (wide) {
+			// The selected tab of a row stays selected.
+			if (id === shown) return;
+			const offset = root.getBoundingClientRect().top - scrollMargin(root);
+			flushSync(() => select(id));
+			if (offset < 0) jumpBy(root.getBoundingClientRect().top - scrollMargin(root));
+			else root.scrollIntoView();
 			return;
 		}
-		flushSync(() => select(id));
-		if (wide) return;
-		// The section above closed: keep the opened one's heading in view, clear of the header.
-		const heading = document.getElementById(id);
-		if (!heading) return;
-		const clearance = Number.parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
-		if (heading.getBoundingClientRect().top < clearance) heading.scrollIntoView();
+		const before = heading.getBoundingClientRect().top;
+		const opening = id !== shown;
+		flushSync(() => select(opening ? id : null));
+		jumpBy(heading.getBoundingClientRect().top - before);
+		// No `behavior`: the page's `scroll-behavior` applies (smooth, unless motion is reduced).
+		if (opening) heading.scrollIntoView();
+	};
+
+	/**
+	 * Brings an opened tab to the top of the screen, clear of the sticky header (`scroll-mt`), so its
+	 * content starts in view. From `md` up the row of tabs, which sticks there: the new tab starts at
+	 * its beginning, also when the visitor was far down the last one. Below, the section's heading,
+	 * as the one above it closes. No `behavior`: the page's `scroll-behavior` applies (smooth, unless
+	 * motion is reduced).
+	 */
+	const scrollToTab = (id: string) => {
+		const target = window.matchMedia(WIDE).matches ? rootRef.current : document.getElementById(id);
+		target?.scrollIntoView();
 	};
 
 	// React writes `hidden` as a boolean: closed panels become findable once the page runs.
@@ -127,7 +169,12 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 	 */
 	const reveal = useEffectEvent((hash: string, push: boolean): boolean => {
 		const root = rootRef.current;
-		const id = decodeURIComponent(hash.replace(/^#/, ""));
+		let id: string;
+		try {
+			id = decodeURIComponent(hash.replace(/^#/, ""));
+		} catch {
+			return false; // Not a valid escape (`#%E0`): nothing here has that id.
+		}
 		const target = id ? document.getElementById(id) : null;
 		if (!root || !target || !root.contains(target)) return false;
 		const tab =
@@ -135,9 +182,27 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 			target.closest("[data-tab-panel]")?.getAttribute("data-tab-panel");
 		if (!tab || tab === shown) return false;
 		flushSync(() => select(tab, { hash: id, push }));
+		if (tab === id) scrollToTab(tab);
 		// No `behavior`: the page's `scroll-behavior` applies (smooth, unless motion is reduced).
-		target.scrollIntoView();
+		else target.scrollIntoView();
 		return true;
+	});
+
+	/**
+	 * A page opened at a tab (`?tab=`, no anchor) scrolls down to that tab once it runs, also when
+	 * reloaded. Not after Back or Forward, where the router restores the visitor's place: on the
+	 * page the browser loaded (`loaded`), the navigation's type says so; on a later one the router
+	 * starts a new page at the top, so a scrolled one was restored.
+	 */
+	const landOnTab = useEffectEvent((loaded: boolean) => {
+		const restored = loaded
+			? performance
+					.getEntriesByType("navigation")
+					.some((entry) => (entry as PerformanceNavigationTiming).type === "back_forward")
+			: window.scrollY > 0;
+		if (window.location.hash || restored) return;
+		if (!selected || !tabs.some((tab) => tab.id === selected)) return;
+		scrollToTab(selected);
 	});
 
 	// Find in page revealed a closed panel itself: make its tab the open one.
@@ -169,30 +234,73 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 		document.addEventListener("click", onClick, { capture: true });
 		window.addEventListener("hashchange", onHashChange);
 		root?.addEventListener("beforematch", onBeforeMatch);
-		// After hydration, outside React's render: `reveal` renders synchronously.
-		const frame = requestAnimationFrame(onHashChange);
+		// After hydration, outside React's render: `reveal` renders synchronously. The page the browser
+		// loaded is the first one seen here, and only if it has this URL: a visit can start elsewhere.
+		const frame = requestAnimationFrame(() => {
+			const [entry] = performance.getEntriesByType("navigation");
+			const loaded = !documentLanded && entry?.name === window.location.href;
+			documentLanded = true;
+			if (!reveal(window.location.hash, false)) landOnTab(loaded);
+		});
+		// The height of what sticks under the header (`--tab-row`): the row of tabs, or an open
+		// section's heading, both as tall as their labels make them. A row of tabs that wraps onto more
+		// lines doesn't stick (`data-wrapped`): its tabs would stick on top of each other.
+		const measure = () => {
+			if (!root) return;
+			const headings = [...root.querySelectorAll<HTMLElement>("[data-tab-heading]")];
+			let row = 0;
+			if (window.matchMedia(WIDE).matches) {
+				const width = headings.reduce((sum, h) => sum + h.getBoundingClientRect().width, 0);
+				const wrapped = width > root.clientWidth + 0.5;
+				root.toggleAttribute("data-wrapped", wrapped);
+				if (!wrapped) row = headings[0]?.offsetHeight ?? 0;
+			} else {
+				root.removeAttribute("data-wrapped");
+				row = headings.find((h) => h.querySelector("[aria-expanded=true]"))?.offsetHeight ?? 0;
+			}
+			root.style.setProperty("--tab-row", `${row}px`);
+		};
+		const resize = new ResizeObserver(measure);
+		if (root) resize.observe(root);
 		return () => {
 			document.removeEventListener("click", onClick, { capture: true });
 			window.removeEventListener("hashchange", onHashChange);
 			root?.removeEventListener("beforematch", onBeforeMatch);
 			cancelAnimationFrame(frame);
+			resize.disconnect();
 		};
 	}, []);
 
 	return (
 		<div
 			ref={rootRef}
-			className="flex flex-col border-b border-line md:flex-row md:flex-wrap md:border-b-0"
+			// `--tab-row`: the height of what sticks under the header (set once the page runs), the row of
+			// tabs or an open section's heading: a block opened by its anchor stays clear of both
+			// (`scroll-mt`).
+			className={cn(
+				"group/tabs flex flex-col border-b border-line [--tab-row:calc(3.75rem+2px)] md:scroll-mt-(--site-header) md:flex-row md:flex-wrap md:border-b-0 md:[--tab-row:3.75rem]",
+				"[&_[data-tab-panel]_[id]]:scroll-mt-[calc(var(--site-header)+var(--tab-row)+0.5rem)] lg:[&_[data-tab-panel]_[id]]:scroll-mt-[calc(var(--site-header)+var(--tab-row)+1.5rem)]",
+			)}
 		>
 			{tabs.map((tab, index) => {
 				const isOpen = tab.id === shown;
 				const panelId = `${baseId}-panel-${index}`;
 				return (
-					<Fragment key={tab.id}>
-						{/* The anchor of the tab: kept clear of the sticky header when scrolled to. */}
+					// A section of the accordion, which its heading sticks in; from `md` up no box of its own
+					// (`contents`): the headings and panels line up in the root, the row of tabs sticking in it.
+					<div key={tab.id} className="md:contents">
+						{/* The anchor of the tab: scrolled to, it sits right under the sticky header
+						    (`--site-header`). It sticks there too, under the header (z-40): from `md` up the row
+						    of tabs; below, an open section's heading, out to the screen's edges and see-through
+						    like the header, till the section ends. */}
 						<h2
 							id={tab.id}
-							className="scroll-mt-20 border-t border-line md:border-t-0 lg:scroll-mt-24"
+							data-tab-heading
+							className={cn(
+								"scroll-mt-(--site-header) border-t border-line md:sticky md:top-(--site-header) md:z-30 md:border-t-0 md:group-data-wrapped/tabs:static",
+								isOpen &&
+									"max-md:full-bleed max-md:sticky max-md:top-(--site-header) max-md:z-30 max-md:border-b max-md:bg-surface/95 max-md:px-[clamp(1rem,4vw,2rem)] max-md:backdrop-blur-sm",
+							)}
 						>
 							<button
 								type="button"
@@ -202,11 +310,11 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 								aria-disabled={wide && isOpen ? true : undefined}
 								onClick={() => toggle(tab.id)}
 								className={[
-									"group focus-ring relative flex w-full cursor-pointer items-center gap-2 py-4 text-start text-lg font-semibold tracking-tight",
-									"md:w-auto md:px-4 md:py-3 md:text-base md:font-medium md:text-ink-muted md:hover:text-ink",
+									"group focus-ring relative flex w-full cursor-pointer items-center gap-2 py-4 text-start text-lg font-semibold tracking-tight transition-colors",
+									"md:w-auto md:px-6 md:py-4 md:text-lg md:text-ink-muted md:hover:text-ink",
 									"md:aria-disabled:cursor-default md:aria-expanded:text-accent md:aria-expanded:hover:text-accent",
 									// The selected tab's underline: a border, which forced colours keep.
-									"md:aria-expanded:after:absolute md:aria-expanded:after:inset-x-0 md:aria-expanded:after:bottom-0 md:aria-expanded:after:border-b-2 md:aria-expanded:after:border-current md:aria-expanded:after:content-['']",
+									"md:aria-expanded:after:absolute md:aria-expanded:after:inset-x-0 md:aria-expanded:after:bottom-0 md:aria-expanded:after:border-b-3 md:aria-expanded:after:border-current md:aria-expanded:after:content-['']",
 								].join(" ")}
 							>
 								<ChevronDownIcon
@@ -225,13 +333,26 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 							hidden={!isOpen}
 							className="basis-full md:order-1"
 						>
-							<div className="pt-4 pb-12 md:border-t md:border-line md:pt-12 md:pb-0">
+							{/* Only the content fades in: the line under the row of tabs stays put. */}
+							<div
+								className={cn(
+									"pt-4 pb-12 md:pt-12 md:pb-0",
+									isOpen && switched && "motion-safe:animate-[tab-in_250ms_ease-out]",
+								)}
+							>
 								<BlockRenderer locale={locale} blocks={tab.blocks} title={title} design={design} />
 							</div>
 						</div>
-					</Fragment>
+					</div>
 				);
 			})}
+			{/* The rest of the row of tabs, sticking with them, and the band behind the whole row: out to
+			    the screen's edges, see-through and with the line under it like the header's. Under the
+			    tabs (z-30), which have no background of their own. */}
+			<div
+				aria-hidden
+				className="hidden md:sticky md:top-(--site-header) md:z-20 md:group-data-wrapped/tabs:static md:block md:flex-1 md:bleed-backdrop md:before:border-b md:before:border-line md:before:bg-surface/95 md:before:backdrop-blur-sm"
+			/>
 		</div>
 	);
 }
