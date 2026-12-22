@@ -34,6 +34,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 29 Links to other sites + wider step text: a rich-text link to another hostname opens in a new tab, with an icon after it and "opens in a new tab" for screen readers; a Steps block with a carousel splits text and media 1:1 instead of 1:2, so long steps don't run far below their images
 - [x] 30 Separator below tabs: on a halo design with tabs and the standard content at the bottom, a line between the tabs and the standard content
 - [x] 31 Scrolling tabs: a row of tabs too long for the screen stays one line and scrolls sideways (no scrollbar), a white fade marking each edge with more to scroll to; the selected tab, or one reached with the keyboard, scrolls fully into view. Replaces the row that wrapped onto more lines, whose tabs could stick on top of each other
+- [x] 32 Tab control: the row of tabs is an ARIA tab list (tabs with `aria-selected`, tab panels named by their tabs). It is one keyboard stop, the selected tab; the left and right arrows (round at the ends), Home and End move between tabs and open the one reached, and Tab goes on to the open panel. The accordion keeps its disclosure buttons, its panels now regions named by them
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.

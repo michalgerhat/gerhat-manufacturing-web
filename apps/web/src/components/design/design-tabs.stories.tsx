@@ -29,15 +29,18 @@ const panelOf = (button: HTMLElement) =>
 export const Default = meta.story({
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const features = canvas.getByRole("button", { name: "[en] Features" });
-		const parts = canvas.getByRole("button", { name: "[en] Bill of materials" });
-		await expect(features).toHaveAttribute("aria-expanded", "true");
+		const features = canvas.getByRole("tab", { name: "[en] Features" });
+		const parts = canvas.getByRole("tab", { name: "[en] Bill of materials" });
+		await expect(features).toHaveAttribute("aria-selected", "true");
 		await expect(panelOf(parts)).not.toBeVisible();
 		await userEvent.click(parts);
-		await expect(parts).toHaveAttribute("aria-expanded", "true");
-		await expect(features).toHaveAttribute("aria-expanded", "false");
+		await expect(parts).toHaveAttribute("aria-selected", "true");
+		await expect(features).toHaveAttribute("aria-selected", "false");
 		await expect(panelOf(parts)).toBeVisible();
 		await expect(panelOf(features)).not.toBeVisible();
+		await expect(canvas.getByRole("tabpanel", { name: "[en] Bill of materials" })).toBe(
+			panelOf(parts),
+		);
 	},
 });
 
@@ -45,9 +48,30 @@ export const Default = meta.story({
 export const Selected = meta.story({
 	args: { selected: "build-guide" },
 	play: async ({ canvasElement }) => {
-		const guide = within(canvasElement).getByRole("button", { name: "[en] Build guide" });
-		await expect(guide).toHaveAttribute("aria-expanded", "true");
+		const guide = within(canvasElement).getByRole("tab", { name: "[en] Build guide" });
+		await expect(guide).toHaveAttribute("aria-selected", "true");
 		await expect(panelOf(guide)).toBeVisible();
+	},
+});
+
+/** The arrow keys, Home and End move between the tabs and open the one reached. */
+export const Keyboard = meta.story({
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const features = canvas.getByRole("tab", { name: "[en] Features" });
+		const parts = canvas.getByRole("tab", { name: "[en] Bill of materials" });
+		const resources = canvas.getByRole("tab", { name: "[en] Resources" });
+		features.focus();
+		await userEvent.keyboard("{ArrowRight}");
+		await expect(parts).toHaveFocus();
+		await expect(parts).toHaveAttribute("aria-selected", "true");
+		await expect(panelOf(parts)).toBeVisible();
+		await userEvent.keyboard("{End}");
+		await expect(resources).toHaveFocus();
+		await expect(resources).toHaveAttribute("aria-selected", "true");
+		await userEvent.keyboard("{ArrowRight}");
+		await expect(features).toHaveFocus();
+		await expect(features).toHaveAttribute("aria-selected", "true");
 	},
 });
 

@@ -1,4 +1,5 @@
 import {
+	type KeyboardEvent,
 	useEffect,
 	useEffectEvent,
 	useId,
@@ -90,9 +91,13 @@ export interface DesignTabsProps {
 /**
  * A design's tabs. From `md` up a row of tabs with the open one's blocks below, else an accordion
  * whose sections open one at a time (the open one can also be closed, leaving all of them shut).
- * The server renders the same page for any screen: a row of buttons, shown from `md` up, then each
+ * The server renders the same page for any screen: a row of tabs, shown from `md` up, then each
  * tab as an `h2` with a button, shown below `md`, and its panel. From `md` up the headings stay as
  * invisible anchors at the top of the tabs. A row too long for the screen scrolls sideways.
+ *
+ * The row is an ARIA tab list: one keyboard stop (the selected tab), the arrow keys, Home and End
+ * move between tabs and open the one reached, and the panels are tab panels. The accordion's
+ * buttons are disclosures (`aria-expanded`).
  *
  * Every panel is in the HTML, for search engines; the closed ones are hidden `until-found`, so the
  * browser's find in page opens the tab with a match (where supported). A link to a tab (`#id`) or
@@ -301,6 +306,32 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 	}, []);
 
 	const panelId = (index: number) => `${baseId}-panel-${index}`;
+	const tabId = (index: number) => `${baseId}-tab-${index}`;
+	const sectionButtonId = (index: number) => `${baseId}-section-${index}`;
+
+	/**
+	 * The row's keys: the left and right arrows move to the previous and next tab (round from the
+	 * last to the first), Home and End to the first and last, and the tab reached opens at once like
+	 * a clicked one (its panel is already in the page).
+	 */
+	const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+		const buttons = [...event.currentTarget.children] as HTMLElement[];
+		const current = buttons.indexOf(event.target as HTMLElement);
+		if (current < 0) return;
+		const last = buttons.length - 1;
+		const keys: Record<string, number> = {
+			ArrowLeft: current === 0 ? last : current - 1,
+			ArrowRight: current === last ? 0 : current + 1,
+			Home: 0,
+			End: last,
+		};
+		const next = keys[event.key];
+		const tab = next === undefined ? undefined : tabs[next];
+		if (next === undefined || !tab) return;
+		event.preventDefault();
+		buttons[next]?.focus();
+		toggle(tab.id);
+	};
 
 	return (
 		<div
@@ -323,6 +354,9 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 			>
 				<div
 					ref={trackRef}
+					role="tablist"
+					aria-label={title}
+					onKeyDown={onTabKey}
 					className="flex scroll-px-10 overflow-x-auto overscroll-x-contain [scrollbar-width:none] motion-safe:scroll-smooth"
 				>
 					{tabs.map((tab, index) => {
@@ -330,11 +364,13 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 						return (
 							<button
 								key={tab.id}
+								id={tabId(index)}
 								type="button"
-								aria-expanded={isOpen}
+								role="tab"
+								aria-selected={isOpen}
 								aria-controls={panelId(index)}
-								// The selected tab can't be closed; it stays focusable.
-								aria-disabled={isOpen || undefined}
+								// One stop for the whole row: the selected tab. Arrow keys move between tabs.
+								tabIndex={isOpen ? 0 : -1}
 								onClick={() => toggle(tab.id)}
 								// A tab reached with the keyboard comes out from under a fade.
 								// Not one pressed with the mouse: the row would slide away under the pointer
@@ -348,9 +384,9 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 								// The ring inside the button: the row clips anything outside it.
 								className={cn(
 									"focus-field relative shrink-0 cursor-pointer px-6 py-4 text-lg font-semibold tracking-tight whitespace-nowrap text-ink-muted transition-colors hover:text-ink",
-									"aria-disabled:cursor-default aria-expanded:text-accent aria-expanded:hover:text-accent",
+									"aria-selected:cursor-default aria-selected:text-accent aria-selected:hover:text-accent",
 									// The selected tab's underline: a border, which forced colours keep.
-									"aria-expanded:after:absolute aria-expanded:after:inset-x-0 aria-expanded:after:bottom-0 aria-expanded:after:border-b-3 aria-expanded:after:border-current aria-expanded:after:content-['']",
+									"aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:bottom-0 aria-selected:after:border-b-3 aria-selected:after:border-current aria-selected:after:content-['']",
 								)}
 							>
 								{tab.label}
@@ -388,6 +424,7 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 							)}
 						>
 							<button
+								id={sectionButtonId(index)}
 								type="button"
 								aria-expanded={isOpen}
 								aria-controls={panelId(index)}
@@ -403,8 +440,19 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 							</button>
 						</h2>
 						{/* No padding or border on the panel itself: a panel hidden `until-found` still has
-						    its box. */}
-						<div id={panelId(index)} data-tab-panel={tab.id} hidden={!isOpen}>
+						    its box. A region named by its section's button; from `md` up a tab panel, named by
+						    its tab and a stop for the keyboard after the row (once the page runs: the server
+						    renders the accordion). */}
+						{/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles take a name */}
+						<div
+							id={panelId(index)}
+							data-tab-panel={tab.id}
+							hidden={!isOpen}
+							role={wide ? "tabpanel" : "region"}
+							aria-labelledby={wide ? tabId(index) : sectionButtonId(index)}
+							tabIndex={wide ? 0 : undefined}
+							className="focus-ring"
+						>
 							{/* Only the content fades in: the line under the row of tabs stays put. */}
 							<div
 								className={cn(
