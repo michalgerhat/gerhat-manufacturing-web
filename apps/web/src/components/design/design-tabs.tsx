@@ -184,11 +184,17 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 	});
 
 	// The selected tab of a row too long for the screen scrolls into it: also one clicked half under
-	// a fade.
+	// a fade, and again when the row or its tabs change size (a narrower window, a web font loading).
 	useEffect(() => {
 		const track = trackRef.current;
 		const button = track?.children[tabs.findIndex((tab) => tab.id === shown)];
-		if (wide && track && button) scrollIntoRow(track, button);
+		if (!wide || !track || !button) return;
+		const keepInView = () => scrollIntoRow(track, button);
+		keepInView();
+		const observer = new ResizeObserver(keepInView);
+		observer.observe(track);
+		for (const item of track.children) observer.observe(item);
+		return () => observer.disconnect();
 	}, [shown, wide, tabs]);
 
 	/**

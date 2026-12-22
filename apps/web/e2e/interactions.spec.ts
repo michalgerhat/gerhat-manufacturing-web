@@ -1450,6 +1450,25 @@ test.describe("design tabs", () => {
 		await expect(end).not.toHaveAttribute("data-visible");
 	});
 
+	test("the open tab stays in view as the row of tabs gets narrower", async ({ page }) => {
+		test.skip(narrow(page), "a row of tabs");
+		// All four fit at 1024 px; at 768 px the last one would end under the fade.
+		await page.setViewportSize({ width: 1024, height: 800 });
+		await page.goto(`${url}?tab=en-resources`);
+		await hydrated(page);
+		const last = tab(page, "Resources");
+		const row = last.locator("..");
+		await page.setViewportSize({ width: 768, height: 800 });
+		await expect
+			.poll(() =>
+				Promise.all([last.boundingBox(), row.boundingBox()]).then(
+					([tabBox, rowBox]) =>
+						!!tabBox && !!rowBox && tabBox.x + tabBox.width <= rowBox.x + rowBox.width + 1,
+				),
+			)
+			.toBe(true);
+	});
+
 	test("an open section of the accordion closes when tapped again", async ({ page }) => {
 		test.skip(!narrow(page), "an accordion");
 		await page.goto(`${url}?tab=build-guide`);
