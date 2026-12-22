@@ -36,6 +36,11 @@ export const WithoutHeading = meta.story({
 	},
 });
 
+/** Too few designs to fill the lane: they sit centred under the text, with nothing to scroll. */
+export const FewDesigns = meta.story({
+	args: { block: { ...block, designs: block.designs.slice(0, 2) } },
+});
+
 /** The media on the right, the cards running in from the left. */
 export const MediaRight = meta.story({ args: { block: { ...block, mediaPosition: "right" } } });
 

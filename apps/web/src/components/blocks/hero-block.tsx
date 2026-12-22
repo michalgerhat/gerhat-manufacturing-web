@@ -26,7 +26,8 @@ const FULL_SIZES = "(min-width: 80rem) 76rem, 92vw";
 /**
  * A large heading with a short text and a call to action (each optional), with an image or video
  * where the owner placed it (`mediaPosition`). Beside the text (left or right) on wide screens,
- * below it on narrow ones; above or below the text at every width. The text lines up as the owner
+ * below it on narrow ones; above or below the text at every width. Without media the heading runs
+ * across the page column (the text below it keeps a readable width). The text lines up as the owner
  * chose (`align`); on phones the button is always centred. An image beside the text opens full size in a lightbox.
  */
 export function HeroBlock({
@@ -74,9 +75,11 @@ export function HeroBlock({
 			{hasText && (
 				<div
 					className={cn(
-						!beside && "max-w-3xl",
+						// Without media the heading may run across the page column; with media above or below,
+						// the text keeps to a readable width.
+						media !== null && !beside && "max-w-3xl",
 						centered && "text-center",
-						centered && !beside && "mx-auto",
+						centered && media !== null && !beside && "mx-auto",
 						"*:first:mt-0",
 					)}
 				>
@@ -86,7 +89,14 @@ export function HeroBlock({
 						</Heading>
 					)}
 					{block.text && (
-						<p className="mt-5 text-lg text-pretty whitespace-pre-line text-ink-muted">
+						<p
+							className={cn(
+								"mt-5 text-lg text-pretty whitespace-pre-line text-ink-muted",
+								// Lines of text stay readable even when the heading runs wider.
+								media === null && "max-w-3xl",
+								media === null && centered && "mx-auto",
+							)}
+						>
 							{block.text}
 						</p>
 					)}

@@ -45,7 +45,8 @@ const MEDIA_SIZES = "(min-width: 64rem) 50vw, (min-width: 48rem) 60vw, 100vw";
  * it. The lane runs out to the screen's other edge and scrolls and pages like a plain one
  * (`LaneTrack`); cards moving towards the media fade into it. Below `md` the media is a
  * full-width banner fading into white behind the text and the top of the grid of cards. An optional
- * button (`cta`) stands centred below the cards. Without
+ * button (`cta`) stands centred below the cards. Too few cards to fill the lane sit centred under
+ * the text. Without
  * media it is a plain lane with a centred heading.
  */
 export function RichDesignLaneBlock({ locale, block, priority = false }: RichDesignLaneBlockProps) {
@@ -132,6 +133,7 @@ export function RichDesignLaneBlock({ locale, block, priority = false }: RichDes
 				// A background video has no poster to prioritise, so the first cover is the likely LCP.
 				priority={priority && media?.type !== "image"}
 				panel={media ? (right ? "end" : "start") : undefined}
+				centered
 				className={cn(
 					media &&
 						(right
