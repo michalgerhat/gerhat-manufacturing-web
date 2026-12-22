@@ -468,11 +468,13 @@ export function haloBody(locale: Locale): NonNullable<Design["body"]> {
 			id: 8,
 			anchor: null,
 			heading: t(locale, "Steps"),
+			// The last step has an anchor of its own.
 			items: [1, 2, 3].map((n) => ({
 				id: n,
 				title: t(locale, `Step ${n}`),
 				body: t(locale, "Step text."),
 				media: [placeholderMedia(`step-${n}`, 1000, 1000)],
+				anchor: n === 3 ? "last-step" : null,
 			})),
 		},
 		{
@@ -573,11 +575,12 @@ export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
 			id: 10,
 			anchor: "assembly",
 			heading: t(locale, "Assembly"),
-			// The first step has a carousel, the second one image.
+			// The first step has a carousel, the second one image and an anchor.
 			items: [1, 2].map((n) => ({
 				id: n,
 				title: t(locale, `Step ${n}`),
 				body: t(locale, "Step text."),
+				anchor: n === 2 ? "fit-the-lid" : null,
 				media: [
 					placeholderMedia(`tabs-step-${n}`, 1000, 1000),
 					...(n === 1
@@ -594,7 +597,7 @@ export function tabsBody(locale: Locale): NonNullable<Design["body"]> {
 			__component: "blocks.rich-text",
 			id: 12,
 			anchor: null,
-			body: `[${t(locale, "Back to the assembly")}](#assembly)`,
+			body: `[${t(locale, "Back to the assembly")}](#assembly) · [${t(locale, "Back to the lid")}](#fit-the-lid)`,
 		},
 	];
 }

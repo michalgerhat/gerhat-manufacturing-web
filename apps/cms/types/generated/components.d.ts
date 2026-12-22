@@ -191,6 +191,7 @@ export interface BlocksStep extends Struct.ComponentSchema {
     icon: 'arrowRight';
   };
   attributes: {
+    anchor: Schema.Attribute.String;
     body: Schema.Attribute.RichText;
     media: Schema.Attribute.Media<'images' | 'videos', true>;
     title: Schema.Attribute.String & Schema.Attribute.Required;

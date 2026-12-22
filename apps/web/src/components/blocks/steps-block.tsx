@@ -43,7 +43,8 @@ export interface StepsBlockProps {
  * widest text needs (up to 28rem) and the images line up. A block with a carousel takes the page
  * column's whole width, text and media 1:2 (the media below the text under `lg`). The list is an `<ol>`, so the numbers
  * are also in the markup. A step's single image opens the lightbox, which browses the single
- * images of all the steps; a carousel's image opens the carousel's own.
+ * images of all the steps; a carousel's image opens the carousel's own. A step with an anchor
+ * has it as its `id`, so a link can lead to that step.
  */
 export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 	// Under the block's h2, or in its place when it has none, so the outline skips no level.
@@ -89,8 +90,11 @@ export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 							// Titles can repeat; the position is the stable identity.
 							// biome-ignore lint/suspicious/noArrayIndexKey: list is static
 							key={index}
+							id={step.anchor}
+							// Opened by its anchor, clear of the sticky header (in a tab, also of the row of tabs:
+							// the tabs' own `scroll-mt` wins).
 							className={cn(
-								"relative col-span-full grid grid-cols-subgrid last:pb-0",
+								"relative col-span-full grid grid-cols-subgrid scroll-mt-24 last:pb-0 lg:scroll-mt-32",
 								hasMedia ? "pb-8" : "pb-10",
 							)}
 						>

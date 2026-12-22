@@ -105,6 +105,8 @@ const COMPONENT_HINTS: Record<string, Record<string, string>> = {
 	},
 	"blocks.step": {
 		media: carouselHint(false),
+		anchor:
+			"Optional. A name to link to this step with, e.g. “glue-the-base” for a link that leads to #glue-the-base. Lowercase letters, numbers and dashes, each name once per page, blocks and steps together (“details” is taken by the design's gallery and store buttons).",
 	},
 	"blocks.image": {
 		fullWidth:
