@@ -35,6 +35,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 30 Separator below tabs: on a halo design with tabs and the standard content at the bottom, a line between the tabs and the standard content
 - [x] 31 Scrolling tabs: a row of tabs too long for the screen stays one line and scrolls sideways (no scrollbar), a white fade marking each edge with more to scroll to; the selected tab, or one reached with the keyboard, scrolls fully into view. Replaces the row that wrapped onto more lines, whose tabs could stick on top of each other
 - [x] 32 Tab control: the row of tabs is an ARIA tab list (tabs with `aria-selected`, tab panels named by their tabs). It is one keyboard stop, the selected tab; the left and right arrows (round at the ends), Home and End move between tabs and open the one reached, and Tab goes on to the open panel. The accordion keeps its disclosure buttons, its panels now regions named by them
+- [x] 33 Hero and rich lane centring: a hero without media lets its heading run across the page column (its text keeps a readable width); a rich lane with too few designs to fill it centres them under its text, and a lone design on a phone stands in the middle of the two columns
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
