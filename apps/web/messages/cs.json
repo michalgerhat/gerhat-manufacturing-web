@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"link_new_tab": "otevře se v nové kartě",
 	"skip_to_content": "Přejít na obsah",
 	"nav_primary": "Hlavní navigace",
 	"nav_open_menu": "Menu",

@@ -13,6 +13,7 @@ import { SiteFooter } from "#/components/layout/site-footer";
 import { SiteHeader } from "#/components/layout/site-header";
 import { StatusPage } from "#/components/layout/status-page";
 import { suggestDesigns } from "#/components/search/suggest";
+import { MarkdownSiteContext } from "#/components/ui/markdown";
 import { isLocale, type Locale, looksLikeLocale, withLocalePrefix } from "#/lib/i18n";
 import { useActiveCategories } from "#/lib/use-active-categories";
 import { useLanguageHrefs } from "#/lib/use-language-hrefs";
@@ -74,7 +75,7 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 	const activeCategories = useActiveCategories();
 
 	return (
-		<>
+		<MarkdownSiteContext value={{ origin: data.origin, locale }}>
 			<a
 				href="#main"
 				className="focus-ring sr-only z-50 rounded-md bg-surface px-4 py-3 font-medium focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:shadow-popover"
@@ -107,6 +108,6 @@ function LocaleLayout({ children }: { children: ReactNode }) {
 				hasAbout={data.hasAbout}
 				year={new Date().getFullYear()}
 			/>
-		</>
+		</MarkdownSiteContext>
 	);
 }
