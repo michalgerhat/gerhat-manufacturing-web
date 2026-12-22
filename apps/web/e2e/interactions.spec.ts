@@ -1520,11 +1520,22 @@ test.describe("design tabs", () => {
 		await page.keyboard.press("Home");
 		await expect(tab(page, "Features")).toBeFocused();
 		await expect(await panel(page, "Features")).toBeVisible();
-		// Tab leaves the row for the open panel; Shift+Tab comes back to the selected tab.
+		// Browser shortcuts stay the browser's: Shift+End switches no tab.
+		await page.keyboard.press("Shift+End");
+		await expect(tab(page, "Features")).toBeFocused();
+		await expectOpen(page, "Features", true);
+		// Tab leaves the row for the open panel, past the closed ones; Shift+Tab comes back to the
+		// selected tab.
 		await page.keyboard.press("Tab");
 		await expect(await panel(page, "Features")).toBeFocused();
 		await page.keyboard.press("Shift+Tab");
 		await expect(tab(page, "Features")).toBeFocused();
+		// From a later tab too: the closed panels before its own are no stops.
+		await page.keyboard.press("ArrowRight");
+		await page.keyboard.press("ArrowRight");
+		await expect(tab(page, "Build guide")).toBeFocused();
+		await page.keyboard.press("Tab");
+		await expect(await panel(page, "Build guide")).toBeFocused();
 	});
 
 	test("sections of the accordion open with the keyboard", async ({ page }) => {

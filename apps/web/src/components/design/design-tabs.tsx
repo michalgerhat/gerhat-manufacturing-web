@@ -315,6 +315,8 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 	 * a clicked one (its panel is already in the page).
 	 */
 	const onTabKey = (event: KeyboardEvent<HTMLDivElement>) => {
+		// Not the browser's own shortcuts (Alt+arrow goes back or forward, Shift+End selects…).
+		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 		const buttons = [...event.currentTarget.children] as HTMLElement[];
 		const current = buttons.indexOf(event.target as HTMLElement);
 		if (current < 0) return;
@@ -450,7 +452,8 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 							hidden={!isOpen}
 							role={wide ? "tabpanel" : "region"}
 							aria-labelledby={wide ? tabId(index) : sectionButtonId(index)}
-							tabIndex={wide ? 0 : undefined}
+							// Only the open one: a closed panel, hidden `until-found`, keeps a box focus reaches.
+							tabIndex={wide && isOpen ? 0 : undefined}
 							className="focus-ring"
 						>
 							{/* Only the content fades in: the line under the row of tabs stays put. */}
