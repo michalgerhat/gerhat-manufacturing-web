@@ -32,6 +32,7 @@ A ticked phase means its PR has passed the owner's review and Copilot's, and is 
 - [x] 27 Block carousels: the media of Media + text and of each step of a Steps block takes several images or videos; with several files they show as a carousel with thumbnails like a design's gallery (its own lightbox), with one as before. A Steps block with a carousel spans the page column (text and media 1:2), with a line between steps
 - [x] 28 Step anchors: each step of a Steps block can have an anchor of its own, so a `#…` link leads to that step (and opens the tab it is in). Step anchors share the page's names with block anchors: the first in page order keeps a name, and the page's own (`details`…) are refused
 - [x] 29 Links to other sites + wider step text: a rich-text link to another hostname opens in a new tab, with an icon after it and "opens in a new tab" for screen readers; a Steps block with a carousel splits text and media 1:1 instead of 1:2, so long steps don't run far below their images
+- [x] 30 Separator below tabs: on a halo design with tabs and the standard content at the bottom, a line between the tabs and the standard content
 
 ### Deviations from the plan
 - **00:** the repo only allows squash merges, and merged branches are deleted automatically. Change this in repo settings if you prefer merge commits.
