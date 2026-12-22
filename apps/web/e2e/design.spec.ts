@@ -238,9 +238,9 @@ for (const width of [1280, 1024, 768, 375]) {
 		expect(scroll).toBe(client);
 		// A row of four tabs from 768 px up, else sections one under another. At 768 px these labels
 		// (with their `[en]`) don't fit: the row stays one line and scrolls sideways instead.
-		const buttons = page
-			.getByRole("main")
-			.getByRole("button", { name: /^\[en\] (Features|Bill of materials|Build guide|Resources)$/ });
+		const buttons = page.getByRole("main").getByRole(width >= 768 ? "tab" : "button", {
+			name: /^\[en\] (Features|Bill of materials|Build guide|Resources)$/,
+		});
 		await expect(buttons).toHaveCount(4);
 		const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
 		const rows = new Set(boxes.map((box) => Math.round(box?.y ?? -1)));
@@ -371,10 +371,12 @@ test.describe("without JavaScript", () => {
 		await page.goto("/en/design/tabbed-design?tab=build-guide");
 		await expect(page.getByRole("heading", { name: "[en] Assembly" })).toBeVisible();
 		await expect(page.getByRole("heading", { name: "[en] In detail" })).toBeHidden();
-		await expect(page.getByRole("button", { name: "[en] Build guide" })).toHaveAttribute(
-			"aria-expanded",
-			"true",
-		);
+		// The tab in the row, or the section's button in the accordion.
+		await expect(
+			page
+				.getByRole("tab", { name: "[en] Build guide", selected: true })
+				.or(page.getByRole("button", { name: "[en] Build guide", expanded: true })),
+		).toBeVisible();
 	});
 
 	test("the gallery still scrolls to every image", async ({ page }) => {
