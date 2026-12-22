@@ -666,6 +666,33 @@ test.describe("design page", () => {
 		await expect(page).toHaveURL(/\/en\/design\/standard-design-1$/);
 	});
 
+	for (const key of [null, "Enter"] as const) {
+		test(`a description's link to another site opens in a new tab (${key ?? "click"})`, async ({
+			page,
+		}) => {
+			await page
+				.context()
+				.route("https://example.com/**", (route) =>
+					route.fulfill({ contentType: "text/html", body: "<title>Elsewhere</title>" }),
+				);
+			await page.goto("/en/design/standard-design-1");
+			await hydrated(page);
+			// Its name tells screen readers what the icon shows.
+			const link = page.getByRole("main").getByRole("link", { name: "link (opens in a new tab)" });
+			const tab = page.context().waitForEvent("page");
+			if (key) {
+				await link.focus();
+				await page.keyboard.press(key);
+			} else {
+				await link.click();
+			}
+			const elsewhere = await tab;
+			await expect(elsewhere).toHaveURL("https://example.com/");
+			await expect(elsewhere).toHaveTitle("Elsewhere");
+			await expect(page).toHaveURL(/\/en\/design\/standard-design-1$/);
+		});
+	}
+
 	test("next and previous buttons move the gallery and wrap around", async ({ page }) => {
 		test.skip(isMobile(page), "touch screens swipe instead");
 		await page.goto("/en/design/standard-design-1");
@@ -1410,7 +1437,9 @@ test.describe("design tabs", () => {
 		// Each tab is followed by its panel: from an open tab, Tab reaches its content first.
 		await tab(page, "Bill of materials").focus();
 		await page.keyboard.press("Shift+Tab");
-		await expect(page.getByRole("link", { name: "link", exact: true })).toBeFocused();
+		await expect(
+			page.getByRole("link", { name: "link (opens in a new tab)", exact: true }),
+		).toBeFocused();
 		await page.keyboard.press("Tab");
 		await expect(tab(page, "Bill of materials")).toBeFocused();
 		await page.keyboard.press("Enter");

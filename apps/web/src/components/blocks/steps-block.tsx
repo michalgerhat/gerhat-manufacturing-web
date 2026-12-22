@@ -13,12 +13,12 @@ import { BlockSection } from "./block-section";
 /** A step's media column: 18rem from `md` up, else under the text. */
 const STEP_MEDIA_SIZES = "(min-width: 48rem) 18rem, 80vw";
 /**
- * A step's media column in a block with a carousel: two thirds of the page column beside the text
- * from `lg` up (about 47rem at its widest), else under the text, nearly the screen's width.
+ * A step's media column in a block with a carousel: half of the page column beside the text from
+ * `lg` up (about 35rem at its widest), else under the text, nearly the screen's width.
  */
 const WIDE_MEDIA_SIZES: readonly SizeRule[] = [
-	{ media: "(min-width: 80rem)", width: 47, unit: "rem" },
-	{ media: "(min-width: 64rem)", width: 58, unit: "vw" },
+	{ media: "(min-width: 80rem)", width: 35, unit: "rem" },
+	{ media: "(min-width: 64rem)", width: 44, unit: "vw" },
 	{ width: 92, unit: "vw" },
 ];
 
@@ -41,7 +41,7 @@ export interface StepsBlockProps {
  * optional image right beside it (below it on narrow screens), or several as a carousel with
  * thumbnails. All steps share one grid (`subgrid`), so the text column is only as wide as the
  * widest text needs (up to 28rem) and the images line up. A block with a carousel takes the page
- * column's whole width, text and media 1:2 (the media below the text under `lg`). The list is an `<ol>`, so the numbers
+ * column's whole width, text and media 1:1 (the media below the text under `lg`). The list is an `<ol>`, so the numbers
  * are also in the markup. A step's single image opens the lightbox, which browses the single
  * images of all the steps; a carousel's image opens the carousel's own. A step with an anchor
  * has it as its `id`, so a link can lead to that step.
@@ -76,7 +76,7 @@ export function StepsBlock({ locale, block, title }: StepsBlockProps) {
 				className={cn(
 					"mx-auto grid w-full grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 sm:gap-x-6 md:gap-x-8",
 					hasCarousel
-						? "lg:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,2fr)]"
+						? "lg:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)]"
 						: hasMedia
 							? "md:w-fit md:max-w-full md:grid-cols-[2.5rem_fit-content(28rem)_18rem]"
 							: "md:w-fit md:max-w-full md:grid-cols-[2.5rem_fit-content(36rem)]",

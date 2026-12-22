@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"link_new_tab": "opens in a new tab",
 	"skip_to_content": "Skip to content",
 	"nav_primary": "Main navigation",
 	"nav_open_menu": "Menu",
