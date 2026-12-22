@@ -49,6 +49,12 @@ export interface LaneTrackProps {
 	panel?: "start" | "end";
 	/** The cards' heading level: under the lane's own heading, or in its place without one. */
 	cardHeadingLevel?: 2 | 3;
+	/**
+	 * Too few cards to fill the line sit in its middle (under a centred heading) instead of at its
+	 * start; below `md` a lone card stands in the middle of the two columns. A full line scrolls as
+	 * usual.
+	 */
+	centered?: boolean;
 	className?: string;
 }
 
@@ -69,6 +75,7 @@ export function LaneTrack({
 	priority = false,
 	panel,
 	cardHeadingLevel = 3,
+	centered = false,
 	className,
 }: LaneTrackProps) {
 	const trackRef = useRef<HTMLUListElement>(null);
@@ -110,7 +117,14 @@ export function LaneTrack({
 					{designs.map((design, index) => (
 						<li
 							key={design.slug}
-							className="max-md:nth-[n+5]:hidden md:w-(--lane-card) md:shrink-0 md:snap-start"
+							className={cn(
+								"max-md:nth-[n+5]:hidden md:w-(--lane-card) md:shrink-0 md:snap-start",
+								// Auto margins take only the space left over, so a full line still scrolls from
+								// its start (unlike centring the whole flex line).
+								centered && "md:first:ms-auto md:last:me-auto",
+								centered &&
+									"min-[31.25rem]:max-md:only:col-span-2 min-[31.25rem]:max-md:only:w-[calc((100%-2.5rem)/2)] min-[31.25rem]:max-md:only:justify-self-center",
+							)}
 						>
 							<DesignCard
 								locale={locale}
