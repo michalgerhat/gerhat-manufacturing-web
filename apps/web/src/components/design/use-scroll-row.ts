@@ -160,8 +160,10 @@ export function useScrollEdges(trackRef: RefObject<HTMLElement | null>): {
 		};
 		update();
 		track.addEventListener("scroll", schedule, { passive: true });
+		// The items too: they can grow inside a track that keeps its size (a web font loading).
 		const observer = new ResizeObserver(schedule);
 		observer.observe(track);
+		for (const item of track.children) observer.observe(item);
 		return () => {
 			track.removeEventListener("scroll", schedule);
 			observer.disconnect();

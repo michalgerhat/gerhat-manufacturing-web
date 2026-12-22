@@ -236,24 +236,21 @@ for (const width of [1280, 1024, 768, 375]) {
 			document.documentElement.scrollWidth,
 		]);
 		expect(scroll).toBe(client);
-		// A row of four tabs from 1024 px up, else sections one under another. At 768 px these labels
-		// (with their `[en]`) wrap the row onto two lines: then it doesn't stick, or its tabs would
-		// stick on top of each other.
-		const headings = await page.getByRole("main").locator("h2:has(> button[aria-expanded])").all();
-		const boxes = await Promise.all(headings.map((heading) => heading.boundingBox()));
+		// A row of four tabs from 768 px up, else sections one under another. At 768 px these labels
+		// (with their `[en]`) don't fit: the row stays one line and scrolls sideways instead.
+		const buttons = page
+			.getByRole("main")
+			.getByRole("button", { name: /^\[en\] (Features|Bill of materials|Build guide|Resources)$/ });
+		await expect(buttons).toHaveCount(4);
+		const boxes = await Promise.all((await buttons.all()).map((button) => button.boundingBox()));
 		const rows = new Set(boxes.map((box) => Math.round(box?.y ?? -1)));
-		expect(rows.size).toBe(width >= 1024 ? 1 : width >= 768 ? 2 : 4);
+		expect(rows.size).toBe(width >= 768 ? 1 : 4);
 		if (width >= 768) {
-			// Once the page runs, which sees whether the row wrapped.
-			const positions = () =>
-				Promise.all(
-					headings.map((heading) =>
-						heading.evaluate((element) => getComputedStyle(element).position),
-					),
-				);
-			await expect
-				.poll(async () => new Set(await positions()))
-				.toEqual(new Set([rows.size === 1 ? "sticky" : "static"]));
+			const scrolls = await buttons.first().evaluate((button) => {
+				const row = button.parentElement;
+				return !!row && row.scrollWidth > row.clientWidth;
+			});
+			expect(scrolls).toBe(width < 1024);
 		}
 	});
 }

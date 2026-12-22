@@ -1414,6 +1414,61 @@ test.describe("design tabs", () => {
 		await expect(page).toHaveURL(/\?tab=build-guide$/);
 	});
 
+	test("a row too long for the screen scrolls a tab clicked under its fade into view", async ({
+		page,
+	}) => {
+		test.skip(narrow(page), "a row of tabs");
+		// At 768 px these labels don't fit: the row ends under a white fade.
+		await page.setViewportSize({ width: 768, height: 800 });
+		await page.goto(url);
+		await hydrated(page);
+		const last = tab(page, "Resources");
+		const row = last.locator("..");
+		const fades = row.locator("xpath=following-sibling::div");
+		const [start, end] = [fades.first(), fades.last()];
+		await expect(end).toHaveAttribute("data-visible");
+		await expect(start).not.toHaveAttribute("data-visible");
+		// Clicked where it shows, as a visitor would (Playwright would scroll it into view first), once
+		// the page is scrolled down to the row.
+		await row.evaluate((element) =>
+			window.scrollBy({ top: element.getBoundingClientRect().top - 300, behavior: "instant" }),
+		);
+		const box = await last.boundingBox();
+		await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+		await expect(page).toHaveURL(/\?tab=en-resources$/);
+		await expect(await panel(page, "Resources")).toBeVisible();
+		// The row scrolled to its end: the tab is all in view, and the fade moved to the start.
+		await expect
+			.poll(() =>
+				Promise.all([last.boundingBox(), row.boundingBox()]).then(
+					([tabBox, rowBox]) =>
+						!!tabBox && !!rowBox && tabBox.x + tabBox.width <= rowBox.x + rowBox.width + 1,
+				),
+			)
+			.toBe(true);
+		await expect(start).toHaveAttribute("data-visible");
+		await expect(end).not.toHaveAttribute("data-visible");
+	});
+
+	test("the open tab stays in view as the row of tabs gets narrower", async ({ page }) => {
+		test.skip(narrow(page), "a row of tabs");
+		// All four fit at 1024 px; at 768 px the last one would end under the fade.
+		await page.setViewportSize({ width: 1024, height: 800 });
+		await page.goto(`${url}?tab=en-resources`);
+		await hydrated(page);
+		const last = tab(page, "Resources");
+		const row = last.locator("..");
+		await page.setViewportSize({ width: 768, height: 800 });
+		await expect
+			.poll(() =>
+				Promise.all([last.boundingBox(), row.boundingBox()]).then(
+					([tabBox, rowBox]) =>
+						!!tabBox && !!rowBox && tabBox.x + tabBox.width <= rowBox.x + rowBox.width + 1,
+				),
+			)
+			.toBe(true);
+	});
+
 	test("an open section of the accordion closes when tapped again", async ({ page }) => {
 		test.skip(!narrow(page), "an accordion");
 		await page.goto(`${url}?tab=build-guide`);
@@ -1434,11 +1489,14 @@ test.describe("design tabs", () => {
 	test("tabs open with the keyboard", async ({ page }) => {
 		await page.goto(url);
 		await hydrated(page);
-		// Each tab is followed by its panel: from an open tab, Tab reaches its content first.
+		// In the accordion each tab is followed by its panel: from an open tab, Tab reaches its content
+		// first. A row of tabs comes before the open panel.
 		await tab(page, "Bill of materials").focus();
 		await page.keyboard.press("Shift+Tab");
 		await expect(
-			page.getByRole("link", { name: "link (opens in a new tab)", exact: true }),
+			narrow(page)
+				? page.getByRole("link", { name: "link (opens in a new tab)", exact: true })
+				: tab(page, "Features"),
 		).toBeFocused();
 		await page.keyboard.press("Tab");
 		await expect(tab(page, "Bill of materials")).toBeFocused();

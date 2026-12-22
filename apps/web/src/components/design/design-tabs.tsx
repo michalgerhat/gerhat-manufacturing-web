@@ -13,6 +13,7 @@ import { ChevronDownIcon } from "#/icons";
 import type { DesignTab } from "#/lib/blocks";
 import { cn } from "#/lib/cn";
 import type { Locale } from "#/lib/i18n";
+import { useScrollEdges } from "./use-scroll-row";
 
 /** Tailwind's `md`: a row of tabs from here up, an accordion below. */
 const WIDE = "(min-width: 48rem)";
@@ -30,6 +31,24 @@ function useWide(): boolean {
 		() => window.matchMedia(WIDE).matches,
 		() => false,
 	);
+}
+
+/** A white fade over an edge of the row of tabs, shown while there is more to scroll to there. */
+const fadeClass =
+	"pointer-events-none absolute top-0 bottom-px w-10 from-surface to-transparent opacity-0 transition-opacity duration-200 data-[visible]:opacity-100";
+
+/**
+ * Scrolls the row of tabs (`track`) so that `button` is all in view, clear of the fades
+ * (`scroll-padding`). Only the row scrolls, never the page.
+ */
+function scrollIntoRow(track: HTMLElement, button: Element) {
+	const box = track.getBoundingClientRect();
+	const rect = button.getBoundingClientRect();
+	const style = getComputedStyle(track);
+	const start = box.left + (Number.parseFloat(style.scrollPaddingInlineStart) || 0);
+	const end = box.right - (Number.parseFloat(style.scrollPaddingInlineEnd) || 0);
+	if (rect.left < start) track.scrollBy({ left: rect.left - start });
+	else if (rect.right > end) track.scrollBy({ left: rect.right - end });
 }
 
 /** A link that led to a tab: to `#hash` in it. `push`: a click, a new history entry like any link. */
@@ -71,9 +90,9 @@ export interface DesignTabsProps {
 /**
  * A design's tabs. From `md` up a row of tabs with the open one's blocks below, else an accordion
  * whose sections open one at a time (the open one can also be closed, leaving all of them shut).
- * One set of markup, so the server renders the same page for any screen: each tab is an `h2` with
- * a button, then its panel; from `md` up the buttons line up in a row (flex `order`) with the
- * panels below them.
+ * The server renders the same page for any screen: a row of buttons, shown from `md` up, then each
+ * tab as an `h2` with a button, shown below `md`, and its panel. From `md` up the headings stay as
+ * invisible anchors at the top of the tabs. A row too long for the screen scrolls sideways.
  *
  * Every panel is in the HTML, for search engines; the closed ones are hidden `until-found`, so the
  * browser's find in page opens the tab with a match (where supported). A link to a tab (`#id`) or
@@ -83,6 +102,9 @@ export interface DesignTabsProps {
 export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: DesignTabsProps) {
 	const baseId = useId();
 	const rootRef = useRef<HTMLDivElement>(null);
+	const rowRef = useRef<HTMLDivElement>(null);
+	const trackRef = useRef<HTMLDivElement>(null);
+	const edges = useScrollEdges(trackRef);
 	const wide = useWide();
 	const first = tabs[0]?.id ?? null;
 	const resolve = (id: string | undefined) =>
@@ -160,6 +182,20 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 			if (panel.hidden) panel.setAttribute("hidden", "until-found");
 		}
 	});
+
+	// The selected tab of a row too long for the screen scrolls into it: also one clicked half under
+	// a fade, and again when the row or its tabs change size (a narrower window, a web font loading).
+	useEffect(() => {
+		const track = trackRef.current;
+		const button = track?.children[tabs.findIndex((tab) => tab.id === shown)];
+		if (!wide || !track || !button) return;
+		const keepInView = () => scrollIntoRow(track, button);
+		keepInView();
+		const observer = new ResizeObserver(keepInView);
+		observer.observe(track);
+		for (const item of track.children) observer.observe(item);
+		return () => observer.disconnect();
+	}, [shown, wide, tabs]);
 
 	/**
 	 * Opens the tab `#id` names, or the one holding the block it names, and scrolls to it. `false`
@@ -243,21 +279,14 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 			if (!reveal(window.location.hash, false)) landOnTab(loaded);
 		});
 		// The height of what sticks under the header (`--tab-row`): the row of tabs, or an open
-		// section's heading, both as tall as their labels make them. A row of tabs that wraps onto more
-		// lines doesn't stick (`data-wrapped`): its tabs would stick on top of each other.
+		// section's heading, both as tall as their labels make them.
 		const measure = () => {
 			if (!root) return;
-			const headings = [...root.querySelectorAll<HTMLElement>("[data-tab-heading]")];
-			let row = 0;
-			if (window.matchMedia(WIDE).matches) {
-				const width = headings.reduce((sum, h) => sum + h.getBoundingClientRect().width, 0);
-				const wrapped = width > root.clientWidth + 0.5;
-				root.toggleAttribute("data-wrapped", wrapped);
-				if (!wrapped) row = headings[0]?.offsetHeight ?? 0;
-			} else {
-				root.removeAttribute("data-wrapped");
-				row = headings.find((h) => h.querySelector("[aria-expanded=true]"))?.offsetHeight ?? 0;
-			}
+			const row = window.matchMedia(WIDE).matches
+				? (rowRef.current?.offsetHeight ?? 0)
+				: ([...root.querySelectorAll<HTMLElement>("[data-tab-heading]")].find((heading) =>
+						heading.querySelector("[aria-expanded=true]"),
+					)?.offsetHeight ?? 0);
 			root.style.setProperty("--tab-row", `${row}px`);
 		};
 		const resize = new ResizeObserver(measure);
@@ -271,6 +300,8 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 		};
 	}, []);
 
+	const panelId = (index: number) => `${baseId}-panel-${index}`;
+
 	return (
 		<div
 			ref={rootRef}
@@ -278,26 +309,80 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 			// tabs or an open section's heading: a block opened by its anchor stays clear of both
 			// (`scroll-mt`).
 			className={cn(
-				"group/tabs flex flex-col border-b border-line [--tab-row:calc(3.75rem+2px)] md:scroll-mt-(--site-header) md:flex-row md:flex-wrap md:border-b-0 md:[--tab-row:3.75rem]",
+				"flex flex-col border-b border-line [--tab-row:calc(3.75rem+2px)] md:relative md:block md:scroll-mt-(--site-header) md:border-b-0 md:[--tab-row:3.75rem]",
 				"[&_[data-tab-panel]_[id]]:scroll-mt-[calc(var(--site-header)+var(--tab-row)+0.5rem)] lg:[&_[data-tab-panel]_[id]]:scroll-mt-[calc(var(--site-header)+var(--tab-row)+1.5rem)]",
 			)}
 		>
+			{/* From `md` up: the row of tabs. It sticks under the header (z-40) on a band out to the
+			    screen's edges, see-through and with the line under it like the header's. Tabs that don't
+			    fit scroll sideways, without a scrollbar, a white fade marking each edge with more to
+			    scroll to. */}
+			<div
+				ref={rowRef}
+				className="sticky top-(--site-header) z-30 hidden bleed-backdrop before:border-b before:border-line before:bg-surface/95 before:backdrop-blur-sm md:block"
+			>
+				<div
+					ref={trackRef}
+					className="flex scroll-px-10 overflow-x-auto overscroll-x-contain [scrollbar-width:none] motion-safe:scroll-smooth"
+				>
+					{tabs.map((tab, index) => {
+						const isOpen = tab.id === shown;
+						return (
+							<button
+								key={tab.id}
+								type="button"
+								aria-expanded={isOpen}
+								aria-controls={panelId(index)}
+								// The selected tab can't be closed; it stays focusable.
+								aria-disabled={isOpen || undefined}
+								onClick={() => toggle(tab.id)}
+								// A tab reached with the keyboard comes out from under a fade.
+								// Not one pressed with the mouse: the row would slide away under the pointer
+								// before the click; the selected tab comes into view once it opens.
+								onFocus={(event) => {
+									const track = trackRef.current;
+									if (track && event.currentTarget.matches(":focus-visible")) {
+										scrollIntoRow(track, event.currentTarget);
+									}
+								}}
+								// The ring inside the button: the row clips anything outside it.
+								className={cn(
+									"focus-field relative shrink-0 cursor-pointer px-6 py-4 text-lg font-semibold tracking-tight whitespace-nowrap text-ink-muted transition-colors hover:text-ink",
+									"aria-disabled:cursor-default aria-expanded:text-accent aria-expanded:hover:text-accent",
+									// The selected tab's underline: a border, which forced colours keep.
+									"aria-expanded:after:absolute aria-expanded:after:inset-x-0 aria-expanded:after:bottom-0 aria-expanded:after:border-b-3 aria-expanded:after:border-current aria-expanded:after:content-['']",
+								)}
+							>
+								{tab.label}
+							</button>
+						);
+					})}
+				</div>
+				<div
+					aria-hidden="true"
+					data-visible={edges.start || undefined}
+					className={cn(fadeClass, "start-0 bg-linear-to-r")}
+				/>
+				<div
+					aria-hidden="true"
+					data-visible={edges.end || undefined}
+					className={cn(fadeClass, "end-0 bg-linear-to-l")}
+				/>
+			</div>
 			{tabs.map((tab, index) => {
 				const isOpen = tab.id === shown;
-				const panelId = `${baseId}-panel-${index}`;
 				return (
-					// A section of the accordion, which its heading sticks in; from `md` up no box of its own
-					// (`contents`): the headings and panels line up in the root, the row of tabs sticking in it.
-					<div key={tab.id} className="md:contents">
+					// A section of the accordion, which its heading sticks in.
+					<div key={tab.id}>
 						{/* The anchor of the tab: scrolled to, it sits right under the sticky header
-						    (`--site-header`). It sticks there too, under the header (z-40): from `md` up the row
-						    of tabs; below, an open section's heading, out to the screen's edges and see-through
-						    like the header, till the section ends. */}
+						    (`--site-header`). Below `md` an open section's heading sticks there too, under the
+						    header (z-40), out to the screen's edges and see-through like the header, till the
+						    section ends. From `md` up an invisible anchor at the top, by the row of tabs. */}
 						<h2
 							id={tab.id}
 							data-tab-heading
 							className={cn(
-								"scroll-mt-(--site-header) border-t border-line md:sticky md:top-(--site-header) md:z-30 md:border-t-0 md:group-data-wrapped/tabs:static",
+								"scroll-mt-(--site-header) border-t border-line md:invisible md:absolute md:inset-x-0 md:top-0",
 								isOpen &&
 									"max-md:full-bleed max-md:sticky max-md:top-(--site-header) max-md:z-30 max-md:border-b max-md:bg-surface/95 max-md:px-[clamp(1rem,4vw,2rem)] max-md:backdrop-blur-sm",
 							)}
@@ -305,34 +390,21 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 							<button
 								type="button"
 								aria-expanded={isOpen}
-								aria-controls={panelId}
-								// The selected tab of a row can't be closed; it stays focusable.
-								aria-disabled={wide && isOpen ? true : undefined}
+								aria-controls={panelId(index)}
 								onClick={() => toggle(tab.id)}
-								className={[
-									"group focus-ring relative flex w-full cursor-pointer items-center gap-2 py-4 text-start text-lg font-semibold tracking-tight transition-colors",
-									"md:w-auto md:px-6 md:py-4 md:text-lg md:text-ink-muted md:hover:text-ink",
-									"md:aria-disabled:cursor-default md:aria-expanded:text-accent md:aria-expanded:hover:text-accent",
-									// The selected tab's underline: a border, which forced colours keep.
-									"md:aria-expanded:after:absolute md:aria-expanded:after:inset-x-0 md:aria-expanded:after:bottom-0 md:aria-expanded:after:border-b-3 md:aria-expanded:after:border-current md:aria-expanded:after:content-['']",
-								].join(" ")}
+								className="group focus-ring flex w-full cursor-pointer items-center gap-2 py-4 text-start text-lg font-semibold tracking-tight"
 							>
 								<ChevronDownIcon
 									size={20}
 									aria-hidden
-									className="shrink-0 -rotate-90 text-ink-muted transition-transform group-aria-expanded:rotate-0 motion-reduce:transition-none md:hidden"
+									className="shrink-0 -rotate-90 text-ink-muted transition-transform group-aria-expanded:rotate-0 motion-reduce:transition-none"
 								/>
 								{tab.label}
 							</button>
 						</h2>
 						{/* No padding or border on the panel itself: a panel hidden `until-found` still has
-						    its box. From `md` up the panels follow every button (`order`). */}
-						<div
-							id={panelId}
-							data-tab-panel={tab.id}
-							hidden={!isOpen}
-							className="basis-full md:order-1"
-						>
+						    its box. */}
+						<div id={panelId(index)} data-tab-panel={tab.id} hidden={!isOpen}>
 							{/* Only the content fades in: the line under the row of tabs stays put. */}
 							<div
 								className={cn(
@@ -340,19 +412,15 @@ export function DesignTabs({ locale, tabs, title, design, selected, onSelect }: 
 									isOpen && switched && "motion-safe:animate-[tab-in_250ms_ease-out]",
 								)}
 							>
+								{/* From `md` up, where the section's heading is only an invisible anchor, the
+								    open tab's heading for screen readers. */}
+								<h2 className="sr-only max-md:hidden">{tab.label}</h2>
 								<BlockRenderer locale={locale} blocks={tab.blocks} title={title} design={design} />
 							</div>
 						</div>
 					</div>
 				);
 			})}
-			{/* The rest of the row of tabs, sticking with them, and the band behind the whole row: out to
-			    the screen's edges, see-through and with the line under it like the header's. Under the
-			    tabs (z-30), which have no background of their own. */}
-			<div
-				aria-hidden
-				className="hidden md:sticky md:top-(--site-header) md:z-20 md:group-data-wrapped/tabs:static md:block md:flex-1 md:bleed-backdrop md:before:border-b md:before:border-line md:before:bg-surface/95 md:before:backdrop-blur-sm"
-			/>
 		</div>
 	);
 }
