@@ -171,9 +171,17 @@ function DesignPage() {
 							)}
 							{hero ? renderBlocks(false, rest) : renderBlocks(true)}
 							{tabsView}
-							{detailsPosition === "bottom" && (
-								<DesignDetails locale={locale} design={design} belowBlocks />
-							)}
+							{/* Below a row of tabs a line ends the tabbed part, so the standard content
+							    doesn't read as part of the open tab. The accordion (narrow screens) ends
+							    with a line of its own. */}
+							{detailsPosition === "bottom" &&
+								(tabsView ? (
+									<div className="md:border-t md:border-line md:pt-10">
+										<DesignDetails locale={locale} design={design} belowBlocks />
+									</div>
+								) : (
+									<DesignDetails locale={locale} design={design} belowBlocks />
+								))}
 						</div>
 					</>
 				)}
